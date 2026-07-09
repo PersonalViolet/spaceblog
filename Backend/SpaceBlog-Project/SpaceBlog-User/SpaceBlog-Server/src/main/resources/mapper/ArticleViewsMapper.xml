@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.spaceblogserver.modules.article.mapper.ArticleViewsMapper">
+    <!-- ArticleView 结果映射 -->
+    <resultMap id="ArticleViewResultMap" type="com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleView">
+        <id column="article_id" property="articleId"/>
+        <result column="user_id" property="userId"/>
+        <result column="view_time" property="viewTime"/>
+        <result column="ip" property="ip"/>
+    </resultMap>
+
+
+    <insert id="batchInsertArticleView" parameterType="java.util.List">
+        INSERT INTO x_article_views (article_id, user_id, view_time)
+        VALUES
+        <foreach collection="articleIdsWithUserIds" item="entry" separator=",">
+            (#{entry.articleId}, #{entry.userId}, NOW())
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+        view_time = NOW()
+    </insert>
+
+    <select id="selectArticleViewsByListOfArticleIdsWithUserIds"
+            parameterType="java.util.List"
+            resultMap="ArticleViewResultMap">
+        SELECT
+        article_id,
+        user_id,
+        view_time,
+        ip
+        FROM x_article_views
+        WHERE (article_id, user_id) IN
+        <foreach collection="articleIdsWithUserIds" item="entry" open="(" close=")" separator=",">
+            (#{entry.articleId}, #{entry.userId})
+        </foreach>
+    </select>
+
+</mapper>

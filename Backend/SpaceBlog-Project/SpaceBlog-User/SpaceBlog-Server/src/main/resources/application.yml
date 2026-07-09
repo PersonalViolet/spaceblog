@@ -1,0 +1,87 @@
+#读取外部配置文件application-dev.yml
+spring:
+  profiles:
+    active: dev  # 激活开发环境配置
+  # rabbitmq 配置
+  rabbitmq:
+    host: ${SpaceBlog-User.spring.rabbitmq.host}
+    port: ${SpaceBlog-User.spring.rabbitmq.port}
+    username: ${SpaceBlog-User.spring.rabbitmq.username}
+    password: ${SpaceBlog-User.spring.rabbitmq.password}
+    # 开启发布确认
+    publisher-confirm-type: ${SpaceBlog-User.spring.rabbitmq.publisher-confirm-type}
+    # 开启发布回退（当消息到达 Exchange 但未路由到 Queue 时触发）
+    publisher-returns: ${SpaceBlog-User.spring.rabbitmq.publisher-returns}
+    template:
+      mandatory: ${SpaceBlog-User.spring.rabbitmq.template.mandatory}  # 使能 ReturnCallback，否则消息无法返回给生产者
+    listener:
+      simple:
+        acknowledge-mode: ${SpaceBlog-User.spring.rabbitmq.listener.simple.acknowledge-mode}  # 消息确认模式
+        # retry 参数针对的是消息消费者端的消息消费过程， 当消费者在处理消息时抛出异常，会根据配置进行重试
+        retry:
+            enabled: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.enabled}  # 是否启用重试机制
+            initial-interval: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.initial-interval}  # 初始重试间隔
+            max-attempts: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.max-attempts}  # 最大重试次数
+            multiplier: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.multiplier}  # 重试间隔倍数
+  # Elasticsearch 配置
+  elasticsearch:
+    uris: ${SpaceBlog-User.spring.elasticsearch.uris}  # ES 地址（集群可配置多个，逗号分隔）
+    connection-timeout: ${SpaceBlog-User.spring.elasticsearch.connection-timeout}     # 连接超时
+    socket-timeout: ${SpaceBlog-User.spring.elasticsearch.socket-timeout}         # 套接字超时
+    username: ${SpaceBlog-User.spring.elasticsearch.username}
+    password: ${SpaceBlog-User.spring.elasticsearch.password}
+  servlet:
+    multipart:
+      max-file-size: ${SpaceBlog-User.spring.servlet.multipart.max-file-size}
+      max-request-size: ${SpaceBlog-User.spring.servlet.multipart.max-request-size}
+  datasource:
+    # 数据库连接URL，包含数据库名（例如testdb）
+    url: ${SpaceBlog-User.spring.datasource.url}
+    # 数据库用户名
+    username: ${SpaceBlog-User.spring.datasource.username}
+    # 数据库密码
+    password: ${SpaceBlog-User.spring.datasource.password}
+    # 数据库驱动类（MySQL 8.x使用com.mysql.cj.jdbc.Driver，5.x使用com.mysql.jdbc.Driver）
+    driver-class-name: ${SpaceBlog-User.spring.datasource.driver-class-name}
+  jackson:
+    time-zone: ${SpaceBlog-User.spring.jackson.time-zone}
+  data:
+    redis:
+      host: ${SpaceBlog-User.spring.data.redis.host}
+      port: ${SpaceBlog-User.spring.data.redis.port}
+      database: ${SpaceBlog-User.spring.data.redis.database}
+
+
+mybatis:
+  #mapper配置文件
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.anon.POJO
+  configuration:
+    #开启驼峰命名
+    map-underscore-to-camel-case: true
+    log-impl: ${SpaceBlog-User.mybatis.configuration.log-impl}
+
+logging:
+  level:
+    # 替换为你的mapper接口所在的包名
+    com.anon.mapper: debug
+
+dromara:
+  x-file-storage: #文件存储配置
+    default-platform: ${SpaceBlog-User.dromara.x-file-storage.default-platform} #默认使用的存储平台
+    thumbnail-suffix: ${SpaceBlog-User.dromara.x-file-storage.thumbnail-suffix} #缩略图后缀
+    aliyun-oss:
+      - platform: ${SpaceBlog-User.dromara.x-file-storage.aliyun-oss[0].platform}
+        enable-storage: ${SpaceBlog-User.dromara.x-file-storage.aliyun-oss[0].enable-storage}
+        access-key: ${SpaceBlog-User.dromara.x-file-storage.aliyun-oss[0].access-key}
+        secret-key: ${SpaceBlog-User.dromara.x-file-storage.aliyun-oss[0].secret-key}
+        end-point: ${SpaceBlog-User.dromara.x-file-storage.aliyun-oss[0].end-point}
+        bucket-name: ${SpaceBlog-User.dromara.x-file-storage.aliyun-oss[0].bucket-name}
+        domain: ${SpaceBlog-User.dromara.x-file-storage.aliyun-oss[0].domain}
+        base-path: ${SpaceBlog-User.dromara.x-file-storage.aliyun-oss[0].base-path}
+
+aliyun-oss:
+  bucketName: ${SpaceBlog-User.aliyun-oss.bucketName}
+  endpoint: ${SpaceBlog-User.aliyun-oss.endpoint}
+  accessKey: ${SpaceBlog-User.aliyun-oss.accessKey}
+  accessKeySecret: ${SpaceBlog-User.aliyun-oss.accessKeySecret}

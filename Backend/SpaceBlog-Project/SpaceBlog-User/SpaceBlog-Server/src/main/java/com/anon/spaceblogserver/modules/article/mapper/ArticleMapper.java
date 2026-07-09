@@ -1,0 +1,79 @@
+package com.anon.spaceblogserver.modules.article.mapper;
+
+import com.anon.spaceblogserver.modules.article.POJO.Entity.Article;
+import com.anon.common.POJO.Entity.ArticleAsset;
+import com.anon.common.POJO.Entity.ArticleBlock;
+import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleBlockVO;
+import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleWithUsernameVO;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Mapper
+public interface ArticleMapper {
+
+    int insertArticle(Article article);
+
+    int insertArticleAsset(ArticleAsset articleAsset);
+
+    int insertArticleBlocks(List<ArticleBlock> blocks);
+    
+    /**
+     * 查询指定用户的文章
+     * @param userId 用户ID
+     * @return 文章列表
+     */
+    List<Article> selectPublicArticlesByUserId(@Param("userId") Long userId);
+
+    List<Article> selectAllArticlesByUserId(@Param("userId") Long userId);
+
+    List<Article> selectDeletedArticlesByUserId(@Param("userId") Long userId);
+
+    List<Article> selectArticlesAndUsernameByUserId(@Param("userId") Long userId);
+                                        
+    /**
+     * 查询指定用户的文章总数
+     * @param userId 用户ID
+     * @return 文章总数
+     */
+    int countArticlesByUserId(@Param("userId") Long userId);
+
+    /**
+     * 根据ID查询文章
+     */
+    Article selectArticleById(@Param("id") Long id);
+
+    /**
+     * 查询文章内容块（包含图片URL）
+     */
+    List<ArticleBlockVO> selectArticleBlocksWithUrlByArticleId(@Param("articleId") Long articleId);
+
+    /**
+     * 更新文章状态
+     */
+    int updateArticleStatus(@Param("articleId") Long articleId, @Param("status") Integer status);
+
+    @Deprecated
+    int batchInsertArticleView(Set<Map.Entry<Long, Long>> articleIdsWithUserIds);
+
+    /**
+     * 批量更新文章浏览量
+     * @return 影响行数
+     */
+    int batchUpdateArticleViews(@Param("articleViewsMap") Map<Long, Long> articleViewsMap);
+
+    /**
+     * 查询需要同步到 ES 的文章（update_time > lastSyncTime 或 id 在 failedIds 中）
+     * @param lastSyncTime 上次同步时间
+     * @param failedIds    上次同步失败的文章 ID 列表（可为空）
+     * @return 包含 username 的文章列表
+     */
+    List<ArticleWithUsernameVO> selectArticlesForEsSync(@Param("lastSyncTime") Instant lastSyncTime,
+                                                        @Param("failedIds") List<Long> failedIds);
+}
+
+

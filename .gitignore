@@ -1,0 +1,61 @@
+######################################################################
+# Build Tools
+.gradle
+/build/
+!gradle/wrapper/gradle-wrapper.jar
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+######################################################################
+# IDE
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### JRebel ###
+rebel.xml
+
+### NetBeans ###
+nbproject/private/
+build/*
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+######################################################################
+# Sensitive Configuration Files
+# 包含数据库密码、OSS密钥、RabbitMQ凭证等敏感信息
+
+# 用户端后台 - 开发环境配置（含真实密钥）
+Backend/SpaceBlog-Project/SpaceBlog-User/SpaceBlog-Server/src/main/resources/application-dev.yml
+# 用户端后台 - 远程开发环境配置（含远程服务器凭证）
+Backend/SpaceBlog-Project/SpaceBlog-User/SpaceBlog-Server/src/main/resources/application-remotedev.yml
+# 管端后台 - 数据源配置（含数据库密码）
+Backend/SpaceBlog-Project/SpaceBlog-Admin/spaceBlog-admin/src/main/resources/application-druid.yml
+
+######################################################################
+# Node.js
+node_modules/
+
+######################################################################
+# Logs & Misc
+*.log
+*.xml.versionsBackup
+*.swp
+!*/build/*.java
+!*/build/*.html
+!*/build/*.xml

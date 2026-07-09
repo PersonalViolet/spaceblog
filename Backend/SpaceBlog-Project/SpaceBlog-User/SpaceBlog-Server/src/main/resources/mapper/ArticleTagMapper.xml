@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.spaceblogserver.modules.tag.mapper.ArticleTagMapper">
+
+    <insert id="insertIgnoreRelation">
+        INSERT IGNORE INTO x_article_tag (
+            article_id,
+            tag_id,
+            display_name
+        ) VALUES (
+            #{articleId},
+            #{tagId},
+            #{displayName}
+        )
+    </insert>
+
+    <update id="updateDisplayName">
+        UPDATE x_article_tag
+        SET display_name = #{displayName}
+        WHERE article_id = #{articleId}
+          AND tag_id = #{tagId}
+    </update>
+
+    <insert id="upsertRelationsBatch">
+        INSERT INTO x_article_tag (
+            article_id,
+            tag_id,
+            display_name
+        ) VALUES
+        <foreach collection="relations" index="tagId" item="displayName" separator=",">
+            (
+                #{articleId},
+                #{tagId},
+                #{displayName}
+            )
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+            display_name = VALUES(display_name)
+    </insert>
+
+    <select id="selectPublishedArticlesByTagAndCreateTime"
+            resultType="com.anon.spaceblogserver.modules.article.POJO.VO.ArticleVO">
+        SELECT
+            a.id,
+            a.title,
+            a.summary,
+            a.cover_asset_id,
+            a.cover_asset_url,
+            a.likes,
+            a.stars,
+            a.views,
+            a.is_show,
+            a.status,
+            a.content_format,
+            a.content_json,
+            a.version,
+            a.published_at,
+            a.remark,
+            a.admin_create_by,
+            a.user_create_by,
+            a.create_time,
+            a.admin_update_by,
+            a.user_update_by,
+            a.update_time,
+            ur.username
+        FROM x_article_tag rel
+        INNER JOIN x_tag t ON rel.tag_id = t.id
+        INNER JOIN x_article a ON rel.article_id = a.id
+        INNER JOIN x_user_profiles ur ON a.user_create_by = ur.user_id
+        WHERE t.slug = #{slug}
+          AND a.status = 1
+          AND a.is_show = 1
+        <if test="lastCreateTime != null and lastId != null">
+            AND (
+                a.create_time &lt; #{lastCreateTime}
+                OR (a.create_time = #{lastCreateTime} AND a.id &lt; #{lastId})
+            )
+        </if>
+        ORDER BY a.create_time DESC, a.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectPublishedArticlesByTagAndLikes"
+            resultType="com.anon.spaceblogserver.modules.article.POJO.VO.ArticleVO">
+        SELECT
+            a.id,
+            a.title,
+            a.summary,
+            a.cover_asset_id,
+            a.cover_asset_url,
+            a.likes,
+            a.stars,
+            a.views,
+            a.is_show,
+            a.status,
+            a.content_format,
+            a.content_json,
+            a.version,
+            a.published_at,
+            a.remark,
+            a.admin_create_by,
+            a.user_create_by,
+            a.create_time,
+            a.admin_update_by,
+            a.user_update_by,
+            a.update_time,
+            ur.username
+        FROM x_article_tag rel
+        INNER JOIN x_tag t ON rel.tag_id = t.id
+        INNER JOIN x_article a ON rel.article_id = a.id
+        INNER JOIN x_user_profiles ur ON a.user_create_by = ur.user_id
+        WHERE t.slug = #{slug}
+          AND a.status = 1
+          AND a.is_show = 1
+        <if test="lastLikes != null and lastId != null">
+            AND (
+                CAST(IFNULL(a.likes, '0') AS SIGNED) &lt; #{lastLikes}
+                OR (CAST(IFNULL(a.likes, '0') AS SIGNED) = #{lastLikes} AND a.id &lt; #{lastId})
+            )
+        </if>
+        ORDER BY CAST(IFNULL(a.likes, '0') AS SIGNED) DESC, a.id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

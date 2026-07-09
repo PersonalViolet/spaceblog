@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.spaceblogserver.modules.tag.mapper.TagMapper">
+
+    <resultMap id="TagResultMap" type="com.anon.spaceblogserver.modules.tag.POJO.Entity.Tag">
+        <id column="id" property="id"/>
+        <result column="slug" property="slug"/>
+        <result column="count" property="count"/>
+        <result column="status" property="status"/>
+        <result column="admin_create_by" property="adminCreateBy"/>
+        <result column="user_create_by" property="userCreateBy"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <select id="selectBySlug" resultMap="TagResultMap">
+        SELECT
+            id,
+            slug,
+            count,
+            status,
+            admin_create_by,
+            user_create_by,
+            create_time
+        FROM x_tag
+        WHERE slug = #{slug}
+        LIMIT 1
+    </select>
+
+    <select id="selectBySlugs" resultMap="TagResultMap">
+        SELECT
+            id,
+            slug,
+            count,
+            status,
+            admin_create_by,
+            user_create_by,
+            create_time
+        FROM x_tag
+        WHERE slug IN
+        <foreach collection="slugs" item="slug" open="(" separator="," close=")">
+            #{slug}
+        </foreach>
+    </select>
+
+    <insert id="insertTag"
+            parameterType="com.anon.spaceblogserver.modules.tag.POJO.Entity.Tag"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO x_tag (
+            slug,
+            count,
+            status,
+            admin_create_by,
+            user_create_by,
+            create_time
+        ) VALUES (
+            #{slug},
+            #{count},
+            #{status},
+            #{adminCreateBy},
+            #{userCreateBy},
+            #{createTime}
+        )
+    </insert>
+
+    <insert id="insertTagsIgnore">
+        INSERT INTO x_tag (
+            slug,
+            count,
+            status,
+            admin_create_by,
+            user_create_by,
+            create_time
+        ) VALUES
+        <foreach collection="tags" item="tag" separator=",">
+            (
+                #{tag.slug},
+                #{tag.count},
+                #{tag.status},
+                #{tag.adminCreateBy},
+                #{tag.userCreateBy},
+                #{tag.createTime}
+            )
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+            id = id
+    </insert>
+
+    <update id="increaseTagCount">
+        UPDATE x_tag
+        SET count = IFNULL(count, 0) + #{delta}
+        WHERE id = #{tagId}
+    </update>
+
+    <update id="refreshTagCountByIds">
+        UPDATE x_tag t
+        SET t.count = (
+            SELECT COUNT(1)
+            FROM x_article_tag rel
+            WHERE rel.tag_id = t.id
+        )
+        WHERE t.id IN
+        <foreach collection="tagIds" item="tagId" open="(" separator="," close=")">
+            #{tagId}
+        </foreach>
+    </update>
+
+    <update id="logicDeleteById">
+        UPDATE x_tag
+        SET status = -1
+        WHERE id = #{tagId}
+    </update>
+
+    <update id="logicDeleteBatchByIds">
+        UPDATE x_tag
+        SET status = -1
+        WHERE id IN
+        <foreach collection="tagIds" item="tagId" open="(" separator="," close=")">
+            #{tagId}
+        </foreach>
+    </update>
+
+</mapper>

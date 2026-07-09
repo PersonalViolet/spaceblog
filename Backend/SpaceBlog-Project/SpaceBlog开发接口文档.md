@@ -1,0 +1,1942 @@
+# SpaceBlog
+
+## 一、文档说明
+
+### 1.1 文档目的
+
+本文档旨在为前端开发人员、测试人员及后端协作人员提供` SpaceBlog `项目的接口调用规范，明确各接口的请求参数、响应格式、错误码及使用场景，确保前后端协作高效顺畅。
+
+### 1.2 基础信息
+
+| 项目名称           | SpaceBlog                                                  |
+| ------------------ | ---------------------------------------------------------- |
+| 接口基础路径(开发) | `http://localhost:8080`                                    |
+| 接口基础路径(生产) | 暂无                                                       |
+| 接口调用方式       | RESTful API（HTTP/HTTPS）                                  |
+| 数据传输格式       | 响应为 JSON 格式                                           |
+| 认证方式           | Token 认证（请求头携带 `Authorization: Bearer {token}`）   |
+| 时区               | 所有时间相关字段均为 UTC 时间，格式：`yyyy-MM-dd HH:mm:ss` |
+
+#### 1.2.1前端重要数据
+
+##### 1.2.1.1本地存储
+
+- 用户基本信息
+
+  ```ts
+  export interface UserInfoItem {
+    id: number;           // 用户 ID
+    username: string;     // 用户名
+    avatar: string;       // 头像 URL
+    rolesCode: string[];  // 角色（admin：管理员；user：普通用户）
+    permsCode: string[];  // 权限
+  }
+  ```
+
+#### 1.2.2后端重要数据
+
+### 1.3数据库命名规范
+
+| 只涉及用户端的数据库命名规范       | client_xxxx         |
+| ---------------------------------- | ------------------- |
+| **只涉及后台系统的数据库命名规范** | **background_xxxx** |
+
+### 1.4注意事项
+
+##### 1.4.5TypeScript
+
+因为我在响应拦截器过滤数据到只剩data返回,typescript老是报错我眼红又不想修改麻烦,于是我加了`: any`,示例如下
+
+```vue3
+login(loginForm).then((res: any) => {
+    // 登录成功，存储 Token
+    setToken(res.token)
+  })
+```
+
+
+
+## 二、通用响应格式
+
+### 2.1分页数据成功响应(仅后台系统)
+
+```json
+{
+  "code": 200,          // 成功状态码（固定为 200）
+  "msg": "success", 	// 成功提示信息
+  "total": a			// a为变量,数值看后端返回
+  "rows": [				
+    {
+    
+}
+    ]
+}
+```
+
+### 2.2 成功响应
+
+所有接口成功调用时，返回格式统一如下：
+
+```json
+{
+  "code": 200,          // 成功状态码（固定为 200）
+  "msg": "success", // 成功提示信息
+  "data": {             // 业务数据（根据接口不同，结构不同）
+    // 具体数据字段...
+  }
+}
+```
+
+### 2.3 错误响应
+
+接口调用失败时，返回格式统一如下：
+
+```json
+{
+  "code": 400,          // 错误状态码（详见 2.3 错误码说明）
+  "msg": "参数格式错误", // 错误提示信息（具体错误原因）
+  "data": null,         // 错误场景下无业务数据，固定为 null
+}
+```
+
+### 2.4 警告响应
+
+```json
+{
+    "code": 601,
+    "msg": "具体警告信息",
+    "data": {
+        //具体数据字段
+    }
+}
+```
+
+### 2.5 通用错误码说明
+
+| 错误码 | 含义           | 常见场景                                     |
+| ------ | -------------- | -------------------------------------------- |
+| 400    | 参数错误       | 请求参数缺失、格式错误（如手机号格式不正确） |
+| 401    | 未认证         | 未携带 Token、Token 过期、Token 无效         |
+| 403    | 无权限         | 已认证但无操作权限（如普通用户删除他人文章） |
+| 404    | 资源不存在     | 请求的资源未找到（如查询不存在的文章 ID）    |
+| 500    | 服务器内部错误 | 后端逻辑异常、数据库报错等（需联系开发排查） |
+
+## 三、用户端核心接口详情
+
+#### 需要认证/权限接口的认证失败响应
+
+- **Token过期的失败响应**
+
+  - ```json
+    {
+        "code": 401,
+        "msg": "Token 已过期，请重新登录",
+        "data": null
+    }
+    ```
+
+- **未携带Token的失败响应**
+
+  - ```json
+    {
+        "code": 401,
+        "msg": "未检测到有效 Token，请先登录,
+        "data": null
+    }
+    ```
+
+- **Token无效的失败响应**
+
+  - ```json
+    {
+        "code": 401,
+        "msg": "Token 无效，请重新登录"
+        "data": null
+    }
+    ```
+
+- **权限不足的失败响应**
+
+  - ```json
+    {
+        "code": 403,
+        "msg": "权限不足"
+        "data": null
+    }
+    ```
+
+#### 3.1授权相关接口
+
+##### 统一Url前缀 -> `/auth/api/v1`
+
+##### 3.1.1 用户登录（表单提交）
+
+- **接口描述**：用户通过账号密码登录，获取认证 Token(根据**是否勾选记住我**设置存活时长)。**不记住(短期)**则前端存在`sessionStorage`(会话存储,关闭游览器后自动删除),**记住(长期)**则存在`localStorage`(本地存储,除非手动删除,否则一直保留),勾选记住我**JWT令牌有效期30天**,反之有效期**3小时**。**若用户已登录,不提供相关功能**
+- **请求 URL**：`/login`
+- **请求方法**：POST
+- **请求头**：
+  - `Content-Type: application/x-www-form-urlencoded`
+
+- **是否需要认证**：否
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数（表单字段）**：
+
+| 参数名   | 类型    | 是否必传 | 说明                 | 示例值           |
+| -------- | ------- | -------- | -------------------- | ---------------- |
+| account  | String  | 是       | 登录账号             | `288843`         |
+| password | String  | 是       | 登录密码(SHA256加密) | `@$&*(@$dwadoj)` |
+| remember | Boolean | 是       | 是否记住登录状态     | `true`           |
+
+- **成功响应（data 字段）**：
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...", // 认证 Token（记住后有效期 30天 ,不记住为 3 小时）
+  "userInfoVO": {
+    "id": 1001,          // 用户 ID
+    "username": "admin", // 用户名
+    "avatar": "https://img.spaceblog.com/avatar/1001.jpg", // 头像 URL
+    "rolesCode": ['ROLE_A','ROLE_B'],      // 角色（admin：管理员；user：普通用户）
+    "permsCode": ['a','b','c'],
+    "rememberMe": true
+  }
+}
+```
+
+- **错误场景**：
+  - 400：参数缺失（如未传 password）
+  - 401：用户名不存在或密码错误
+
+##### 3.1.2登录验证
+
+- **接口描述**：验证用户是否登录,旨在严格验证用户
+
+- **请求 URL**：`/verify`
+
+- **请求方法**：GET
+
+- **请求头**：
+
+  - `Authorization: Bearer {token}`
+
+- **是否需要认证**：是
+
+- **需要的角色**: 无
+
+- **需要的权限**: 无
+
+- **请求参数**：无
+
+- **成功响应**
+
+  - ```json
+    {
+    	"code": 200,
+        "msg": "",
+        "data": true
+    }
+    ```
+
+##### 3.1.3注册用户
+
+- **接口描述**：注册用户,需要按顺序插入两个表，第一个为x_user,第二个为x_user_profiles,**若用户已登录,不提供相关功能**
+- **请求 URL**：`/register`
+- **请求方法**：POST
+- **请求头**：`Content-Type: multipart/form-data`
+
+- **是否需要认证**：否
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数(multipart/form-data)**：
+
+  | 表单名称            | 类型   | 是否必传 | 说明               | 示例值     |
+  | :------------------ | :----- | :------- | :----------------- | :--------- |
+  | userRegisterDtoJson | String | 是       | JSON格式的用户信息 | 见下方示例 |
+  | avatarFile          | File   | 否       | 头像文件           | 无         |
+- **userRegisterDtoJson JSON结构**：
+
+  - ```JSON
+    {
+      "account": "288843",
+      "username": "千早爱音",
+      "password": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "avatarUrl": "http://example.com/avatar.jpg",
+      "registerKey": "skdmalw",
+      "email": "111@163.com"
+    }
+    ```
+
+| 参数名      | 类型    | 是否必传 | 说明                                             | 示例值        |
+| ----------- | ------- | -------- | ------------------------------------------------ | ------------- |
+| account     | String  | 是       | 登录账号(**纯数字**,**不少于六位数**)            | `288843`      |
+| username    | String  | 是       | 用户名(用户名长度不能超过50个字符)               | `千早爱音`    |
+| password    | Boolean | 是       | 密码(**原密码不少于8位数**,前端使用`SHA256`加密) | 无            |
+| avatarUrl   | String  | 否       | 头像路径                                         | 无            |
+| registerKey | String  | 否       | 注册密钥                                         | `skdmalw`     |
+| email       | String  | 否       | 邮箱                                             | `111@163.com` |
+
+- **成功响应**：
+
+  - ```json
+    {
+    	"code": 200,
+        "msg": "",
+        "data": null
+    }
+    ```
+
+- **失败响应**
+
+  - 账号已存在
+
+    - ```json
+      {
+      	"code": 400,
+          "msg": "账号已存在",
+          "data": null
+      }
+      ```
+
+  - 密码少于8位数
+
+    - ```JSON
+      {
+      	"code": 400,
+          "msg": "密码少于8位数",
+          "data": null
+      }
+      ```
+
+  - 注册密钥错误
+
+    - ```json
+      {
+      	"code": 400,
+          "msg": "注册密钥错误",
+          "data": null
+      }
+      ```
+
+  - 邮箱已注册过账号
+
+    - ```json
+      {
+      	"code": 400,
+          "msg": "邮箱已注册过账号",
+          "data": null
+      }
+      ```
+
+      
+
+##### 3.1.4登出
+
+- **接口描述**：登出功能,若处于未登录状态则抛出异常
+- **请求 URL**：`/logout`
+- **请求方法**：DELETE
+- **请求头**：无
+- **是否需要认证**：否
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数**：无
+
+- **成功响应**：
+
+  - ```json
+    {
+    	"code": 200,
+        "msg": "",
+        "data": null
+    }
+    ```
+
+##### 3.1.3获取用户信息
+
+- **接口描述**：获取用户相关信息,包含`权限`、`角色`、`头像`
+- **请求 URL**：`/userInfo`
+- **请求方法**：GET
+- **请求头**：
+  - `Authorization: Bearer {token}`
+
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数**：无
+
+- **成功响应（data 字段）**：
+
+```json
+{
+  "userInfoVO": {
+    "id": 1001,          // 用户 ID
+    "username": "admin", // 用户名
+    "avatar": "https://img.spaceblog.com/avatar/1001.jpg", // 头像 URL
+    "roles": ['ROLE_A','ROLE_B'],      // 角色（admin：管理员；user：普通用户）
+    "permissions": ['a','b','c']
+  }
+}
+```
+
+#### 3.2文件上传相关接口
+
+##### 统一Url前缀 -> `file/api/v1`
+
+##### 3.2.1上传单个文件
+
+- **接口描述**：存储前端传过来的单个文件数据进对应位置(现为阿里云OSS)并返回文件链接
+- **请求 URL**：`/uploadfile`
+- **请求方法**：POST
+- **请求头**：
+  - `Content-Type: multipart/form-data`
+
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数（表单字段）**：
+
+| 参数名 | 类型 | 是否必传 | 说明 | 示例值 |
+| ------ | ---- | -------- | ---- | ------ |
+| file   |      | 是       |      |        |
+
+- **成功响应（data 字段）**：
+
+```json
+"对应的url链接"
+```
+
+##### 3.2.2上传img文件
+
+#### 3.3用户相关接口
+
+##### 统一Url前缀 -> `/api/user/v1`
+
+##### 3.3.1上传/更新用户头像
+
+- **接口描述**：上传/更新用户的头像,若数据库里**用户没头像**且**没传头像文件**则前端安排默认头像,否则上传/更新头像
+- **请求 URL**：`/uploadAvatar`
+- **请求方法**：POST
+- **请求头**：
+  - `Content-Type: multipart/form-data`
+
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数（表单字段）**：
+
+| 参数名 | 类型 | 是否必传 | 说明 | 示例值 |
+| ------ | ---- | -------- | ---- | ------ |
+| file   |      | 是       |      |        |
+
+- **成功响应（data 字段）**：
+
+```json
+"对应的url链接"
+```
+
+##### 3.3.2获取用户基本信息(userProfile)
+
+- **接口描述**：获取用户基本信息。若使用该接口的用户获取的用户信息为自身(结合SpringSecurity实现)，则data中返回的数据可以全部显示，若不为自身则data中返回的数据`email`、`account`都为"保密"。此处data的对象为UserProfileVO。用途 ->  **为个人空间展示用户信息**
+- **请求 URL**：`/{userId}`
+- **请求方法**：GET
+- **请求头**：无
+
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无302644889
+- **请求参数（GET请求）**：
+
+| 参数名 | 类型    | 是否必传 | 说明     | 示例值 |
+| ------ | ------- | -------- | -------- | ------ |
+| userId | Integer | 是       | 用户的id | 233    |
+
+- **成功响应**：
+
+```json
+{
+    "code": 200,
+    "msg": "OK",
+    "data": {
+        "userId": 2,
+        "username": "未登录用户",
+        "account": "2845988179",
+        "email": "",
+        "intro": "",
+        "avatarUrl": "",
+        "articleCount": 0,
+        "starCount": 0,
+        "likeCount": 0,
+    }
+}
+```
+
+##### 3.3.3修改用户基本信息(userProfile)
+
+- **接口描述**：修改用户基本信息，请求参数除userId外必须至少有一个不为null；后端需验证执行操作的是否为本人(SpringSecurity实现),作用的表为x_user_profiles
+- **请求 URL**：`/{userId}`
+- **请求方法**：PUT
+- **请求头**：`Content-Type: multipart/form-data`
+
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数**：
+
+| 表单名             | 类型   | 是否必传 | 说明     | 示例值 |
+| ------------------ | ------ | -------- | -------- | ------ |
+| userProfileDTOJSON | String | 是       | DTO      |        |
+| avatar             | File   | 否       | 头像文件 |        |
+
+- **UserProfileDTOJSON类型**
+
+  | 参数名   | 类型    | 是否必传 | 说明       | 示例值                |
+  | -------- | ------- | -------- | ---------- | --------------------- |
+  | userId   | Integer | 是       | 用户的id   | 233                   |
+  | username | String  | 否       | 用户的名称 | 千早爱音              |
+  | intro    | String  | 否       | 用户的简介 | 大家好，我是懒人一枚~ |
+
+- **成功响应**：
+
+```json
+{
+    "code": 200,
+    "msg": "OK",
+    "data": "success"
+}
+
+{     "userId": 29,     "username": "宫本樱樱酱",     "intro": "大家好，我是懒人一枚~" }
+```
+
+##### 
+
+#### 3.4文章相关接口
+
+##### 统一Url前缀 -> `/api/article/v1`
+
+##### 3.4.1保存/发表文章
+
+- **接口描述**：发表/临时保存文章及文章的标签群,支持文章中包含图片,先完成基础的显示,此接口中后端会操作三张表 -> article,article_blocks,article_assets,并且在业务逻辑中从SpringSecurity中获取用户的id存进user_create_by。先不实现JSON的,留作以后处理;**注:seq间隔为10000,方便插入,前端传的seq大小从上到下必须依次递增,有限制seq大小**。表单上传文件时若存在name为CoverAsset则设为文章封面。**//TODO**前端需要将文件的表单字段name设为ClientId
+
+- ![article-article_blocks-article_assets](.\DataBase\SQL\SQL Draft\article-article_blocks-article_assets.png)
+
+- **请求 URL**：`/`
+
+- **请求方法**：POST
+
+- **请求头**：
+
+  - `Content-Type: Content-Type: multipart/form-data`
+
+- **是否需要认证**：需要
+
+- **需要的角色**: 用户
+
+- **需要的权限**: 发表权限
+
+- **ArticleDraftDTOJSON类型**
+
+  | 参数名         | 类型           | 是否必传 | 说明                         | 示例值                     |
+  | -------------- | -------------- | -------- | ---------------------------- | -------------------------- |
+  | title          | String         | 是       | 文章标题                     | 666大佬来了                |
+  | content_format | String         | 是       | 内容格式(`blocks`,`json`)    | blocks                     |
+  | articleBlocks  | [articleBlock] | 是       | 文章被拆成多个块来存储和展示 | 无                         |
+  | summary        | String         | 否       | 文章概要                     | 牛逼                       |
+  | remark         | String         | 否       | 备注                         | 又是哪个人才写的           |
+  | isPublished    | Boolean        | 否       | 默认false                    |                            |
+  | Tags           | List<String>   | 否       | 文章的标签群                 | spring-boot，linux，mujica |
+
+- **articleBlock类型**
+
+  | 参数名         | 类型    | 说明                                                     | 示例          | 是否必传 |
+  | -------------- | ------- | -------------------------------------------------------- | ------------- | -------- |
+  | seq            | Integer | 表明每个Block(块)的顺序                                  | 3             | 是       |
+  | blockType      | String  | 表明该Block在文章中的类型 -> (heading,paragraph,image)等 | image         | 是       |
+  | text           | String  | 传输文字的参数                                           | 大家好我是VAE | 是       |
+  | articleAssetId | String  | 传输数据库里ArticleAsset表中对应ID                       | `233`         | 否       |
+  | clientId       | String  | UUID生成,用于对应单一文件的表单名称,前端上传的           | `dwad232`     | 否       |
+
+- **请求参数(multipart/form-data)**：
+
+| 表单名                                                       | 类型   | 是否必传 | 说明                 | 示例值 |
+| ------------------------------------------------------------ | ------ | -------- | -------------------- | ------ |
+| articleDraftDTOJSON                                          | String | 是       | 文章数据             |        |
+| Files(实际为**articleBlock类型**ClientFileId的Value,可能多个) | File   | 否       | 文章中图片格式的文件 |        |
+
+- **request示例**
+
+```json
+//articleDTOJSON
+{
+  "title": "示例文章",
+  "content_format": "blocks",
+  "articleBlocks": [
+    {"seq":10000,"Blocktype":"heading","text":"文章标题"},
+    {"seq":20000,"Blocktype":"paragraph","text":"这是第一段文字。"},
+    {"seq":30001,"Blocktype":"image","clientId":"2354351234","articleAssetId":222},
+    {"seq":40001,"Blocktype":"paragraph","text":"图后的文字。"}
+  ],
+  "Tags": ["mujica", "caocaocao", "rangwoguo"]
+}
+
+//Files
+// ...
+```
+
+- **成功响应**：
+
+```json
+{
+	"code": 200,
+    "msg": "OK",
+    "data": NULL
+}
+```
+
+- **错误场景**：
+  - 400：参数缺失（如未传 title）
+
+##### 3.4.2查询指定用户的公开文章群
+
+- **接口描述**：查询指定用户的公开文章群
+- **请求 URL**：`/{userId}`
+- **请求方法**：GET
+- **请求头**：
+  - 无
+- **是否需要认证**：否
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数(GET请求)**：
+
+| 请求参数  | 类型    | 是否必传 | 说明                                                         | 示例值 |
+| --------- | ------- | -------- | ------------------------------------------------------------ | ------ |
+| userId    | Integer | 是       | 用户ID                                                       | 233    |
+| page      | Integer | 否       | 分页查询,第一页开始,若不传默认为第一页                       | 1      |
+| pageSize  | Integer | 否       | 分页查询,若不传默认大小为5                                   | 5      |
+| mostLikes | Boolean | 否       | 是否按点赞降序排序(未指明like, star, view排序则按likes排序，包含该参数在内的往下参数只能一个为真 ) | True   |
+| mostStars | Boolean | 否       | 是否按收藏降序排序                                           | False  |
+| mostViews | Boolean | 否       | 是否按游览量降序排序                                         | False  |
+
+- **request示例**
+
+```
+/284?page=1&pageSize=5&mostStars=True
+```
+
+- **成功响应**：
+
+```json
+{
+    "code": 200,
+    "msg": "OK",
+    "data": {
+        "total": 1,
+        "records":  [
+        {
+  			"id": 1,
+  			"title": "我的第一篇博客文章",
+  			"summary": "这是文章的简短摘要，介绍文章的主要内容。",
+  			"cover_asset_id": 1001,
+  			"cover_asset_url": "https://annonsoyorin.com/test",
+  			"likes": 42,
+  			"stars": 15,
+  			"views": 128,
+  			"is_show": 1,
+  			"status": 1,
+  			"content_format": "blocks",
+  			"version": 1,
+  			"published_at": "2026-01-10 08:36:29",
+  			"remark": "这是一篇重要文章",
+ 			"admin_create_by": 9527,
+  			"user_create_by": 1001,
+  			"create_time": "2026-01-10 08:36:29",
+  			"admin_update_by": 9527,
+  			"user_update_by": 1001,
+  			"update_time": "2026-01-10 08:36:29",
+            "username": '千早爱音'
+		}
+    ]
+    }
+}
+
+```
+
+- **错误场景**：
+  - 400：参数缺失（如未传userId）
+
+##### 3.4.3查询指定文章
+
+- **接口描述**：查询指定文章，后端通过x_article表的id查找x_article表中的数据，校验status字段值，若不为1，则只有发表文章的用户能看。利用SpringSecurity校验当前请求的用户ID是否和userId一致，若一致，isOwner则设为True。通过x_article表的id查找x_article_blocks表中的数据并按照seq大小升序返回，返回给前端之前需要特别处理block_type为image的数据，若发现有image类型则再通过x_article_blocks表中行的id查询x_article_assets中的url，最终封装到ArticleVO类返回给前端。前端需在页面展示views,likes,stars，并在文章区域顶部展示标题，若content_format的值是blocks则需要用markdown-it整理和渲染内容，若响应数据isOwner为True则页面可渲染额外按钮，如“编辑”，“下拉框(包含公开、仅自己可见)”。
+- **请求 URL**：`/{userId}/{articleId}`
+- **请求方法**：GET
+- **请求头**：
+  - 无
+- **是否需要认证**：否
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数(GET请求)**：
+
+| 请求参数 | 类型 | 是否必传 | 说明 | 示例值 |
+| -------- | ---- | -------- | ---- | ------ |
+| 无       | 无   | 无       | 无   | 无     |
+|          |      |          |      |        |
+
+- **request示例**
+
+```
+/1/4
+```
+
+- **成功响应示例**：
+
+```json
+{
+    "code": 200,
+    "msg": "OK",
+    "data": {
+        "isOwner": true,
+        "tagVOs": [
+            {
+                "tagId": 1,
+                "displayName": "anon"
+            },
+            {
+                "tagId": 2,
+                "displayName": "soyorin"
+            }
+        ],
+        "article": {
+            "id": 4,
+  			"title": "我的第一篇博客文章",
+  			"summary": "这是文章的简短摘要，介绍文章的主要内容。",
+  			"cover_asset_id": 1001,
+  			"cover_asset_url": "https://annonsoyorin.com/test",
+  			"likes": 42,
+  			"stars": 15,
+  			"views": 128,
+  			"is_show": 1,
+  			"status": 1,
+  			"content_format": "blocks",
+  			"version": 1,
+  			"published_at": "2026-01-10 08:36:29",
+  			"remark": "这是一篇重要文章",
+ 			"admin_create_by": 9527,
+  			"user_create_by": 1001,
+  			"create_time": "2026-01-10 08:36:29",
+  			"admin_update_by": 9527,
+  			"user_update_by": 1001,
+  			"update_time": "2026-01-10 08:36:29"
+        },
+        "articleBlockVO":  [
+          {
+            "id": 1,
+            "articleId": 4,
+            "seq": 10000,
+            "blockType": "paragraph",
+            "text": "这是文章的第一段内容...",
+            "articleAssetId": null,
+            "createTime": "2023-10-01T10:30:00Z",
+            "updateTime": "2023-10-01T10:30:00Z",
+            "url": null
+          },
+          {
+            "id": 2,
+            "articleId": 4,
+            "seq": 20000,
+            "blockType": "image",
+            "text": null,
+            "articleAssetId": 5001,
+            "createTime": "2023-10-01T10:31:00Z",
+            "updateTime": "2023-10-01T10:31:00Z",
+            "url": "https://example.com/images/article-image.jpg"
+          },
+          {
+            "id": 3,
+            "articleId": 4,
+            "seq": 30000,
+            "blockType": "paragraph",
+            "text": "第二章节标题",
+            "articleAssetId": null,
+            "createTime": "2023-10-01T10:32:00Z",
+            "updateTime": "2023-10-01T10:32:00Z",
+            "url": null
+          }
+        ]
+    }
+}
+
+```
+
+- **错误场景**：
+  - 400：参数缺失（如未传userId、articleId）
+
+##### 3.4.4修改指定文章状态
+
+- **接口描述**：修改指定文章的status字段，利用SpringSecurity校验操作者是否为作者本人，不是则非法。操作的表对象为x_article表
+- **请求 URL**：`/{userId}/{articleId}`
+- **请求方法**：patch
+- **请求头**：
+  - 无
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数(GET请求)**：
+
+| 请求参数 | 类型    | 是否必传 | 说明                               | 示例值 |
+| -------- | ------- | -------- | ---------------------------------- | ------ |
+| status   | Integer | 是       | status(1:所有人可见，0:仅自己可见) | 1      |
+
+- **request示例**
+
+```
+/1/4?status=1
+```
+
+- **成功响应示例**：
+
+```json
+{
+    "code": 200,
+    "msg": "OK",
+    "data": "ojbk"
+}
+```
+
+- **错误场景**：
+  - 400：参数缺失（如未传userId、articleId）
+
+#### 
+
+##### 3.4.5文章游览量增加
+
+- **接口描述**：记录一次页面访问事件。后端将把计数原子地写入 Redis，并周期性落库到 MySQL。接口应快速返回，不做同步落库。鉴于项目用户量少，故采用严格去重，即Redis+MySQL。
+
+- **实现细节：**涉及的redis目录结构：articles:views:delta，articles:views:user:{userId}；涉及的MySQL表：x_article，x_article_view
+
+- **流程图：**![游览量实现流程图](.\流程图\游览量实现流程图.png)
+
+- **请求 URL**：`/{articleId}/views`
+
+- **请求方法**：POST
+
+- **请求头**：
+  - 无
+  
+- **是否需要认证**：是
+
+- **需要的角色**: 无
+
+- **需要的权限**: 无
+
+- **请求参数(GET请求)**：
+
+| 请求参数 | 类型    | 是否必传 | 说明                               | 示例值 |
+| -------- | ------- | -------- | ---------------------------------- | ------ |
+| status   | Integer | 是       | status(1:所有人可见，0:仅自己可见) | 1      |
+
+- **request示例**
+
+```
+/1/4?status=1
+```
+
+- **成功响应示例**：
+
+```json
+{
+    "code": 200,
+    "msg": "OK",
+    "data": "ojbk"
+}
+```
+
+- **错误场景**：
+  - 400：参数缺失（如未传userId、articleId）
+
+##### 3.4.6文章评论
+
+###### 3.4.6.1发表评论
+
+- **接口描述**：只有登录的用户能使用该接口；发表n级评论，当parent_id为null表示顶级评论，否则是回复。若为回复，需要给root_id赋值
+
+- **实现细节：**构建的表为树形结构，故最重要的是partentId和content
+
+- **流程图：**
+
+- **请求 URL**：`/{articleId}/comments`
+
+- **请求方法**：POST
+
+- **请求头**：
+  - 无
+
+- **是否需要认证**：是
+
+- **需要的角色**: 无
+
+- **需要的权限**: 无
+
+- **请求参数(POST请求)**：
+
+| 请求参数 | 类型    | 是否必传 | 说明                                 | 示例值               |
+| -------- | ------- | -------- | ------------------------------------ | -------------------- |
+| parentId | Integer | 否       | 值为null时代表是顶级评论，否则为回复 | 1                    |
+| content  | string  | 是       | 评论内容                             | 日本高中生能拯救世界 |
+| media    | string  | 否       | url                                  | www.chihayaanon.com  |
+
+- **request示例**
+
+```
+/1/comments
+```
+
+- **成功响应示例**：
+
+```json
+{
+    "code": 200,
+    "msg": "OK",
+    "data": {
+    "id": 1,
+    "articleId": 1001,
+    "parentId": null,
+    "rootId": 1,
+    "userId": 1001,
+    "content": "这是一篇很棒的文章！",
+    "status": 1,
+    "likeCount": 0,
+    "dislikeCount": 0,
+    "replyCount": 0,
+    "version": 0,
+    "createTime": "2023-10-15T12:20:00Z",
+    "updateTime": "2023-10-15T12:20:00Z"
+    }
+}
+```
+
+- **错误场景**：
+  - 400：参数缺失
+  - parentId不存在
+
+###### 3.4.6.2查看根级评论(按时间排序)
+
+- **接口描述**：查看根级评论。实现懒加载。两个参数(createTime, id)要么一起传，要么都不传，否则抛异常。都不传的情况下为无cursor，执行无cursor的MySQL语句，都传的情况下为有cursor，执行对应的SQL语句。
+
+- **实现细节：**
+
+- **流程图：**
+
+- **请求 URL**：`/{articleId}/comments/createTimeDesc`
+
+- **请求方法**：GET
+
+- **请求头**：
+  - 无
+
+- **是否需要认证**：否
+
+- **需要的角色**: 无
+
+- **需要的权限**: 无
+
+- **请求参数(GET请求)**：
+
+| 请求参数   | 类型      | 是否必传 | 说明               | 示例值               |
+| ---------- | --------- | -------- | ------------------ | -------------------- |
+| createTime | TimeStamp | 否       | 创建时对应的时间戳 | 1                    |
+| id         | Integer   | 否       | id                 | 日本高中生能拯救世界 |
+| limit      | Integer   | 否       | 默认值为5          | www.chihayaanon.com  |
+
+- **request示例**
+
+```
+/1/comments/?createTime=2312412&id=23&limit=6
+```
+
+- **成功响应示例**：
+
+```json
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "likeCount": null,
+    "createTime": "2026-01-31T07:40:06Z",
+    "id": 15,
+    "comments": [
+      {
+        "id": 25,
+        "articleId": 3,
+        "parentId": null,
+        "rootId": null,
+        "userId": 3,
+        "content": "🙃",
+        "status": 1,
+        "likeCount": 0,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-31T08:42:36Z",
+        "updateTime": "2026-01-31T08:42:36Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 0
+        }
+      },
+      {
+        "id": 24,
+        "articleId": 3,
+        "parentId": null,
+        "rootId": null,
+        "userId": 3,
+        "content": "22222222222222222",
+        "status": 1,
+        "likeCount": 0,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-31T07:55:44Z",
+        "updateTime": "2026-01-31T07:55:44Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 0
+        }
+      },
+      {
+        "id": 22,
+        "articleId": 3,
+        "parentId": null,
+        "rootId": null,
+        "userId": 3,
+        "content": "你们在狗叫什么？😉",
+        "status": 1,
+        "likeCount": 0,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-31T07:54:31Z",
+        "updateTime": "2026-01-31T07:54:31Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 0
+        }
+      },
+      {
+        "id": 16,
+        "articleId": 3,
+        "parentId": null,
+        "rootId": null,
+        "userId": 3,
+        "content": "2222",
+        "status": 1,
+        "likeCount": 0,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-31T07:43:16Z",
+        "updateTime": "2026-01-31T07:43:16Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 0
+        }
+      },
+      {
+        "id": 15,
+        "articleId": 3,
+        "parentId": null,
+        "rootId": null,
+        "userId": 3,
+        "content": "22222",
+        "status": 1,
+        "likeCount": 0,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-31T07:40:06Z",
+        "updateTime": "2026-01-31T07:40:06Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 0
+        }
+      }
+    ]
+  }
+}
+```
+
+- **错误场景**：
+  - 400：参数缺失
+
+###### 3.4.6.3查看根级评论(按点赞排序)
+
+- **接口描述**：
+
+- **实现细节：**
+
+- **流程图：**
+
+- **请求 URL**：`/{articleId}/comments/`
+
+- **请求方法**：GET
+
+- **请求头**：
+  - 无
+
+- **是否需要认证**：是
+
+- **需要的角色**: 无
+
+- **需要的权限**: 无
+
+- **请求参数(GET请求)**：
+
+| 请求参数   | 类型      | 是否必传 | 说明               | 示例值              |
+| ---------- | --------- | -------- | ------------------ | ------------------- |
+| likeCount  | Integer   | 否       | 点赞数量           | 233                 |
+| createTime | TimeStamp | 否       | 创建时对应的时间戳 |                     |
+| id         | Integer   | 否       | id                 | www.chihayaanon.com |
+| limit      | Integer   | 否       | 默认值5            | 6                   |
+|            |           |          |                    |                     |
+
+- **request示例**
+
+```
+/1/comments/?likeCount=233&createTime=2321412&id=23&limit=5
+```
+
+- **成功响应示例**：
+
+```json
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "likeCount": 0,
+    "createTime": "2026-01-31T07:54:31Z",
+    "id": 22,
+    "comments": [
+      {
+        "id": 10,
+        "articleId": 3,
+        "parentId": null,
+        "rootId": null,
+        "userId": 3,
+        "content": "223发撒的哇啊挖坟挖法迷哦萨格驸马32",
+        "status": 1,
+        "likeCount": 3,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-30T14:13:23Z",
+        "updateTime": "2026-01-30T14:13:32Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 3
+        }
+      },
+      {
+        "id": 1,
+        "articleId": 3,
+        "parentId": null,
+        "rootId": null,
+        "userId": 3,
+        "content": "wow日本高中生能拯救世界",
+        "status": 1,
+        "likeCount": 2,
+        "dislikeCount": 0,
+        "replyCount": 5,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-30T11:35:17Z",
+        "updateTime": "2026-01-30T15:04:40Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 2
+        }
+      },
+      {
+        "id": 25,
+        "articleId": 3,
+        "parentId": null,
+        "rootId": null,
+        "userId": 3,
+        "content": "🙃",
+        "status": 1,
+        "likeCount": 0,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-31T08:42:36Z",
+        "updateTime": "2026-01-31T08:42:36Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 0
+        }
+      },
+      {
+        "id": 24,
+        "articleId": 3,
+        "parentId": null,
+        "rootId": null,
+        "userId": 3,
+        "content": "22222222222222222",
+        "status": 1,
+        "likeCount": 0,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-31T07:55:44Z",
+        "updateTime": "2026-01-31T07:55:44Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 0
+        }
+      },
+      {
+        "id": 22,
+        "articleId": 3,
+        "parentId": null,
+        "rootId": null,
+        "userId": 3,
+        "content": "你们在狗叫什么？😉",
+        "status": 1,
+        "likeCount": 0,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-31T07:54:31Z",
+        "updateTime": "2026-01-31T07:54:31Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 0
+        }
+      }
+    ]
+  }
+}
+```
+
+- **错误场景**：
+  - 400：参数缺失
+
+###### 3.4.6.4查看n级评论的回复(按点赞排序)
+
+- **接口描述**：查看n级评论的回复，根据点赞数量排序DESC，只针对一级和二级，其他级评论统一扁平化为三级评论。parent_id和root_id为null则为一级评论，parent_id和root_id相等为二级评论，其它统一扁平化为三级评论；前端应将返回的回复精准封装给对应评论
+
+- **实现细节：**游标查询，lastLikeCount, lastCreateTime, lastId组合成cursor，只有三者都存在或都不存在时才不抛异常。
+
+- **流程图：**
+
+- **请求 URL**：`/{articleId}/comments/depth/hot`
+
+- **请求方法**：GET
+
+- **请求头**：
+  - 无
+
+- **是否需要认证**：否
+
+- **需要的角色**: 无
+
+- **需要的权限**: 无
+
+- **请求参数(GET请求)**：
+
+| 请求参数       | 类型      | 是否必传 | 说明                                | 示例值              |
+| -------------- | --------- | -------- | ----------------------------------- | ------------------- |
+| lastLikeCount  | Integer   | 否       | 最后一个n+1级评论点赞数量           | 233                 |
+| lastCreateTime | TimeStamp | 否       | 最后一个n+1级评论创建时对应的时间戳 |                     |
+| lastId         | Integer   | 否       | 最后一个n+1级评论的id               | www.chihayaanon.com |
+| limit          | Integer   | 否       | 默认值5                             | 6                   |
+| parentId       | Integer   | 否       | n级评论的父评论id                   |                     |
+| rootId         | Integer   | 否       | n级评论的根评论id                   |                     |
+| id             | Integer   | 是       | n级评论的id                         |                     |
+
+- **request示例**
+
+```
+/1/comments/depth/hot?lastLikeCount=3&lastCreateTime=21321043&lastId=4&parentId=3&rootId=3&id=2&limit=5
+```
+
+- **成功响应示例**：
+
+```json
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "likeCount": 0,
+    "createTime": "2026-01-30T11:38:08Z",
+    "id": 6,
+    "comments": [
+      {
+        "id": 9,
+        "articleId": 3,
+        "parentId": 6,
+        "rootId": 1,
+        "userId": 3,
+        "content": "223发撒法迷哦萨格驸马32",
+        "status": 1,
+        "likeCount": 5,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-30T14:12:47Z",
+        "updateTime": "2026-02-04T07:55:29Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 5
+        }
+      },
+      {
+        "id": 8,
+        "articleId": 3,
+        "parentId": 7,
+        "rootId": 1,
+        "userId": 3,
+        "content": "223我我打我的娃莫i驸马32",
+        "status": 1,
+        "likeCount": 5,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-30T14:12:47Z",
+        "updateTime": "2026-02-04T07:55:45Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 5
+        }
+      },
+      {
+        "id": 7,
+        "articleId": 3,
+        "parentId": 6,
+        "rootId": 1,
+        "userId": 3,
+        "content": "22332",
+        "status": 1,
+        "likeCount": 5,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-30T14:12:35Z",
+        "updateTime": "2026-02-04T07:54:53Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 5
+        }
+      },
+      {
+        "id": 6,
+        "articleId": 3,
+        "parentId": 4,
+        "rootId": 1,
+        "userId": 3,
+        "content": "你乐子你大爷的乐子",
+        "status": 1,
+        "likeCount": 0,
+        "dislikeCount": 0,
+        "replyCount": 0,
+        "replyDescendantCount": null,
+        "version": 0,
+        "createTime": "2026-01-30T11:38:08Z",
+        "updateTime": "2026-01-30T11:38:08Z",
+        "userProfileVO": {
+          "userId": null,
+          "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 0
+        }
+      }
+    ]
+  }
+}
+```
+
+- **错误场景**：
+  - 400：参数缺失
+
+前端维护的评论树
+
+```json
+comments: [
+  {
+    "id": 1,
+    "articleId": 1001,
+    "parentId": null,
+    "rootId": 1,
+    "userId": 1001,
+    "content": "这是一篇很棒的文章！",
+    "status": 1,
+    "likeCount": 5,
+    "dislikeCount": 0,
+    "replyCount": 5,
+    "returnedCount": 0,
+    "children":[  
+        {
+    "id": 1,
+    "articleId": 1001,
+    "parentId": null,
+    "rootId": 1,
+    "userId": 1001,
+    "content": "这是一篇很棒的文章！",
+    "status": 1,
+    "likeCount": 5,
+    "dislikeCount": 0,
+    "replyCount": 5,
+    "returnedCount": 0,
+    "children":[
+              {
+        "id": 1,
+        "articleId": 1001,
+        "parentId": null,
+        "rootId": 1,
+        "userId": 1001,
+        "content": "这是一篇很棒的文章！",
+        "status": 1,
+        "likeCount": 5,
+        "dislikeCount": 0,
+        "replyCount": 5,
+        "returnedCount": 0,
+        "children":[],
+        "version": 0,
+        "createTime": "2023-10-15T10:30:00Z",
+        "updateTime": "2023-10-15T10:30:00Z"
+                }
+    ],
+    "version": 0,
+    "createTime": "2023-10-15T10:30:00Z",
+    "updateTime": "2023-10-15T10:30:00Z"
+  		},
+    ],
+    "version": 0,
+    "createTime": "2023-10-15T10:30:00Z",
+    "updateTime": "2023-10-15T10:30:00Z"
+  },
+  {
+    "id": 2,
+    "articleId": 1001,
+    "parentId": null,
+    "rootId": null,
+    "userId": 1002,
+    "content": "谢谢分享，很有帮助。",
+    "status": 1,
+    "likeCount": 3,
+    "dislikeCount": 0,
+    "replyCount": 0,
+    "version": 0,
+    "createTime": "2023-10-15T11:15:00Z",
+    "updateTime": "2023-10-15T11:15:00Z"
+  },
+  {
+    "id": 3,
+    "articleId": 1001,
+    "parentId": null,
+    "rootId": null,
+    "userId": 1003,
+    "content": "期待更多类似内容。",
+    "status": 1,
+    "likeCount": 2,
+    "dislikeCount": 0,
+    "replyCount": 1,
+    "version": 0,
+    "createTime": "2023-10-15T12:20:00Z",
+    "updateTime": "2023-10-15T12:20:00Z"
+  }
+]
+```
+
+###### 3.4.6.5点赞/拉踩/无状态评论
+
+- **接口描述**：点赞/拉踩评论
+- **实现细节**：**Redis + 原子操作 + 异步落库**，涉及到的MySQL表：x_article_comments，x_article_comments_votes，涉及到的Redis表：articles:comments:likes:delta、articles:comments:likes:users:{userId}、articles:comments:dislikes:delta、articles:comments:dislikes:users:{userId}
+- **请求 URL**：`/{commentId}/vote`
+- **请求方法**：PUT
+- **请求头**：
+  - 无
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数(PUT请求)**：
+
+| 请求参数 | 类型    | 是否必传 | 说明             | 示例值 |
+| -------- | ------- | -------- | ---------------- | ------ |
+| type     | Integer | 是       | 点赞/拉踩/无状态 | 1      |
+|          |         |          |                  |        |
+
+- **request示例**
+
+```
+/1/4
+```
+
+- **成功响应示例**：
+
+  ```json
+  {
+  	"code": 200,
+      "msg": "OK",
+      "data": NULL
+  }
+  ```
+
+###### 3.4.6.6获取评论状态
+
+- **接口描述**：点赞/拉踩评论
+- **实现细节**：**Redis + 原子操作 + 异步落库**，涉及到的MySQL表：x_article_comments，x_article_comments_votes，涉及到的Redis表：articles:comments:likes:delta、articles:comments:likes:users:{userId}、articles:comments:dislikes:delta、articles:comments:dislikes:users:{userId}
+- **请求 URL**：`/{commentId}/vote`
+- **请求方法**：PUT
+- **请求头**：
+  - 无
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数(PUT请求)**：
+
+| 请求参数 | 类型    | 是否必传 | 说明             | 示例值 |
+| -------- | ------- | -------- | ---------------- | ------ |
+| type     | Integer | 是       | 点赞/拉踩/无状态 | 1      |
+|          |         |          |                  |        |
+
+- **request示例**
+
+```
+/1/4
+```
+
+- **成功响应示例**：
+
+  ```json
+  {
+  	"code": 200,
+      "msg": "OK",
+      "data": NULL
+  }
+  ```
+
+
+参考博客：
+
+- [(1 封私信) SQL里的WITH RECURSIVE 语句 - 知乎](https://zhuanlan.zhihu.com/p/700786743)
+- [26-进阶SQL-递归查询（with recursive） - 马铃薯1 - 博客园](https://www.cnblogs.com/REN-Murphy/p/17895024.html)
+- [分页优化之——游标分页-CSDN博客](https://blog.csdn.net/PhilipJ0303/article/details/146342326)
+
+#### 3.5搜索相关接口
+
+##### 统一Url前缀 -> `/api/search/v1`
+
+##### [3.5.1] 文章搜索
+
+- **接口描述**：通过 Elasticsearch 对文章进行全文搜索，支持对 `title`（标题）和 `summary`（摘要）字段进行 IK 分词检索，返回高亮匹配结果。支持按相关度、创建时间、浏览量、点赞量排序，使用 ES `search_after` 游标分页。仅返回已发布（`status=1`）且可见（`isShow=1`）的文章。
+  
+  - 涉及 ES 索引：`article`
+  - 涉及 Document 类：`ArticleDocument`
+- **请求 URL**：`/article`
+- **请求方法**：GET
+- **请求头**：无
+- **是否需要认证**：否
+- **需要的角色**：无
+- **需要的权限**：无
+
+- **ArticleSearchQueryDTO 类型**
+
+  | 参数名      | 类型         | 是否必传 | 说明                                                                                         | 示例值                |
+  | ----------- | ------------ | -------- | -------------------------------------------------------------------------------------------- | --------------------- |
+  | keyword     | String       | 是       | 搜索关键词，对 title 和 summary 字段进行 IK 分词全文检索                                     | `"Spring Boot"`       |
+  | sortBy      | String       | 否       | 排序方式：`relevance`（相关度，默认）、`createTime`（创建时间降序）、`views`（浏览量降序）、`likes`（点赞量降序） | `"createTime"`        |
+  | limit       | Integer      | 否       | 每页条数，默认 10                                                                            | `5`                   |
+  | searchAfter | List\<String\> | 否       | 游标分页参数，传入上一页响应返回的 `searchAfter` 数组，首次查询不传                           | `["1709856000","42"]` |
+
+- **请求参数**：Query Parameters
+
+  | 参数名      | 类型   | 是否必传 | 说明                                       | 示例值           |
+  | ----------- | ------ | -------- | ------------------------------------------ | ---------------- |
+  | keyword     | String | 是       | 搜索关键词                                 | Spring Boot      |
+  | sortBy      | String | 否       | 排序方式，默认 relevance                   | createTime       |
+  | limit       | int    | 否       | 每页条数，默认 10                          | 5                |
+  | searchAfter | String | 否       | 游标值（多个值用逗号分隔，如 `1709856000,42`） | 1709856000,42 |
+
+- **请求示例**：
+
+  ```
+  GET /api/search/v1/article?keyword=Spring Boot&sortBy=createTime&limit=5
+  ```
+
+  翻页请求（传入上一页返回的 searchAfter）：
+
+  ```
+  GET /api/search/v1/article?keyword=Spring Boot&sortBy=createTime&limit=5&searchAfter=1709856000&searchAfter=42
+  ```
+
+- **成功响应**
+
+  ```json
+  {
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+      "total": 26,
+      "records": [
+        {
+          "id": 101,
+          "title": "Spring Boot 入门指南",
+          "summary": "本文介绍 Spring Boot 的基本概念和快速上手方法...",
+          "coverAssetId": 1001,
+          "likes": 42,
+          "stars": 15,
+          "views": 128,
+          "authorId": 1,
+          "author": "anon",
+          "createTime": "2026-01-10T08:36:29Z",
+          "publishedAt": "2026-01-10T09:00:00Z",
+          "highlightTitle": "<em>Spring</em> <em>Boot</em> 入门指南",
+          "highlightSummary": "本文介绍 <em>Spring</em> <em>Boot</em> 的基本概念和快速上手方法..."
+        },
+        {
+          "id": 95,
+          "title": "使用 Spring Boot 搭建博客系统",
+          "summary": "从零开始搭建一个基于 Spring Boot 的博客后端...",
+          "coverAssetId": 998,
+          "likes": 38,
+          "stars": 12,
+          "views": 96,
+          "authorId": 2,
+          "author": "soyorin",
+          "createTime": "2026-01-08T14:22:10Z",
+          "publishedAt": "2026-01-08T15:00:00Z",
+          "highlightTitle": "使用 <em>Spring</em> <em>Boot</em> 搭建博客系统",
+          "highlightSummary": "从零开始搭建一个基于 <em>Spring</em> <em>Boot</em> 的博客后端..."
+        }
+      ],
+      "searchAfter": ["1736342530000", "95"]
+    }
+  }
+  ```
+
+  **响应字段说明**
+
+  | 字段名                    | 类型           | 说明                                                       |
+  | ------------------------- | -------------- | ---------------------------------------------------------- |
+  | data.total                | Long           | 总命中数                                                   |
+  | data.records              | Array          | 当前页文章列表                                             |
+  | data.records[].id         | Long           | 文章 ID                                                    |
+  | data.records[].title      | String         | 文章标题（原始值）                                         |
+  | data.records[].summary    | String         | 文章摘要（原始值）                                         |
+  | data.records[].coverAssetId | Long         | 封面图资产 ID                                              |
+  | data.records[].likes      | Integer        | 点赞数                                                     |
+  | data.records[].stars      | Integer        | 收藏数                                                     |
+  | data.records[].views      | Integer        | 浏览量                                                     |
+  | data.records[].authorId   | Long           | 作者 ID                                                    |
+  | data.records[].author     | String         | 作者名                                                     |
+  | data.records[].createTime | String(ISO8601)| 创建时间                                                   |
+  | data.records[].publishedAt| String(ISO8601)| 发布时间                                                   |
+  | data.records[].highlightTitle   | String\|null | 高亮标题，匹配关键词用 `<em>` 标签包裹，无匹配时为 null  |
+  | data.records[].highlightSummary | String\|null | 高亮摘要，匹配关键词用 `<em>` 标签包裹，无匹配时为 null  |
+  | data.searchAfter          | Array          | 下一页游标值，翻页时作为 searchAfter 参数回传；最后一页时仍有值但再请求将返回空 records |
+
+  **关键词为空时的响应**
+
+  ```json
+  {
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+      "total": 0,
+      "records": [],
+      "searchAfter": null
+    }
+  }
+  ```
+
+  **排序方式说明**
+
+  | sortBy 值   | 排序规则                    | 游标字段          |
+  | ----------- | --------------------------- | ----------------- |
+  | `relevance` | ES 相关度评分降序 + ID 降序 | [_score, id]      |
+  | `createTime`| 创建时间降序 + ID 降序      | [createTime, id]  |
+  | `views`     | 浏览量降序 + ID 降序        | [views, id]       |
+  | `likes`     | 点赞量降序 + ID 降序        | [likes, id]       |
+
+  错误场景：
+  500：Elasticsearch 服务不可用或查询异常
+
+#### 3.6标签相关接口
+
+##### 统一Url前缀 -> `/api/tag/v1`
+
+##### [3.6.1] 按标签过滤文章（游标分页）
+
+- **接口描述**：按标签过滤文章并返回游标分页结果，当前支持两种排序：按创建时间降序、按点赞量降序。服务端会先将输入标签规范化为 slug（小写、空白转连字符）后匹配标签，再关联中间表筛选文章。当前只支持 `article` 目标类型，后续可扩展 `user`、`video`。  
+  - 涉及表结构：`x_tag`（标签主表）、`x_article_tag`（文章与标签关联表）、`x_article`（文章表）  
+  - //TODO：补充 `targetType=user/video` 的查询实现
+
+- **请求 URL**：`/filter`
+- **请求方法**：GET
+- **请求头**：无
+- **是否需要认证**：否
+- **需要的角色**：无
+- **需要的权限**：无
+
+- **TagFilterQueryDTO 类型**
+
+  | 参数名 | 类型 | 是否必传 | 说明 | 示例值 |
+  | ------ | ---- | -------- | ---- | ------ |
+  | targetType | String | 否 | 查询目标类型，默认 `article`，目前仅支持 `article` | `article` |
+  | tag | String | 是 | 标签名称（前端输入值） | `Spring Boot` |
+  | sortBy | String | 否 | 排序方式：`createTime`（默认）/`likes` | `createTime` |
+  | limit | Integer | 否 | 每页条数，默认 10，最大 50 | `10` |
+  | lastCreateTime | Long | 否 | `createTime` 模式游标：上一页最后一条创建时间（毫秒） | `1736668800000` |
+  | lastLikes | Long | 否 | `likes` 模式游标：上一页最后一条点赞数 | `128` |
+  | lastId | Long | 否 | 游标主键（与对应模式游标配套） | `1001` |
+
+- **请求参数（Query Parameters）**
+
+  | 参数名 | 类型 | 是否必传 | 说明 | 示例值 |
+  | ------ | ---- | -------- | ---- | ------ |
+  | targetType | String | 否 | 默认 `article` | article |
+  | tag | String | 是 | 标签名 | Spring Boot |
+  | sortBy | String | 否 | createTime 或 likes | createTime |
+  | limit | Integer | 否 | 每页数量，默认 10 | 10 |
+  | lastCreateTime | Long | 否 | createTime 游标字段 | 1736668800000 |
+  | lastLikes | Long | 否 | likes 游标字段 | 128 |
+  | lastId | Long | 否 | 上一页最后一条文章 ID | 1001 |
+
+- **请求示例**：
+
+  按创建时间排序（首页）
+
+  ```
+  GET /api/tag/v1/filter?targetType=article&tag=Spring%20Boot&sortBy=createTime&limit=5
+  ```
+
+  按创建时间排序（翻页）
+
+  ```
+  GET /api/tag/v1/filter?targetType=article&tag=Spring%20Boot&sortBy=createTime&limit=5&lastCreateTime=1736668800000&lastId=1001
+  ```
+
+  按点赞量排序（翻页）
+
+  ```
+  GET /api/tag/v1/filter?targetType=article&tag=Spring%20Boot&sortBy=likes&limit=5&lastLikes=128&lastId=1001
+  ```
+
+- **成功响应**
+
+  ```json
+  {
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+      "createTime": 1736668800000,
+      "likes": null,
+      "id": 1001,
+      "records": [
+        {
+          "id": 1003,
+          "title": "Spring Boot 接口最佳实践",
+          "summary": "分享接口设计与错误码规范...",
+          "coverAssetId": 201,
+          "coverAssetUrl": "https://example.com/cover-201.jpg",
+          "likes": "156",
+          "stars": "35",
+          "views": "1200",
+          "isShow": 1,
+          "status": 1,
+          "contentFormat": "blocks",
+          "contentJson": null,
+          "version": 1,
+          "publishedAt": "2026-03-01T08:00:00Z",
+          "remark": "",
+          "adminCreateBy": null,
+          "userCreateBy": "12",
+          "createTime": "2026-03-01T08:00:00Z",
+          "adminUpdateBy": null,
+          "userUpdateBy": "12",
+          "updateTime": "2026-03-01T08:30:00Z"
+        },
+        {
+          "id": 1001,
+          "title": "Spring Boot 进阶",
+          "summary": "讲解事务、缓存与监控...",
+          "coverAssetId": 188,
+          "coverAssetUrl": "https://example.com/cover-188.jpg",
+          "likes": "128",
+          "stars": "24",
+          "views": "980",
+          "isShow": 1,
+          "status": 1,
+          "contentFormat": "blocks",
+          "contentJson": null,
+          "version": 1,
+          "publishedAt": "2026-02-20T10:00:00Z",
+          "remark": "",
+          "adminCreateBy": null,
+          "userCreateBy": "12",
+          "createTime": "2026-02-20T10:00:00Z",
+          "adminUpdateBy": null,
+          "userUpdateBy": "12",
+          "updateTime": "2026-02-20T10:15:00Z"
+        }
+      ]
+    }
+  }
+  ```
+
+  **响应字段说明**
+
+  | 字段名 | 类型 | 说明 |
+  | ------ | ---- | ---- |
+  | data.createTime | Long\|null | 下一页游标（创建时间模式） |
+  | data.likes | Long\|null | 下一页游标（点赞模式） |
+  | data.id | Long\|null | 下一页游标主键 |
+  | data.records | Array | 当前页文章列表 |
+
+  **游标规则说明**
+
+  | sortBy 值 | 游标参数要求 | 排序规则 |
+  | --------- | ------------ | -------- |
+  | createTime | `lastCreateTime` 和 `lastId` 要么都传要么都不传 | `create_time DESC, id DESC` |
+  | likes | `lastLikes` 和 `lastId` 要么都传要么都不传 | `likes DESC, id DESC` |
+
+  错误场景：
+  400：请求参数为空
+  400：标签为空或标签不合法
+  400：不支持的 `sortBy`
+  400：不支持的 `targetType`
+  400：游标参数不完整（createTime/likes 模式参数未成对传递）
+
+## 四、后台系统核心接口详情
+
+ [
+        {
+  "id": 1,
+  "title": "我的第一篇博客文章",
+  "summary": "这是文章的简短摘要，介绍文章的主要内容。",
+  "cover_asset_id": 1001,
+  "cover_asset_url": "https://annonsoyorin.com/test"
+  "likes": 42,
+  "stars": 15,
+  "views": 128,
+  "is_show": 1,
+  "status": 1,
+  "content_format": "blocks",
+  "version": 1,
+  "owner_user": "admin",
+  "published_at": "2026-01-10 08:36:29",
+  "remark": "这是一篇重要文章",
+  "admin_create_by": 9527,
+  "user_create_by": 1001,
+  "create_time": "2026-01-10 08:36:29",
+  "admin_update_by": 9527,
+  "user_update_by": 1001,
+  "update_time": "2026-01-10 08:36:29"
+}
+    ]

@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.spaceblogserver.modules.article.mapper.ArticleCommentMapper">
+
+    <resultMap id="BaseResultMap" type="com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleComment">
+        <id column="id" property="id"/>
+        <result column="article_id" property="articleId"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="root_id" property="rootId"/>
+        <result column="user_id" property="userId"/>
+        <result column="content" property="content"/>
+        <result column="status" property="status"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="dislike_count" property="dislikeCount"/>
+        <result column="reply_count" property="replyCount"/>
+        <result column="version" property="version"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <update id="batchUpdateCommentLikeCountAndDislikeCount">
+        UPDATE x_article_comments
+        SET like_count = CASE id
+        <foreach collection="list" item="item">
+            WHEN #{item.commentId} THEN #{item.likeCount}
+        </foreach>
+        END,
+        dislike_count = CASE id
+        <foreach collection="list" item="item">
+            WHEN #{item.commentId} THEN #{item.dislikeCount}
+        </foreach>
+        END,
+        update_time = NOW()
+        WHERE id IN
+        <foreach collection="list" item="item" open="(" separator="," close=")">
+            #{item.commentId}
+        </foreach>
+    </update>
+
+    <insert id="insertArticleComment" parameterType="com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleComment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO x_article_comments (
+            article_id,
+            parent_id,
+            root_id,
+            user_id,
+            content,
+            status,
+            like_count,
+            dislike_count,
+            reply_count,
+            version,
+            create_time,
+            update_time
+        ) VALUES (
+            #{articleId},
+            #{parentId},
+            #{rootId},
+            #{userId},
+            #{content},
+            #{status},
+            #{likeCount},
+            #{dislikeCount},
+            #{replyCount},
+            #{version},
+            #{createTime},
+            #{updateTime}
+        )
+    </insert>
+    <update id="updateCommentReplyCountById">
+        UPDATE x_article_comments
+        SET reply_count = reply_count + #{count},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    <update id="updateCommentLikeCountById">
+        UPDATE x_article_comments
+        SET like_count = like_count + #{count},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    <update id="updateCommentDislikeCountById">
+        UPDATE x_article_comments
+        SET dislike_count = dislike_count + #{count},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    <update id="updateCommentStatusById">
+        UPDATE x_article_comments
+        SET status = #{status},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+
+    <select id="selectArticleCommentById" resultMap="BaseResultMap">
+        SELECT
+            id,
+            article_id,
+            parent_id,
+            root_id,
+            user_id,
+            content,
+            status,
+            like_count,
+            dislike_count,
+            reply_count,
+            version,
+            create_time,
+            update_time
+        FROM x_article_comments
+        WHERE id = #{id}
+    </select>
+
+    <resultMap id="ArticleCommentVOResultMap" type="com.anon.spaceblogserver.modules.article.POJO.VO.ArticleCommentVO">
+        <id column="id" property="id"/>
+        <result column="article_id" property="articleId"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="root_id" property="rootId"/>
+        <result column="user_id" property="userId"/>
+        <result column="content" property="content"/>
+        <result column="status" property="status"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="dislike_count" property="dislikeCount"/>
+        <result column="reply_count" property="replyCount"/>
+        <result column="version" property="version"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <association property="userProfileVO" javaType="com.anon.spaceblogserver.modules.user.POJO.VO.UserProfileVO">
+            <result column="username" property="username"/>
+            <result column="avatar_url" property="avatarUrl"/>
+            <result column="intro" property="intro"/>
+            <result column="article_count" property="articleCount"/>
+            <result column="star_count" property="starCount"/>
+            <result column="like_count" property="likeCount"/>
+        </association>
+    </resultMap>
+
+    <select id="selectRootComments" resultMap="ArticleCommentVOResultMap">
+        SELECT
+            c.*,
+            up.username,
+            up.avatar_url,
+            up.intro,
+            up.article_count,
+            up.star_count,
+            up.like_count
+        FROM x_article_comments c
+        LEFT JOIN x_user_profiles up ON c.user_id = up.user_id
+        WHERE c.article_id = #{articleId} AND c.parent_id IS NULL AND c.status = 1
+        <if test="lastLike != null and lastCreateTime != null and lastId != null">
+            AND (
+            c.like_count &lt; #{lastLike}
+            OR (c.like_count = #{lastLike} AND (c.create_time &lt; #{lastCreateTime} OR (c.create_time = #{lastCreateTime} AND c.id &lt; #{lastId})))
+            )
+        </if>
+        ORDER BY c.like_count DESC, c.create_time DESC, c.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectRootCommentsByTime" resultMap="ArticleCommentVOResultMap">
+        SELECT
+            c.*,
+            up.username,
+            up.avatar_url,
+            up.intro,
+            up.article_count,
+            up.star_count,
+            up.like_count
+        FROM x_article_comments c
+        LEFT JOIN x_user_profiles up ON c.user_id = up.user_id
+        WHERE c.article_id = #{articleId} AND c.parent_id IS NULL AND c.status = 1
+        <if test="lastCreateTime != null and lastId != null">
+            AND (
+            c.create_time &lt; #{lastCreateTime}
+            OR (c.create_time = #{lastCreateTime} AND c.id &lt; #{lastId})
+            )
+        </if>
+        ORDER BY c.create_time DESC, c.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectRepliesByHot" resultMap="ArticleCommentVOResultMap">
+        SELECT
+            c.*,
+            up.username,
+            up.avatar_url,
+            up.intro,
+            up.article_count,
+            up.star_count,
+            up.like_count
+        FROM x_article_comments c
+        LEFT JOIN x_user_profiles up ON c.user_id = up.user_id
+        WHERE c.article_id = #{articleId} AND c.status = 1
+        <choose>
+            <!-- 情况1：查询三级及以下评论（扁平化展示） -->
+            <!-- 此时 parentId 为空，rootId 有值。查询该 rootId 下所有不等于 rootId 的评论（即排除二级评论，只查三级+） -->
+            <when test="rootId != null and parentId == null">
+                AND c.root_id = #{rootId}
+                AND c.parent_id != #{rootId}
+            </when>
+            
+            <!-- 情况2：默认查询直接子评论（如查询一级评论下的二级评论） -->
+            <otherwise>
+                AND c.parent_id = #{parentId}
+            </otherwise>
+        </choose>
+
+        <!-- 游标分页：点赞数 -> 创建时间 -> ID -->
+        <if test="lastLike != null and lastCreateTime != null and lastId != null">
+            AND (
+            c.like_count &lt; #{lastLike}
+            OR (c.like_count = #{lastLike} AND (c.create_time &lt; #{lastCreateTime} OR (c.create_time = #{lastCreateTime} AND c.id &lt; #{lastId})))
+            )
+        </if>
+        ORDER BY c.like_count DESC, c.create_time DESC, c.id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.spaceblogserver.modules.user.mapper.UserMapper">
+    <resultMap id="BaseResultMap" type="com.anon.common.POJO.Entity.Permission">
+        <!-- BaseEntity 字段 -->
+        <id column="id" property="id"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="admin_create_by" property="adminCreateBy"/>
+        <result column="user_create_by" property="userCreateBy"/>
+        <result column="admin_update_by" property="adminUpdateBy"/>
+        <result column="user_update_by" property="userUpdateBy"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <resultMap id="RoleResultMap" type="com.anon.common.POJO.Entity.Role" extends="BaseResultMap">
+        <id column="id" property="id"/>
+        <result column="role_code" property="roleCode"/>
+        <result column="role_name" property="roleName"/>
+        <result column="status" property="status"/>
+    </resultMap>
+
+    <select id="selectRolesByUserId" resultMap="RoleResultMap">
+        SELECT r.id,
+               r.role_code,
+               r.role_name,
+               r.status,
+               r.admin_create_by,
+               r.user_create_by,
+               r.create_time,
+               r.admin_update_by,
+               r.user_update_by,
+               r.update_time,
+               r.remark
+        FROM X_user u
+                 LEFT JOIN X_user_role ur ON u.id = ur.user_id
+                 LEFT JOIN X_role r ON ur.role_id = r.id
+        WHERE u.id = #{userId}
+          AND r.status = 1
+    </select>
+
+    <!-- 批量插入用户角色关联 -->
+    <insert id="insertUserRole">
+        INSERT INTO X_user_role (user_id, role_id)
+        VALUES
+        <foreach collection="roleIds" item="roleId" separator=",">
+            (#{userId}, #{roleId})
+        </foreach>
+    </insert>
+
+    <insert id="insertUser" parameterType="com.anon.common.POJO.Entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO X_user (
+            account,
+            password,
+            status,
+            email,
+            registerKey,
+            admin_create_by,
+            user_create_by,
+            admin_update_by,
+            user_update_by,
+            remark
+        ) VALUES (
+                     #{account},
+                     #{password},
+                     #{status},
+                     #{email},
+                     #{registerKey},
+                  #{adminCreateBy},
+                  #{userCreateBy},
+                  #{adminUpdateBy},
+                  #{userUpdateBy},
+                  #{remark}
+                 )
+    </insert>
+
+    <!-- 更新用户信息(带版本控制，乐观锁) - 只更新非空字段 -->
+    <update id="updateUserWithVersion" parameterType="com.anon.common.POJO.Entity.User">
+        UPDATE X_user
+        <set>
+            <if test="username != null and username != ''">
+                username = #{username},
+            </if>
+            <if test="password != null and password != ''">
+                password = #{password},
+            </if>
+            <if test="email != null and email != ''">
+                email = #{email},
+            </if>
+            <if test="avatarUrl != null and avatarUrl != ''">
+                avatar_url = #{avatarUrl},
+            </if>
+            <if test="adminUpdateBy != null">
+                admin_update_by = #{adminUpdateBy},
+            </if>
+            <if test="userUpdateBy != null">
+                user_update_by = #{userUpdateBy},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="remark != null and remark != ''">
+                remark = #{remark},
+            </if>
+            update_time = CURRENT_TIMESTAMP,
+            version = version + 1
+        </set>
+        WHERE id = #{id}
+        AND version = #{version}
+    </update>
+
+    <!-- 更新用户信息(基础版本) - 只更新非空字段 -->
+    <update id="updateUser" parameterType="com.anon.common.POJO.Entity.User">
+        UPDATE X_user
+        <set>
+            <if test="username != null and username != ''">
+                username = #{username},
+            </if>
+            <if test="password != null and password != ''">
+                password = #{password},
+            </if>
+            <if test="email != null and email != ''">
+                email = #{email},
+            </if>
+            <if test="avatarUrl != null and avatarUrl != ''">
+                avatar_url = #{avatarUrl},
+            </if>
+            <if test="userUpdateBy != null">
+                user_update_by = #{userUpdateBy},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="remark != null and remark != ''">
+                remark = #{remark},
+            </if>
+            update_time = CURRENT_TIMESTAMP
+        </set>
+        WHERE id = #{id}
+    </update>
+
+
+</mapper>

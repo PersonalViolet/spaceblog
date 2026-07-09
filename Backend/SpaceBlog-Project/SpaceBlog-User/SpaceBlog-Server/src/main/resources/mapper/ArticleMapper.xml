@@ -1,0 +1,393 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.spaceblogserver.modules.article.mapper.ArticleMapper">
+
+    <!-- Article 基础字段映射（可复用） -->
+    <resultMap id="BaseArticleResultMap" type="com.anon.spaceblogserver.modules.article.POJO.Entity.Article">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="summary" property="summary"/>
+        <result column="cover_asset_id" property="coverAssetId"/>
+        <result column="cover_asset_url" property="coverAssetUrl"/>
+        <result column="likes" property="likes"/>
+        <result column="stars" property="stars"/>
+        <result column="views" property="views"/>
+        <result column="is_show" property="isShow"/>
+        <result column="status" property="status"/>
+        <result column="content_format" property="contentFormat"/>
+        <result column="content_json" property="contentJson"/>
+        <result column="version" property="version"/>
+        <result column="published_at" property="publishedAt"/>
+        <result column="remark" property="remark"/>
+        <result column="admin_create_by" property="adminCreateBy"/>
+        <result column="user_create_by" property="userCreateBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="admin_update_by" property="adminUpdateBy"/>
+        <result column="user_update_by" property="userUpdateBy"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="ArticleWithUsernameResultMap" type="com.anon.spaceblogserver.modules.article.POJO.VO.ArticleWithUsernameVO">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="summary" property="summary"/>
+        <result column="cover_asset_id" property="coverAssetId"/>
+        <result column="cover_asset_url" property="coverAssetUrl"/>
+        <result column="likes" property="likes"/>
+        <result column="stars" property="stars"/>
+        <result column="views" property="views"/>
+        <result column="is_show" property="isShow"/>
+        <result column="status" property="status"/>
+        <result column="content_format" property="contentFormat"/>
+        <result column="content_json" property="contentJson"/>
+        <result column="version" property="version"/>
+        <result column="username" property="username"/>
+        <result column="published_at" property="publishedAt"/>
+        <result column="remark" property="remark"/>
+        <result column="admin_create_by" property="adminCreateBy"/>
+        <result column="user_create_by" property="userCreateBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="admin_update_by" property="adminUpdateBy"/>
+        <result column="user_update_by" property="userUpdateBy"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+
+    <!-- 插入文章（草稿），回填主键 -->
+    <insert id="insertArticle"
+            parameterType="com.anon.spaceblogserver.modules.article.POJO.Entity.Article"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO x_article (
+            title,
+            summary,
+            cover_asset_id,
+            status,
+            content_format,
+            content_json,
+            version,
+            published_at,
+            admin_create_by,
+            user_create_by,
+            admin_update_by,
+            user_update_by,
+            remark
+        ) VALUES (
+                 #{title},
+                 #{summary},
+                 #{coverAssetId},
+                 #{status},
+                 #{contentFormat},
+                 #{contentJson},
+                 #{version},
+                 #{publishedAt},
+                 #{adminCreateBy},
+                 #{userCreateBy},
+                 #{adminUpdateBy},
+                 #{userUpdateBy},
+                 #{remark}
+               )
+    </insert>
+
+    <!-- 插入文章资产，回填主键 -->
+    <insert id="insertArticleAsset"
+            parameterType="com.anon.common.POJO.Entity.ArticleAsset"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO x_article_assets (
+            user_id,
+            url,
+            alt_text,
+            create_time,
+            update_time
+        ) VALUES (
+                 #{userId},
+                 #{url},
+                 #{altText},
+                 #{createTime},
+                 #{updateTime}
+               )
+    </insert>
+
+    <!-- 批量插入文章内容块 -->
+    <insert id="insertArticleBlocks">
+        INSERT INTO x_article_blocks (
+            article_id,
+            seq,
+            block_type,
+            text,
+            article_asset_id
+        )
+        VALUES
+        <foreach collection="list" item="block" separator=",">
+            (
+                #{block.articleId},
+                #{block.seq},
+                #{block.blockType},
+                #{block.text},
+                #{block.articleAssetId}
+            )
+        </foreach>
+    </insert>
+
+
+    <insert id="batchInsertArticleView" parameterType="java.util.Set">
+        INSERT INTO x_article_views (article_id, user_id, view_time)
+        VALUES
+        <foreach collection="list" item="entry" separator=",">
+            (#{entry.key}, #{entry.value}, NOW())
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+        view_time = NOW()
+    </insert>
+
+
+    <!-- 查询指定用户的文章 -->
+    <select id="selectAllArticlesByUserId" resultMap="ArticleWithUsernameResultMap">
+        SELECT
+            id,
+            title,
+            summary,
+            cover_asset_id,
+            cover_asset_url,
+            likes,
+            stars,
+            views,
+            is_show,
+            status,
+            content_format,
+            content_json,
+            version,
+            published_at,
+            remark,
+            admin_create_by,
+            user_create_by,
+            create_time,
+            admin_update_by,
+            user_update_by,
+            update_time
+        FROM x_article
+        WHERE user_create_by = #{userId}
+        AND is_show = 1
+    </select>
+
+    <select id="selectPublicArticlesByUserId" resultMap="ArticleWithUsernameResultMap">
+        SELECT
+            id,
+            title,
+            summary,
+            cover_asset_id,
+            cover_asset_url,
+            likes,
+            stars,
+            views,
+            is_show,
+            status,
+            content_format,
+            content_json,
+            version,
+            published_at,
+            remark,
+            admin_create_by,
+            user_create_by,
+            create_time,
+            admin_update_by,
+            user_update_by,
+            update_time
+        FROM x_article
+        WHERE user_create_by = #{userId}
+          AND is_show = 1
+          AND status = 1
+    </select>
+
+    <select id="selectDeletedArticlesByUserId" resultMap="ArticleWithUsernameResultMap">
+        SELECT
+            id,
+            title,
+            summary,
+            cover_asset_id,
+            cover_asset_url,
+            likes,
+            stars,
+            views,
+            is_show,
+            status,
+            content_format,
+            content_json,
+            version,
+            published_at,
+            remark,
+            admin_create_by,
+            user_create_by,
+            create_time,
+            admin_update_by,
+            user_update_by,
+            update_time
+        FROM x_article
+        WHERE user_create_by = #{userId}
+          AND is_show = 0
+    </select>
+
+    <!-- 查询指定用户的文章总数 -->
+    <select id="countArticlesByUserId" resultType="int">
+        SELECT COUNT(*)
+        FROM x_article
+        WHERE (user_create_by = #{userId} OR admin_create_by = #{userId})
+        AND is_show = 1
+        AND status = 1
+    </select>
+
+    <!-- 查询指定用户的文章及用户名 -->
+    <select id="selectArticlesAndUsernameByUserId" resultMap="ArticleWithUsernameResultMap">
+        SELECT
+            a.id,
+            a.title,
+            a.summary,
+            a.cover_asset_id,
+            a.cover_asset_url,
+            a.likes,
+            a.stars,
+            a.views,
+            a.is_show,
+            a.status,
+            a.content_format,
+            a.content_json,
+            a.version,
+            a.published_at,
+            a.remark,
+            a.admin_create_by,
+            a.user_create_by,
+            a.create_time,
+            a.admin_update_by,
+            a.user_update_by,
+            a.update_time,
+            up.username
+        FROM x_article a
+                 LEFT JOIN x_user_profiles up ON a.user_create_by = up.user_id
+        WHERE user_create_by = #{userId}
+          AND is_show = 1
+          AND status = 1
+    </select>
+
+    <resultMap id="ArticleBlockVOResultMap" type="com.anon.spaceblogserver.modules.article.POJO.VO.ArticleBlockVO">
+        <id column="id" property="id"/>
+        <result column="article_id" property="articleId"/>
+        <result column="seq" property="seq"/>
+        <result column="block_type" property="blockType"/>
+        <result column="text" property="text"/>
+        <result column="article_asset_id" property="articleAssetId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="url" property="url"/>
+    </resultMap>
+
+    <select id="selectArticleById" resultMap="BaseArticleResultMap">
+        SELECT
+            id,
+            title,
+            summary,
+            cover_asset_id,
+            cover_asset_url,
+            likes,
+            stars,
+            views,
+            is_show,
+            status,
+            content_format,
+            content_json,
+            version,
+            published_at,
+            remark,
+            admin_create_by,
+            user_create_by,
+            create_time,
+            admin_update_by,
+            user_update_by,
+            update_time
+        FROM x_article
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectArticleBlocksWithUrlByArticleId" resultMap="ArticleBlockVOResultMap">
+        SELECT
+            b.id,
+            b.article_id,
+            b.seq,
+            b.block_type,
+            b.text,
+            b.article_asset_id,
+            b.create_time,
+            b.update_time,
+            a.url
+        FROM x_article_blocks b
+        LEFT JOIN x_article_assets a ON b.article_asset_id = a.id
+        WHERE b.article_id = #{articleId}
+        ORDER BY b.seq ASC
+    </select>
+
+    <update id="updateArticleStatus">
+        UPDATE x_article
+        SET status = #{status},
+            published_at = CASE
+                               WHEN published_at IS NULL AND #{status} = 1
+                                   THEN UTC_TIMESTAMP()
+                               ELSE published_at
+                END
+        WHERE id = #{articleId}
+    </update>
+
+    <update id="batchUpdateArticleViews" parameterType="map">
+        UPDATE x_article
+        SET views = CASE id
+        <foreach collection="articleViewsMap" item="increment" index="articleId">
+            WHEN #{articleId} THEN views + #{increment}
+        </foreach>
+        END
+        WHERE id IN
+        <foreach collection="articleViewsMap" item="increment" index="articleId" open="(" close=")" separator=",">
+            #{articleId}
+        </foreach>
+    </update>
+
+    <!-- 查询需要同步到 ES 的文章（增量 + 失败重试） -->
+    <select id="selectArticlesForEsSync" resultMap="ArticleWithUsernameResultMap">
+        SELECT
+            a.id,
+            a.title,
+            a.summary,
+            a.cover_asset_id,
+            a.cover_asset_url,
+            a.likes,
+            a.stars,
+            a.views,
+            a.is_show,
+            a.status,
+            a.content_format,
+            a.content_json,
+            a.version,
+            a.published_at,
+            a.remark,
+            a.admin_create_by,
+            a.user_create_by,
+            a.create_time,
+            a.admin_update_by,
+            a.user_update_by,
+            a.update_time,
+            up.username
+        FROM x_article a
+        LEFT JOIN x_user_profiles up ON a.user_create_by = up.user_id
+        <where>
+            <if test="lastSyncTime != null">
+                a.update_time &gt; #{lastSyncTime}
+            </if>
+            <if test="failedIds != null and failedIds.size() > 0">
+                OR a.id IN
+                <foreach collection="failedIds" item="fid" open="(" close=")" separator=",">
+                    #{fid}
+                </foreach>
+            </if>
+        </where>
+    </select>
+</mapper>
+
+

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.spaceblogserver.modules.article.mapper.ArticleCommentVoteMapper">
+
+    <resultMap id="BaseResultMap" type="com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleCommentVote">
+        <result column="comment_id" property="commentId"/>
+        <result column="user_id" property="userId"/>
+        <result column="vote" property="vote"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 原有方法 -->
+    <insert id="batchInsertOrUpdate" parameterType="java.util.List">
+        INSERT INTO x_article_comments_votes (
+            comment_id,
+            user_id,
+            vote,
+            create_time,
+            update_time
+        )
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.commentId},
+                #{item.userId},
+                #{item.vote},
+                NOW(),
+                NOW()
+            )
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+            vote = VALUES(vote),
+            update_time = VALUES(update_time)
+    </insert>
+
+    <!-- 原有方法 -->
+    <select id="selectVotesByUserAndCommentIds" resultMap="BaseResultMap">
+        SELECT * FROM x_article_comments_votes
+        WHERE user_id = #{userId}
+        AND comment_id IN
+        <foreach collection="commentIds" item="commentId" open="(" separator="," close=")">
+            #{commentId}
+        </foreach>
+    </select>
+
+    <!-- 新增方法: 根据DTO列表查询 -->
+    <select id="selectArticleCommentsVotesByListOfArticleCommentVoteDTO" resultMap="BaseResultMap">
+        SELECT * FROM x_article_comments_votes
+        WHERE (user_id, comment_id) IN
+        <foreach collection="list" item="item" open="(" separator="," close=")">
+            (#{item.userId}, #{item.commentId})
+        </foreach>
+    </select>
+
+    <!-- 新增方法: 批量插入 -->
+    <insert id="batchInsertArticleCommentsVotes">
+        INSERT INTO x_article_comments_votes (
+            comment_id,
+            user_id,
+            vote,
+            create_time,
+            update_time
+        )
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.commentId},
+                #{item.userId},
+                #{item.type},
+                NOW(),
+                NOW()
+            )
+        </foreach>
+    </insert>
+
+    <!-- 新增方法: 批量更新 -->
+    <update id="batchUpdateArticleCommentsVotes">
+        <foreach collection="list" item="item" separator=";">
+            UPDATE x_article_comments_votes
+            SET vote = #{item.type},
+                update_time = NOW()
+            WHERE user_id = #{item.userId} AND comment_id = #{item.commentId}
+        </foreach>
+    </update>
+
+    <!-- 新增方法: 聚合查询点赞/点踩数量 -->
+    <select id="selectCommentLikeCountAndDislikeCountByListOfCommentId" resultType="com.anon.spaceblogserver.modules.article.POJO.DTO.UpdateCommentVoteCountDTO">
+        SELECT
+            comment_id AS commentId,
+            SUM(CASE WHEN vote = 1 THEN 1 ELSE 0 END) AS likeCount,
+            SUM(CASE WHEN vote = -1 THEN 1 ELSE 0 END) AS dislikeCount
+        FROM x_article_comments_votes
+        WHERE comment_id IN
+        <foreach collection="commentIds" item="commentId" open="(" separator="," close=")">
+            #{commentId}
+        </foreach>
+        GROUP BY comment_id
+    </select>
+
+</mapper>
