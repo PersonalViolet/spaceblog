@@ -62,6 +62,7 @@
             title,
             summary,
             cover_asset_id,
+            cover_asset_url,
             status,
             content_format,
             content_json,
@@ -76,6 +77,7 @@
                  #{title},
                  #{summary},
                  #{coverAssetId},
+                 #{coverAssetUrl},
                  #{status},
                  #{contentFormat},
                  #{contentJson},
@@ -387,6 +389,44 @@
                 </foreach>
             </if>
         </where>
+    </select>
+
+    <!-- ==================== Markdown 内容（v2） ==================== -->
+
+    <resultMap id="ArticleContentResultMap" type="com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleContent">
+        <id column="id" property="id"/>
+        <result column="article_id" property="articleId"/>
+        <result column="content_md" property="contentMd"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <insert id="insertArticleContent"
+            parameterType="com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleContent"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO x_article_content (
+            article_id,
+            content_md,
+            create_time,
+            update_time
+        ) VALUES (
+            #{articleId},
+            #{contentMd},
+            #{createTime},
+            #{updateTime}
+        )
+    </insert>
+
+    <select id="selectArticleContentByArticleId" resultMap="ArticleContentResultMap">
+        SELECT
+            id,
+            article_id,
+            content_md,
+            create_time,
+            update_time
+        FROM x_article_content
+        WHERE article_id = #{articleId}
     </select>
 </mapper>
 

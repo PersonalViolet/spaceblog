@@ -10,7 +10,7 @@ CREATE TABLE x_article (
   views BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '浏览量',
   is_show TINYINT NOT NULL DEFAULT 1 COMMENT '是否显示,0=隐藏,1=显示',
   status TINYINT NOT NULL DEFAULT 0 COMMENT '0=draft,1=published,2=archived',
-  content_format ENUM('blocks','json') NOT NULL DEFAULT 'blocks',
+  content_format ENUM('blocks','json', 'markdown') NOT NULL DEFAULT 'blocks',
   content_json JSON DEFAULT NULL COMMENT '备用：存放编辑器导出的 JSON（可选,暂时无用）',    
   version INT NOT NULL DEFAULT 1 COMMENT '乐观锁',
   published_at DATETIME DEFAULT NULL COMMENT '发表时间',
@@ -44,6 +44,22 @@ CREATE TABLE x_article_blocks (
 
   PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- 新建 Markdown 内容表（与 x_article 一对一）
+CREATE TABLE IF NOT EXISTS x_article_content
+(
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    article_id  BIGINT UNSIGNED NOT NULL COMMENT '关联文章ID',
+    content_md  LONGTEXT        NOT NULL COMMENT 'Markdown 原始内容',
+    create_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_article_id (article_id)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='文章 Markdown 内容表';
+
 
 -- 资产表（存图片/附件的元信息；文件实际保存在对象存储）
 CREATE TABLE x_article_assets (
@@ -178,3 +194,5 @@ CREATE TABLE x_article_tag (
     display_name VARCHAR(64) COMMENT '保存用户输入样式',
     PRIMARY KEY (article_id, tag_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='article&tag中间表';
+
+

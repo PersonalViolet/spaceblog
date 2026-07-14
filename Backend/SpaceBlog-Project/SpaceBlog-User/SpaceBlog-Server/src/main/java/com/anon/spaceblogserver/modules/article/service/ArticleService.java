@@ -1,6 +1,7 @@
 package com.anon.spaceblogserver.modules.article.service;
 
 import com.anon.common.POJO.DTO.ArticleDraftDTO;
+import com.anon.common.POJO.DTO.ArticleMarkdownDraftDTO;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.Article;
 import com.anon.common.core.domain.PageResult;
 import com.anon.spaceblogserver.modules.article.POJO.DTO.ArticleIdsWithUserIdsDTO;
@@ -9,7 +10,9 @@ import com.anon.spaceblogserver.modules.article.POJO.DTO.UpdateCommentVoteCountD
 import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleComment;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleView;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleDetailVO;
+import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleMarkdownDetailVO;
 import org.apache.ibatis.annotations.Param;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 
 import com.anon.spaceblogserver.modules.article.POJO.VO.CommentListVO;
@@ -141,6 +144,23 @@ public interface ArticleService {
      * @return 包含 username 的文章列表
      */
     List<ArticleWithUsernameVO> selectArticlesForEsSync(Instant lastSyncTime, List<Long> failedIds);
+
+    /**
+     * 保存 Markdown 格式的文章（v2 接口使用）
+     *
+     * @param dto        请求体
+     * @param coverImage 封面图片（可为 null）
+     */
+    void saveMarkdownArticle(ArticleMarkdownDraftDTO dto, MultipartFile coverImage);
+
+    /**
+     * 获取 Markdown 格式的文章详情（v2 接口使用）
+     *
+     * @param userId    请求用户 ID（用于权限校验）
+     * @param articleId 文章 ID
+     * @return Markdown 文章详情 VO
+     */
+    ArticleMarkdownDetailVO getMarkdownArticleByArticleId(Long userId, Long articleId);
 }
 
 

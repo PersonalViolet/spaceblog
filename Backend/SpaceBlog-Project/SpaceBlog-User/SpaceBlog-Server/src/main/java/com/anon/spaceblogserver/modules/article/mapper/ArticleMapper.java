@@ -3,6 +3,7 @@ package com.anon.spaceblogserver.modules.article.mapper;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.Article;
 import com.anon.common.POJO.Entity.ArticleAsset;
 import com.anon.common.POJO.Entity.ArticleBlock;
+import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleContent;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleBlockVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleWithUsernameVO;
 import org.apache.ibatis.annotations.Mapper;
@@ -74,6 +75,20 @@ public interface ArticleMapper {
      */
     List<ArticleWithUsernameVO> selectArticlesForEsSync(@Param("lastSyncTime") Instant lastSyncTime,
                                                         @Param("failedIds") List<Long> failedIds);
+
+    /**
+     * 插入文章 Markdown 内容（v2 接口使用）
+     * @param articleContent 文章内容实体
+     * @return 影响行数
+     */
+    int insertArticleContent(ArticleContent articleContent);
+
+    /**
+     * 根据文章 ID 查询 Markdown 内容（v2 接口使用）
+     * @param articleId 文章 ID
+     * @return 文章内容实体，可能为 null
+     */
+    ArticleContent selectArticleContentByArticleId(@Param("articleId") Long articleId);
 }
 
 

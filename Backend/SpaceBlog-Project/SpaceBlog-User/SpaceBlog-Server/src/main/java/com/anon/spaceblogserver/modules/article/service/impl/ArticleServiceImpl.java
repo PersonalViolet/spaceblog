@@ -1,10 +1,12 @@
 package com.anon.spaceblogserver.modules.article.service.impl;
 
 import com.anon.common.POJO.DTO.ArticleDraftDTO;
+import com.anon.common.POJO.DTO.ArticleMarkdownDraftDTO;
 import com.anon.common.event.BaseEvent;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.Article;
 import com.anon.common.POJO.Entity.ArticleAsset;
 import com.anon.common.POJO.Entity.ArticleBlock;
+import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleContent;
 import com.anon.common.POJO.Entity.User;
 import com.anon.common.constant.FilePathConstants;
 import com.anon.common.constant.HttpStatus;
@@ -20,6 +22,7 @@ import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleView;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleBlockVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleCommentVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleDetailVO;
+import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleMarkdownDetailVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleWithUsernameVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.CommentListVO;
 import com.anon.spaceblogserver.modules.article.constants.*;
@@ -333,6 +336,7 @@ public class ArticleServiceImpl implements ArticleService {
         }else {
             articles = articleMapper.selectPublicArticlesByUserId(userId);
         }
+
 
         // 获取分页结果
         PageInfo<Article> pageInfo = new PageInfo<Article>(articles);
@@ -1268,6 +1272,177 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     public List<ArticleWithUsernameVO> selectArticlesForEsSync(Instant lastSyncTime, List<Long> failedIds) {
         return articleMapper.selectArticlesForEsSync(lastSyncTime, failedIds);
+    }
+
+    // ==================== Markdown 文章（v2） ====================
+
+    private static final int MAX_CONTENT_MD_LENGTH = 5 * 1024 * 1024; // 5MB 文本上限
+
+    @Override
+    @Transactional
+    public void saveMarkdownArticle(ArticleMarkdownDraftDTO dto, MultipartFile coverImage) {
+        // 1. 参数校验
+        if (dto == null) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "请求体不能为空");
+        }
+        if (dto.getTitle() == null || dto.getTitle().trim().isEmpty()) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "标题不能为空");
+        }
+        if (dto.getContentMd() == null || dto.getContentMd().trim().isEmpty()) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "文章内容不能为空");
+        }
+        if (dto.getContentMd().length() > MAX_CONTENT_MD_LENGTH) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "文章内容过长，请控制在 5MB 以内");
+        }
+
+        // 2. 从 SpringSecurity 获取当前用户信息（复用 v1 模式）
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getPrincipal() == null) {
+            throw new ClientException(HttpStatus.UNAUTHORIZED, "用户未登录");
+        }
+        Object principal = authentication.getPrincipal();
+        if (!(principal instanceof MyUserDetails)) {
+            throw new ClientException(HttpStatus.UNAUTHORIZED, "用户认证信息异常");
+        }
+        MyUserDetails userDetails = (MyUserDetails) principal;
+        User user = userDetails.getUser();
+        Long userId = user.getId();
+        String username = userReadApi.getUsernameByUserId(userId);
+
+        // 3. 可选：上传封面图片
+        Long coverAssetId = null;
+        String coverAssetUrl = null;
+        if (coverImage != null && !coverImage.isEmpty()) {
+            String relativePath = FilePathConstants.USER + userId
+                    + ArticleUploadPathConstant.ARTICLE_UPLOAD_PATH + "/cover";
+            String url = fileWriteApi.uploadImage(coverImage, relativePath);
+
+            ArticleAsset articleAsset = new ArticleAsset();
+            articleAsset.setUrl(url);
+            articleAsset.setUserId(userId);
+            articleAsset.setOwnerUser(username);
+            articleAsset.setCreateTime(Instant.now());
+            articleAsset.setUpdateTime(Instant.now());
+            int r = articleMapper.insertArticleAsset(articleAsset);
+            if (r <= 0 || articleAsset.getId() == null) {
+                throw new ClientException(HttpStatus.ERROR, "封面上传失败");
+            }
+            coverAssetId = articleAsset.getId();
+            coverAssetUrl = url;
+        }
+
+        // 4. 构建 Article 实体
+        Article article = new Article();
+        Boolean isPublished = dto.getIsPublished();
+        if (isPublished == null || !isPublished) {
+            article.setStatus(ArticleStatusConstant.STATUS_DRAFT);
+            article.setPublishedAt(null);
+        } else {
+            article.setStatus(ArticleStatusConstant.STATUS_PUBLISHED);
+            article.setPublishedAt(Instant.now());
+        }
+        article.setTitle(dto.getTitle().trim());
+        article.setSummary(dto.getSummary());
+        article.setContentFormat(ArticleContentFormatConstant.MARKDOWN);
+        article.setVersion(1);
+        article.setContentJson(null);
+        article.setRemark(dto.getRemark());
+        article.setCoverAssetId(coverAssetId);
+        article.setCoverAssetUrl(coverAssetUrl);
+        article.setUserCreateBy(userId != null ? userId.toString() : null);
+        article.setUserUpdateBy(userId != null ? userId.toString() : null);
+        article.setCreateTime(Instant.now());
+        article.setUpdateTime(Instant.now());
+
+        // 5. 插入 article 表
+        int inserted = articleMapper.insertArticle(article);
+        if (inserted <= 0 || article.getId() == null) {
+            throw new ClientException(HttpStatus.ERROR, "保存文章失败");
+        }
+        Long articleId = article.getId();
+
+        // 6. 插入 article_content 表（Markdown 原文）
+        ArticleContent articleContent = new ArticleContent();
+        articleContent.setArticleId(articleId);
+        articleContent.setContentMd(dto.getContentMd());
+        articleContent.setCreateTime(Instant.now());
+        articleContent.setUpdateTime(Instant.now());
+        int contentInserted = articleMapper.insertArticleContent(articleContent);
+        if (contentInserted <= 0) {
+            throw new ClientException(HttpStatus.ERROR, "保存文章内容失败");
+        }
+        log.info("Markdown 文章内容已保存，articleId={}", articleId);
+
+        // 7. 绑定标签
+        if (dto.getTags() != null && !dto.getTags().isEmpty()) {
+            Boolean isSaveTag = tagService.batchSaveTag(
+                    TagTargetTypeConstant.ARTICLE.getCode(), articleId, dto.getTags());
+            if (!isSaveTag) {
+                throw new ClientException(HttpStatus.ERROR, "保存文章标签失败");
+            }
+        }
+
+        // 8. 发送 MQ 事件（复用 v1 事件基础设施）
+        ArticleCreateData articleCreateData = new ArticleCreateData(articleId);
+        BaseEvent<ArticleCreateData> articleCreateEvent = BaseEvent.<ArticleCreateData>builder()
+                .eventId(UUID.randomUUID().toString())
+                .eventType(EventTypeConstant.ARTICLE_CREATE_EVENT)
+                .timestamp(Instant.now())
+                .version(1)
+                .traceId(UUID.randomUUID().toString())
+                .source("spaceblog-server")
+                .data(articleCreateData)
+                .build();
+        rabbitTemplate.convertAndSend(
+                RabbitMQConstant.ARTICLE_EVNENT_EXCHANGE_KEY,
+                RabbitMQConstant.ARTICLE_SAVE_QUEUE_KEY,
+                articleCreateEvent);
+        log.info("Markdown 文章创建事件已发送，articleId={}", articleId);
+    }
+
+    @Override
+    public ArticleMarkdownDetailVO getMarkdownArticleByArticleId(Long userId, Long articleId) {
+        // 1. 获取文章
+        Article article = articleMapper.selectArticleById(articleId);
+        if (article == null) {
+            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
+        }
+
+        // 2. 获取当前登录用户 ID（允许匿名访问）
+        Long currentUserId = null;
+        try {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.getPrincipal() instanceof MyUserDetails) {
+                MyUserDetails userDetails = (MyUserDetails) authentication.getPrincipal();
+                currentUserId = userDetails.getUser().getId();
+            }
+        } catch (Exception e) {
+            // 忽略异常，匿名用户 currentUserId 保持 null
+        }
+
+        // 3. 权限校验：非公开文章仅作者可看
+        String articleOwnerIdStr = article.getUserCreateBy();
+        Long articleOwnerId = articleOwnerIdStr != null ? Long.valueOf(articleOwnerIdStr) : null;
+        if (article.getStatus() != ArticleStatusConstant.STATUS_PUBLISHED) {
+            if (currentUserId == null || !currentUserId.equals(articleOwnerId)) {
+                throw new ClientException(HttpStatus.FORBIDDEN, "无权查看该文章");
+            }
+        }
+
+        // 4. 判断是否为作者
+        Boolean isOwner = currentUserId != null && currentUserId.equals(userId);
+
+        // 5. 获取 Markdown 内容
+        ArticleContent articleContent = articleMapper.selectArticleContentByArticleId(articleId);
+        String contentMd = articleContent != null ? articleContent.getContentMd() : null;
+
+        // 6. 获取标签列表
+        List<TagVO> tagsVO = tagService.getTagVOsByTargetId(
+                TagTargetTypeConstant.ARTICLE.getCode(), articleId);
+        log.info("获取标签列表 -> {}", tagsVO);
+
+        // 7. 封装返回结果
+        return new ArticleMarkdownDetailVO(isOwner, tagsVO, contentMd, article);
     }
 }
 

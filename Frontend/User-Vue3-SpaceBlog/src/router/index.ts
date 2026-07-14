@@ -66,6 +66,26 @@ const routes = [
     }
   },
   {
+    path: '/editor-v2',
+    name: 'ArticleEditorV2',
+    component: () => import('@/views/ArticleEditorV2.vue'),
+    meta: {
+      requiresAuth: true,
+      title: '发布文章 (Markdown)',
+      permissions: null
+    }
+  },
+  {
+    path: '/article/:userId(\\d+)/:articleId(\\d+)',
+    name: 'ArticleDetailV2',
+    component: () => import('@/views/ArticleDetailV2.vue'),
+    meta: {
+      requiresAuth: false,
+      title: '文章详情',
+      permissions: null
+    }
+  },
+  {
     path: '/:userId(\\d+)/:articleId(\\d+)',
     name: 'ArticleDetail',
     component: () => import('@/views/ArticleDetail.vue'), // 懒加载
