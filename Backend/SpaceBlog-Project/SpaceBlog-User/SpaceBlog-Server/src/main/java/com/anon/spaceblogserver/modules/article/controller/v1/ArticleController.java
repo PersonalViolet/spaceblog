@@ -40,6 +40,9 @@ public class ArticleController extends BaseController {
 
     /**
      * 保存文章草稿（目前仅支持 blocks 格式）
+     *
+     * @param articleDraftDTO 文章草稿
+     * @return 保存结果
      */
     @PostMapping(value = "/draft", consumes = "multipart/form-data")
     public AjaxResult saveDraft(@RequestPart("articleDraftDTOJSON") String articleDraftDTO, MultipartHttpServletRequest request) {

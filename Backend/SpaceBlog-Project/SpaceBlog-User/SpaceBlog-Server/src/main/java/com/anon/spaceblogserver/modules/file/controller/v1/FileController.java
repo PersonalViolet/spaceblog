@@ -2,6 +2,7 @@ package com.anon.spaceblogserver.modules.file.controller.v1;
 
 
 import com.anon.common.constant.ApiPrefixConstant;
+import com.anon.common.constant.HttpStatus;
 import com.anon.common.constant.VersionConstant;
 import com.anon.common.core.domain.AjaxResult;
 import com.anon.spaceblogserver.modules.file.service.FileService;
@@ -23,6 +24,11 @@ public class FileController {
     private FileService fileService;
 
 
+    /**
+     * 上传文件
+     * @param file 文件
+     * @return 文件路径
+     */
     @PostMapping("/uploadfile")
     public AjaxResult uploadFile(MultipartFile file) {
         String url = fileService.uploadFile(file);
@@ -30,13 +36,19 @@ public class FileController {
     }
 
 
-    //TODO 用户主动选路径很危险，要固定路径。保存文章新方案直接另一个接口得了省事。
     @PostMapping("/upload/image")
     public AjaxResult uploadImage(String relativePath, MultipartFile file) {
+        /**
+         * 1. 检查文件类型
+         * 2. 检查用户是否登录
+         * 3. 上传文件
+         */
+
         Long currentUserId = userReadApi.getCurrentUserId();
-//        if (currentU)
-//        String url = fileService.uploadImage(file, relativePath);
-//        return AjaxResult.success(url);
-        return null;
+        if (currentUserId == null){
+            return AjaxResult.error(HttpStatus.UNAUTHORIZED, "用户未登录");
+        }
+        String url = fileService.uploadImage(file, relativePath);
+        return AjaxResult.success(url);
     }
 }

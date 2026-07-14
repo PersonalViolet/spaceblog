@@ -241,19 +241,26 @@ login(loginForm).then((res: any) => {
 ##### 3.1.3注册用户
 
 - **接口描述**：注册用户,需要按顺序插入两个表，第一个为x_user,第二个为x_user_profiles,**若用户已登录,不提供相关功能**
+
 - **请求 URL**：`/register`
+
 - **请求方法**：POST
+
 - **请求头**：`Content-Type: multipart/form-data`
 
 - **是否需要认证**：否
+
 - **需要的角色**: 无
+
 - **需要的权限**: 无
+
 - **请求参数(multipart/form-data)**：
 
   | 表单名称            | 类型   | 是否必传 | 说明               | 示例值     |
   | :------------------ | :----- | :------- | :----------------- | :--------- |
   | userRegisterDtoJson | String | 是       | JSON格式的用户信息 | 见下方示例 |
   | avatarFile          | File   | 否       | 头像文件           | 无         |
+
 - **userRegisterDtoJson JSON结构**：
 
   - ```JSON
@@ -333,12 +340,19 @@ login(loginForm).then((res: any) => {
 ##### 3.1.4登出
 
 - **接口描述**：登出功能,若处于未登录状态则抛出异常
+
 - **请求 URL**：`/logout`
+
 - **请求方法**：DELETE
+
 - **请求头**：无
+
 - **是否需要认证**：否
+
 - **需要的角色**: 无
+
 - **需要的权限**: 无
+
 - **请求参数**：无
 
 - **成功响应**：
@@ -515,7 +529,7 @@ login(loginForm).then((res: any) => {
 
 ##### 3.4.1保存/发表文章
 
-- **接口描述**：发表/临时保存文章(主要status=0),支持文章中包含图片,先完成基础的显示,今后要**完成MarkDown格式显示**,此接口中后端会操作三张表 -> article,article_blocks,article_assets,并且在业务逻辑中从SpringSecurity中获取用户的id存进user_create_by。先不实现JSON的,留作以后处理;**注:seq间隔为10000,方便插入,前端传的seq大小从上到下必须依次递增,有限制seq大小**，**//TODO**表单上传文件时若存在name为CoverAsset则设为文章封面。**//TODO**前端需要将文件的表单字段name设为ClientId
+- **接口描述**：发表/临时保存文章及文章的标签群,支持文章中包含图片,先完成基础的显示,此接口中后端会操作三张表 -> article,article_blocks,article_assets,并且在业务逻辑中从SpringSecurity中获取用户的id存进user_create_by。先不实现JSON的,留作以后处理;**注:seq间隔为10000,方便插入,前端传的seq大小从上到下必须依次递增,有限制seq大小**。表单上传文件时若存在name为CoverAsset则设为文章封面。前端需要将文件的表单字段name设为ClientId
 
 - ![article-article_blocks-article_assets](.\DataBase\SQL\SQL Draft\article-article_blocks-article_assets.png)
 
@@ -535,14 +549,15 @@ login(loginForm).then((res: any) => {
 
 - **ArticleDraftDTOJSON类型**
 
-  | 参数名         | 类型           | 是否必传 | 说明                         | 示例值           |
-  | -------------- | -------------- | -------- | ---------------------------- | ---------------- |
-  | title          | String         | 是       | 文章标题                     | 666大佬来了      |
-  | content_format | String         | 是       | 内容格式(`blocks`,`json`)    | blocks           |
-  | articleBlocks  | [articleBlock] | 是       | 文章被拆成多个块来存储和展示 | 无               |
-  | summary        | String         | 否       | 文章概要                     | 牛逼             |
-  | remark         | String         | 否       | 备注                         | 又是哪个人才写的 |
-  | isPublished    | Boolean        | 否       | 默认false                    |                  |
+  | 参数名         | 类型           | 是否必传 | 说明                         | 示例值                     |
+  | -------------- | -------------- | -------- | ---------------------------- | -------------------------- |
+  | title          | String         | 是       | 文章标题                     | 666大佬来了                |
+  | content_format | String         | 是       | 内容格式(`blocks`,`json`)    | blocks                     |
+  | articleBlocks  | [articleBlock] | 是       | 文章被拆成多个块来存储和展示 | 无                         |
+  | summary        | String         | 否       | 文章概要                     | 牛逼                       |
+  | remark         | String         | 否       | 备注                         | 又是哪个人才写的           |
+  | isPublished    | Boolean        | 否       | 默认false                    |                            |
+  | Tags           | List<String>   | 否       | 文章的标签群                 | spring-boot，linux，mujica |
 
 - **articleBlock类型**
 
@@ -573,7 +588,8 @@ login(loginForm).then((res: any) => {
     {"seq":20000,"Blocktype":"paragraph","text":"这是第一段文字。"},
     {"seq":30001,"Blocktype":"image","clientId":"2354351234","articleAssetId":222},
     {"seq":40001,"Blocktype":"paragraph","text":"图后的文字。"}
-  ]
+  ],
+  "Tags": ["mujica", "caocaocao", "rangwoguo"]
 }
 
 //Files
@@ -595,7 +611,7 @@ login(loginForm).then((res: any) => {
 
 ##### 3.4.2查询指定用户的公开文章群
 
-- **接口描述**：查询指定用户的公开文章群，若查询为本人，可获取所有文章，反之只能获取公开文章
+- **接口描述**：查询指定用户的公开文章群
 - **请求 URL**：`/{userId}`
 - **请求方法**：GET
 - **请求头**：
@@ -605,17 +621,19 @@ login(loginForm).then((res: any) => {
 - **需要的权限**: 无
 - **请求参数(GET请求)**：
 
-| 请求参数 | 类型    | 是否必传 | 说明                                                         | 示例值           |
-| -------- | ------- | -------- | ------------------------------------------------------------ | ---------------- |
-| userId   | Integer | 是       | 用户ID                                                       | 233              |
-| page     | Integer | 否       | 分页查询,第一页开始,若不传默认为第一页                       | 1                |
-| pageSize | Integer | 否       | 分页查询,若不传默认大小为5                                   | 5                |
-| sortBy   | String  | 否       | 排序，目前支持`published_at`,`update_time`,`create_time`,`likes`,`stars`,`views` | create_time desc |
+| 请求参数  | 类型    | 是否必传 | 说明                                                         | 示例值 |
+| --------- | ------- | -------- | ------------------------------------------------------------ | ------ |
+| userId    | Integer | 是       | 用户ID                                                       | 233    |
+| page      | Integer | 否       | 分页查询,第一页开始,若不传默认为第一页                       | 1      |
+| pageSize  | Integer | 否       | 分页查询,若不传默认大小为5                                   | 5      |
+| mostLikes | Boolean | 否       | 是否按点赞降序排序(未指明like, star, view排序则按likes排序，包含该参数在内的往下参数只能一个为真 ) | True   |
+| mostStars | Boolean | 否       | 是否按收藏降序排序                                           | False  |
+| mostViews | Boolean | 否       | 是否按游览量降序排序                                         | False  |
 
 - **request示例**
 
 ```
-/284?page=1&pageSize=5&sortBy=likes desc
+/284?page=1&pageSize=5&mostStars=True
 ```
 
 - **成功响应**：
@@ -632,7 +650,7 @@ login(loginForm).then((res: any) => {
   			"title": "我的第一篇博客文章",
   			"summary": "这是文章的简短摘要，介绍文章的主要内容。",
   			"cover_asset_id": 1001,
-  			"cover_asset_url": "https://annonsoyorin.com/test"
+  			"cover_asset_url": "https://annonsoyorin.com/test",
   			"likes": 42,
   			"stars": 15,
   			"views": 128,
@@ -647,7 +665,8 @@ login(loginForm).then((res: any) => {
   			"create_time": "2026-01-10 08:36:29",
   			"admin_update_by": 9527,
   			"user_update_by": 1001,
-  			"update_time": "2026-01-10 08:36:29"
+  			"update_time": "2026-01-10 08:36:29",
+            "username": '千早爱音'
 		}
     ]
     }
@@ -689,6 +708,16 @@ login(loginForm).then((res: any) => {
     "msg": "OK",
     "data": {
         "isOwner": true,
+        "tagVOs": [
+            {
+                "tagId": 1,
+                "displayName": "anon"
+            },
+            {
+                "tagId": 2,
+                "displayName": "soyorin"
+            }
+        ],
         "article": {
             "id": 4,
   			"title": "我的第一篇博客文章",
@@ -797,7 +826,7 @@ login(loginForm).then((res: any) => {
 
 - **实现细节：**涉及的redis目录结构：articles:views:delta，articles:views:user:{userId}；涉及的MySQL表：x_article，x_article_view
 
-- **流程图：**![游览量实现流程图](.\流程图\游览量实现流程图.png)
+- **流程图：**![游览量实现流程图](D:\My-Project\My-Blog\Backend\SpaceBlog-Project\流程图\游览量实现流程图.png)
 
 - **请求 URL**：`/{articleId}/views`
 
@@ -805,7 +834,7 @@ login(loginForm).then((res: any) => {
 
 - **请求头**：
   - 无
-  
+
 - **是否需要认证**：是
 
 - **需要的角色**: 无
@@ -1572,10 +1601,39 @@ comments: [
   }
   ```
 
-###### 3.4.6.6[非接口]获取评论状态
+###### 3.4.6.6获取评论状态
 
-- **功能描述**：获取当前用户对评论的状态，在获取评论时会自动调用
-- **实现细节**：**DB + Redis **，涉及的DB表：`x_article_comments_votes`，涉及的redis：`articles:comments:{commentId}`。
+- **接口描述**：点赞/拉踩评论
+- **实现细节**：**Redis + 原子操作 + 异步落库**，涉及到的MySQL表：x_article_comments，x_article_comments_votes，涉及到的Redis表：articles:comments:likes:delta、articles:comments:likes:users:{userId}、articles:comments:dislikes:delta、articles:comments:dislikes:users:{userId}
+- **请求 URL**：`/{commentId}/vote`
+- **请求方法**：PUT
+- **请求头**：
+  - 无
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数(PUT请求)**：
+
+| 请求参数 | 类型    | 是否必传 | 说明             | 示例值 |
+| -------- | ------- | -------- | ---------------- | ------ |
+| type     | Integer | 是       | 点赞/拉踩/无状态 | 1      |
+|          |         |          |                  |        |
+
+- **request示例**
+
+```
+/1/4
+```
+
+- **成功响应示例**：
+
+  ```json
+  {
+  	"code": 200,
+      "msg": "OK",
+      "data": NULL
+  }
+  ```
 
 
 参考博客：
@@ -1588,30 +1646,297 @@ comments: [
 
 ##### 统一Url前缀 -> `/api/search/v1`
 
-## 四、后台系统核心接口详情
+##### [3.5.1] 文章搜索
 
- [
+- **接口描述**：通过 Elasticsearch 对文章进行全文搜索，支持对 `title`（标题）和 `summary`（摘要）字段进行 IK 分词检索，返回高亮匹配结果。支持按相关度、创建时间、浏览量、点赞量排序，使用 ES `search_after` 游标分页。仅返回已发布（`status=1`）且可见（`isShow=1`）的文章。
+
+  - 涉及 ES 索引：`article`
+  - 涉及 Document 类：`ArticleDocument`
+
+- **请求 URL**：`/article`
+
+- **请求方法**：GET
+
+- **请求头**：无
+
+- **是否需要认证**：否
+
+- **需要的角色**：无
+
+- **需要的权限**：无
+
+- **ArticleSearchQueryDTO 类型**
+
+  | 参数名      | 类型           | 是否必传 | 说明                                                         | 示例值                |
+  | ----------- | -------------- | -------- | ------------------------------------------------------------ | --------------------- |
+  | keyword     | String         | 是       | 搜索关键词，对 title 和 summary 字段进行 IK 分词全文检索     | `"Spring Boot"`       |
+  | sortBy      | String         | 否       | 排序方式：`relevance`（相关度，默认）、`createTime`（创建时间降序）、`views`（浏览量降序）、`likes`（点赞量降序） | `"createTime"`        |
+  | limit       | Integer        | 否       | 每页条数，默认 10                                            | `5`                   |
+  | searchAfter | List\<String\> | 否       | 游标分页参数，传入上一页响应返回的 `searchAfter` 数组，首次查询不传 | `["1709856000","42"]` |
+
+- **请求参数**：Query Parameters
+
+  | 参数名      | 类型   | 是否必传 | 说明                                           | 示例值        |
+  | ----------- | ------ | -------- | ---------------------------------------------- | ------------- |
+  | keyword     | String | 是       | 搜索关键词                                     | Spring Boot   |
+  | sortBy      | String | 否       | 排序方式，默认 relevance                       | createTime    |
+  | limit       | int    | 否       | 每页条数，默认 10                              | 5             |
+  | searchAfter | String | 否       | 游标值（多个值用逗号分隔，如 `1709856000,42`） | 1709856000,42 |
+
+- **请求示例**：
+
+  ```
+  GET /api/search/v1/article?keyword=Spring Boot&sortBy=createTime&limit=5
+  ```
+
+  翻页请求（传入上一页返回的 searchAfter）：
+
+  ```
+  GET /api/search/v1/article?keyword=Spring Boot&sortBy=createTime&limit=5&searchAfter=1709856000&searchAfter=42
+  ```
+
+- **成功响应**
+
+  ```json
+  {
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+      "total": 26,
+      "records": [
         {
-  "id": 1,
-  "title": "我的第一篇博客文章",
-  "summary": "这是文章的简短摘要，介绍文章的主要内容。",
-  "cover_asset_id": 1001,
-  "cover_asset_url": "https://annonsoyorin.com/test"
-  "likes": 42,
-  "stars": 15,
-  "views": 128,
-  "is_show": 1,
-  "status": 1,
-  "content_format": "blocks",
-  "version": 1,
-  "owner_user": "admin",
-  "published_at": "2026-01-10 08:36:29",
-  "remark": "这是一篇重要文章",
-  "admin_create_by": 9527,
-  "user_create_by": 1001,
-  "create_time": "2026-01-10 08:36:29",
-  "admin_update_by": 9527,
-  "user_update_by": 1001,
-  "update_time": "2026-01-10 08:36:29"
-}
-    ]
+          "id": 101,
+          "title": "Spring Boot 入门指南",
+          "summary": "本文介绍 Spring Boot 的基本概念和快速上手方法...",
+          "coverAssetId": 1001,
+          "likes": 42,
+          "stars": 15,
+          "views": 128,
+          "authorId": 1,
+          "author": "anon",
+          "createTime": "2026-01-10T08:36:29Z",
+          "publishedAt": "2026-01-10T09:00:00Z",
+          "highlightTitle": "<em>Spring</em> <em>Boot</em> 入门指南",
+          "highlightSummary": "本文介绍 <em>Spring</em> <em>Boot</em> 的基本概念和快速上手方法..."
+        },
+        {
+          "id": 95,
+          "title": "使用 Spring Boot 搭建博客系统",
+          "summary": "从零开始搭建一个基于 Spring Boot 的博客后端...",
+          "coverAssetId": 998,
+          "likes": 38,
+          "stars": 12,
+          "views": 96,
+          "authorId": 2,
+          "author": "soyorin",
+          "createTime": "2026-01-08T14:22:10Z",
+          "publishedAt": "2026-01-08T15:00:00Z",
+          "highlightTitle": "使用 <em>Spring</em> <em>Boot</em> 搭建博客系统",
+          "highlightSummary": "从零开始搭建一个基于 <em>Spring</em> <em>Boot</em> 的博客后端..."
+        }
+      ],
+      "searchAfter": ["1736342530000", "95"]
+    }
+  }
+  ```
+
+  **响应字段说明**
+
+  | 字段名                          | 类型            | 说明                                                         |
+  | ------------------------------- | --------------- | ------------------------------------------------------------ |
+  | data.total                      | Long            | 总命中数                                                     |
+  | data.records                    | Array           | 当前页文章列表                                               |
+  | data.records[].id               | Long            | 文章 ID                                                      |
+  | data.records[].title            | String          | 文章标题（原始值）                                           |
+  | data.records[].summary          | String          | 文章摘要（原始值）                                           |
+  | data.records[].coverAssetId     | Long            | 封面图资产 ID                                                |
+  | data.records[].likes            | Integer         | 点赞数                                                       |
+  | data.records[].stars            | Integer         | 收藏数                                                       |
+  | data.records[].views            | Integer         | 浏览量                                                       |
+  | data.records[].authorId         | Long            | 作者 ID                                                      |
+  | data.records[].author           | String          | 作者名                                                       |
+  | data.records[].createTime       | String(ISO8601) | 创建时间                                                     |
+  | data.records[].publishedAt      | String(ISO8601) | 发布时间                                                     |
+  | data.records[].highlightTitle   | String\|null    | 高亮标题，匹配关键词用 `<em>` 标签包裹，无匹配时为 null      |
+  | data.records[].highlightSummary | String\|null    | 高亮摘要，匹配关键词用 `<em>` 标签包裹，无匹配时为 null      |
+  | data.searchAfter                | Array           | 下一页游标值，翻页时作为 searchAfter 参数回传；最后一页时仍有值但再请求将返回空 records |
+
+  **关键词为空时的响应**
+
+  ```json
+  {
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+      "total": 0,
+      "records": [],
+      "searchAfter": null
+    }
+  }
+  ```
+
+  **排序方式说明**
+
+  | sortBy 值    | 排序规则                    | 游标字段         |
+  | ------------ | --------------------------- | ---------------- |
+  | `relevance`  | ES 相关度评分降序 + ID 降序 | [_score, id]     |
+  | `createTime` | 创建时间降序 + ID 降序      | [createTime, id] |
+  | `views`      | 浏览量降序 + ID 降序        | [views, id]      |
+  | `likes`      | 点赞量降序 + ID 降序        | [likes, id]      |
+
+  错误场景：
+  500：Elasticsearch 服务不可用或查询异常
+
+#### 3.6标签相关接口
+
+##### 统一Url前缀 -> `/api/tag/v1`
+
+##### [3.6.1] 按标签过滤文章（游标分页）
+
+- **接口描述**：按标签过滤文章并返回游标分页结果，当前支持两种排序：按创建时间降序、按点赞量降序。服务端会先将输入标签规范化为 slug（小写、空白转连字符）后匹配标签，再关联中间表筛选文章。当前只支持 `article` 目标类型，后续可扩展 `user`、`video`。  
+
+  - 涉及表结构：`x_tag`（标签主表）、`x_article_tag`（文章与标签关联表）、`x_article`（文章表）  
+  - //TODO：补充 `targetType=user/video` 的查询实现
+
+- **请求 URL**：`/filter`
+
+- **请求方法**：GET
+
+- **请求头**：无
+
+- **是否需要认证**：否
+
+- **需要的角色**：无
+
+- **需要的权限**：无
+
+- **TagFilterQueryDTO 类型**
+
+  | 参数名         | 类型    | 是否必传 | 说明                                                  | 示例值          |
+  | -------------- | ------- | -------- | ----------------------------------------------------- | --------------- |
+  | targetType     | String  | 否       | 查询目标类型，默认 `article`，目前仅支持 `article`    | `article`       |
+  | tag            | String  | 是       | 标签名称（前端输入值）                                | `Spring Boot`   |
+  | sortBy         | String  | 否       | 排序方式：`createTime`（默认）/`likes`                | `createTime`    |
+  | limit          | Integer | 否       | 每页条数，默认 10，最大 50                            | `10`            |
+  | lastCreateTime | Long    | 否       | `createTime` 模式游标：上一页最后一条创建时间（毫秒） | `1736668800000` |
+  | lastLikes      | Long    | 否       | `likes` 模式游标：上一页最后一条点赞数                | `128`           |
+  | lastId         | Long    | 否       | 游标主键（与对应模式游标配套）                        | `1001`          |
+
+- **请求参数（Query Parameters）**
+
+  | 参数名         | 类型    | 是否必传 | 说明                  | 示例值        |
+  | -------------- | ------- | -------- | --------------------- | ------------- |
+  | targetType     | String  | 否       | 默认 `article`        | article       |
+  | tag            | String  | 是       | 标签名                | Spring Boot   |
+  | sortBy         | String  | 否       | createTime 或 likes   | createTime    |
+  | limit          | Integer | 否       | 每页数量，默认 10     | 10            |
+  | lastCreateTime | Long    | 否       | createTime 游标字段   | 1736668800000 |
+  | lastLikes      | Long    | 否       | likes 游标字段        | 128           |
+  | lastId         | Long    | 否       | 上一页最后一条文章 ID | 1001          |
+
+- **请求示例**：
+
+  按创建时间排序（首页）
+
+  ```
+  GET /api/tag/v1/filter?targetType=article&tag=Spring%20Boot&sortBy=createTime&limit=5
+  ```
+
+  按创建时间排序（翻页）
+
+  ```
+  GET /api/tag/v1/filter?targetType=article&tag=Spring%20Boot&sortBy=createTime&limit=5&lastCreateTime=1736668800000&lastId=1001
+  ```
+
+  按点赞量排序（翻页）
+
+  ```
+  GET /api/tag/v1/filter?targetType=article&tag=Spring%20Boot&sortBy=likes&limit=5&lastLikes=128&lastId=1001
+  ```
+
+- **成功响应**
+
+  ```json
+  {
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+      "createTime": 1736668800000,
+      "likes": null,
+      "id": 1001,
+      "records": [
+        {
+          "id": 1003,
+          "title": "Spring Boot 接口最佳实践",
+          "summary": "分享接口设计与错误码规范...",
+          "coverAssetId": 201,
+          "coverAssetUrl": "https://example.com/cover-201.jpg",
+          "likes": "156",
+          "stars": "35",
+          "views": "1200",
+          "isShow": 1,
+          "status": 1,
+          "contentFormat": "blocks",
+          "contentJson": null,
+          "version": 1,
+          "publishedAt": "2026-03-01T08:00:00Z",
+          "remark": "",
+          "adminCreateBy": null,
+          "userCreateBy": "12",
+          "createTime": "2026-03-01T08:00:00Z",
+          "adminUpdateBy": null,
+          "userUpdateBy": "12",
+          "updateTime": "2026-03-01T08:30:00Z"
+        },
+        {
+          "id": 1001,
+          "title": "Spring Boot 进阶",
+          "summary": "讲解事务、缓存与监控...",
+          "coverAssetId": 188,
+          "coverAssetUrl": "https://example.com/cover-188.jpg",
+          "likes": "128",
+          "stars": "24",
+          "views": "980",
+          "isShow": 1,
+          "status": 1,
+          "contentFormat": "blocks",
+          "contentJson": null,
+          "version": 1,
+          "publishedAt": "2026-02-20T10:00:00Z",
+          "remark": "",
+          "adminCreateBy": null,
+          "userCreateBy": "12",
+          "createTime": "2026-02-20T10:00:00Z",
+          "adminUpdateBy": null,
+          "userUpdateBy": "12",
+          "updateTime": "2026-02-20T10:15:00Z"
+        }
+      ]
+    }
+  }
+  ```
+
+  **响应字段说明**
+
+  | 字段名          | 类型       | 说明                       |
+  | --------------- | ---------- | -------------------------- |
+  | data.createTime | Long\|null | 下一页游标（创建时间模式） |
+  | data.likes      | Long\|null | 下一页游标（点赞模式）     |
+  | data.id         | Long\|null | 下一页游标主键             |
+  | data.records    | Array      | 当前页文章列表             |
+
+  **游标规则说明**
+
+  | sortBy 值  | 游标参数要求                                    | 排序规则                    |
+  | ---------- | ----------------------------------------------- | --------------------------- |
+  | createTime | `lastCreateTime` 和 `lastId` 要么都传要么都不传 | `create_time DESC, id DESC` |
+  | likes      | `lastLikes` 和 `lastId` 要么都传要么都不传      | `likes DESC, id DESC`       |
+
+  错误场景：
+  400：请求参数为空
+  400：标签为空或标签不合法
+  400：不支持的 `sortBy`
+  400：不支持的 `targetType`
+  400：游标参数不完整（createTime/likes 模式参数未成对传递）
+
+## 四、后台系统核心接口详情

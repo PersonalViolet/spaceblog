@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableTransactionManagement
 @EnableFileStorage
 @EnableScheduling
-
 @EnableAspectJAutoProxy(exposeProxy = true)
 public class SpaceBlogServerApplication {
 
