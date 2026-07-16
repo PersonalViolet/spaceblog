@@ -11,6 +11,5 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 public class UserLoginVO {
-    private String token;
     private UserInfoVO userInfoVO;
 }

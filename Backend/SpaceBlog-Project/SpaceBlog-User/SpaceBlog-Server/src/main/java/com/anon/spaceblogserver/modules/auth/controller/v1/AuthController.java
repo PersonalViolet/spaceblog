@@ -4,15 +4,15 @@ package com.anon.spaceblogserver.modules.auth.controller.v1;
 import com.alibaba.fastjson.JSON;
 import com.anon.common.POJO.DTO.UserLoginDTO;
 import com.anon.common.POJO.DTO.UserRegisterDTO;
+import com.anon.common.POJO.VO.UserInfoVO;
 import com.anon.common.POJO.VO.UserLoginVO;
 import com.anon.common.constant.ApiPrefixConstant;
+import com.anon.common.constant.HttpStatus;
 import com.anon.common.constant.VersionConstant;
 import com.anon.common.core.controller.BaseController;
 import com.anon.common.core.domain.AjaxResult;
 import com.anon.spaceblogserver.modules.auth.service.AuthService;
-import com.anon.spaceblogserver.modules.user.service.UserService;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -30,14 +30,15 @@ public class AuthController extends BaseController {
 
     /**
      * 登录
+     * 认证成功后通过 HttpOnly Cookie 返回 JWT Token
      * @param userLoginDTO 登录信息
-     * @return 结果
+     * @param response     HttpServletResponse，用于设置 Cookie
+     * @return 结果（含用户信息）
      */
     @PostMapping("/login")
-    public AjaxResult login(UserLoginDTO userLoginDTO) {
+    public AjaxResult login(UserLoginDTO userLoginDTO, HttpServletResponse response) {
         log.info("进入请求/user/login -> {}",userLoginDTO);
-//        UserLoginVO userLoginVO = userService.login(userLoginDTO);
-        UserLoginVO userLoginVO = authService.login(userLoginDTO);
+        UserLoginVO userLoginVO = authService.login(userLoginDTO, response);
         log.info("返回结果/user/login -> {}",userLoginVO);
         return success(userLoginVO);
     }
@@ -52,12 +53,24 @@ public class AuthController extends BaseController {
     }
 
     @DeleteMapping("/logout")
-    public AjaxResult logout(){
+    public AjaxResult logout(HttpServletResponse response){
         log.info("进入请求/user/logout");
-        authService.logout();
+        authService.logout(response);
         return success("登出成功");
     }
 
-
+    /**
+     * 检查当前用户认证状态
+     * 用于验证 Cookie 中的 Token 是否有效
+     * @return 若已登录返回 success，若未登录返回 error
+     */
+    @GetMapping("/check")
+    public AjaxResult check() {
+        Boolean isAuthenticated = authService.check();
+        if (isAuthenticated) {
+            return success("操作成功");
+        }
+        return AjaxResult.error(HttpStatus.UNAUTHORIZED, "未登录");
+    }
 
 }

@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Home from '@/views/Home.vue'
 import Login from '@/views/Login.vue'
-import { getToken } from '@/utils/auth';
+import { getUserInfoItem, getSessionUserInfoItem } from '@/utils/Storage';
 import { openLogin } from '@/utils/authModal';
 import Register from '@/views/Register.vue';
 import Person from '@/views/Person.vue';
@@ -126,10 +126,11 @@ router.beforeEach((to ,from, next) => {
   // from：从哪个路由来（比如登录页）
   // next：放行/跳转的函数（必须调用，否则路由会卡住）
   if (to.meta.requiresAuth) {
-    const token = getToken()
-    // 简单校验 JWT 格式（三段式 + Base64 特征）
-    const isTokenValidFormat = token && token.split('.').length === 3;
-    if (token && isTokenValidFormat) {
+    // Token 已改为 HttpOnly Cookie 存储，无法从 JS 读取
+    // 改用本地存储的用户信息判断登录状态（非敏感信息，仅用于 UI 快速判断）
+    // 实际的权限验证由后端 Cookie + Spring Security 保证
+    const userInfo = getSessionUserInfoItem() || getUserInfoItem()
+    if (userInfo && userInfo.id) {
       next()
     } else {
       openLogin({

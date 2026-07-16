@@ -1,13 +1,13 @@
 import axios from 'axios'
-import { ElMessage, ElLoading } from 'element-plus' // 若使用 Element Plus，用于提示和加载动画
-import { getToken, removeToken } from './auth' // 假设存在 auth.js 管理 Token（见下文）
+import { ElMessage, ElLoading } from 'element-plus'
 import { openLogin } from './authModal'
 
 
 // 创建 axios 实例
 const request = axios.create({
   baseURL: import.meta.env.VITE_APP_BASE_API, // 从环境变量获取基础路径（适配不同环境）
-  timeout: 5000 // 超时时间（毫秒）
+  timeout: 5000, // 超时时间（毫秒）
+  withCredentials: true // 允许跨域携带 Cookie（HttpOnly Token）
 })
 
 // 加载动画实例（全局唯一）
@@ -23,13 +23,7 @@ request.interceptors.request.use(
     //   background: 'rgba(0, 0, 0, 0.1)'
     // })
 
-    // 2. 携带 Token（从本地存储获取，如 localStorage/sessionStorage）
-    const token = getToken()
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}` // 与后端约定的 Token 格式（如 Bearer + 空格 + Token）
-    }
-
-    // 3. 处理 GET 请求参数序列化（Axios 已自动处理，可省略）
+    // 2. 处理 GET 请求参数序列化（Axios 已自动处理，可省略）
     if (config.method === 'get') {
       config.params = { ...config.params } // 确保 params 存在
     }
@@ -58,7 +52,6 @@ request.interceptors.response.use(
       // 2001: Token 过期；2002: 无权限；其他：业务错误
       if (res.code === 2001) {
         ElMessage.error('登录已过期，请重新登录')
-        removeToken() // 清除无效 Token
         openLogin({ source: '2001' })
       } else {
         ElMessage.error(res.msg || '操作失败')
@@ -82,7 +75,6 @@ request.interceptors.response.use(
           break
         case 401:
           errorMsg = '未授权，请重新登录'
-          removeToken()
           openLogin({ source: '401' })
           break
         case 403:

@@ -158,7 +158,6 @@
 
 <script lang="ts" setup>
 import { User, SwitchButton, Search, Menu as IconMenu, Close, EditPen } from '@element-plus/icons-vue'
-import { removeToken } from '@/utils/auth'
 import { ref, computed, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core' 
 import defaultAvatar from '@/assets/icons/defaultAvatar.svg'
@@ -285,13 +284,9 @@ onClickOutside(searchContainerRef, () => {
 
 /** 登出功能实现 */
 function handleLogout() {
-  // 发送登出请求
+  // 发送登出请求（后端会清除 HttpOnly Cookie + Redis 会话）
   logout().then(() => {
-    // 删除token
-    removeToken()
-    // 删除搜索历史
-    removeSearchHistoryItem()
-    // 删除本地存储用户信息
+    // 后端会清除 HttpOnly Cookie + Redis 会话
     removeUserInfoItem()
     userStore.clearUserInfo()
     // 弹出

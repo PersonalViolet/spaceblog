@@ -182,7 +182,6 @@ public class UserServiceImpl implements UserService {
 
         //封装UserLoginVO
         return UserLoginVO.builder()
-                .token(token)
                 .userInfoVO(userInfoVO)
                 .build();
     }

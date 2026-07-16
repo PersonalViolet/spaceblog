@@ -14,12 +14,14 @@
 | 接口基础路径(生产) | 暂无                                                       |
 | 接口调用方式       | RESTful API（HTTP/HTTPS）                                  |
 | 数据传输格式       | 响应为 JSON 格式                                           |
-| 认证方式           | Token 认证（请求头携带 `Authorization: Bearer {token}`）   |
+| 认证方式           | JWT Token（HttpOnly Cookie 自动携带），详见 [三、3.1 授权接口](#31授权相关接口) |
 | 时区               | 所有时间相关字段均为 UTC 时间，格式：`yyyy-MM-dd HH:mm:ss` |
 
 #### 1.2.1前端重要数据
 
 ##### 1.2.1.1本地存储
+
+- Token 不再存储在 localStorage/sessionStorage，改为 **HttpOnly Cookie**（JS 不可读取，防御 XSS）。前端仅存储非敏感的 `UserInfoItem` 用于 UI 展示。
 
 - 用户基本信息
 
@@ -30,6 +32,7 @@
     avatar: string;       // 头像 URL
     rolesCode: string[];  // 角色（admin：管理员；user：普通用户）
     permsCode: string[];  // 权限
+    rememberMe: boolean;  // 是否记住我
   }
   ```
 
@@ -49,8 +52,9 @@
 
 ```vue3
 login(loginForm).then((res: any) => {
-    // 登录成功，存储 Token
-    setToken(res.token)
+    // 登录成功，Token 由后端自动存入 HttpOnly Cookie
+    // 仅需存储用户信息用于 UI 展示
+    setUserInfoItem(res.userInfoVO)
   })
 ```
 
@@ -171,7 +175,7 @@ login(loginForm).then((res: any) => {
 
 ##### 3.1.1 用户登录（表单提交）
 
-- **接口描述**：用户通过账号密码登录，获取认证 Token(根据**是否勾选记住我**设置存活时长)。**不记住(短期)**则前端存在`sessionStorage`(会话存储,关闭游览器后自动删除),**记住(长期)**则存在`localStorage`(本地存储,除非手动删除,否则一直保留),勾选记住我**JWT令牌有效期30天**,反之有效期**3小时**。**若用户已登录,不提供相关功能**
+- **接口描述**：用户通过账号密码登录，后端验证成功后通过 **HttpOnly Cookie** 设置 JWT Token（前端 JS 不可读取，自动携带）。根据**是否勾选记住我**设置存活时长：**勾选记住我** → Cookie/TTL/Redis 均为 **30天**，**不勾选** → **3小时**。**若用户已登录,不提供相关功能**。
 - **请求 URL**：`/login`
 - **请求方法**：POST
 - **请求头**：
@@ -204,39 +208,55 @@ login(loginForm).then((res: any) => {
 }
 ```
 
+- **响应头**：`Set-Cookie: Authorization=<JWT>; HttpOnly; Path=/; Max-Age=2592000(或10800); SameSite=Lax`
+
+- **认证方式说明**：JWT Token 主要通过 **HttpOnly Cookie**（名称为 `Authorization`）传输：
+  - `HttpOnly` — JS 不可读取，防御 XSS 窃取 Token
+  - `SameSite=Lax` — 阻止跨站请求携带，防御 CSRF
+  - 前端**无需**手动存储/读取 Token，浏览器自动管理
+  - `data.token` 字段保留在响应体中仅供调试/兼容
+
 - **错误场景**：
   - 400：参数缺失（如未传 password）
   - 401：用户名不存在或密码错误
 
-##### 3.1.2登录验证
+##### 3.1.2 检查认证状态
 
-- **接口描述**：验证用户是否登录,旨在严格验证用户
+- **接口描述**：验证当前用户是否已登录（检查 Cookie 中的 JWT Token 是否有效，Redis 会话是否存在）。前端路由守卫、页面初始化等场景用于快速判断登录状态。浏览器自动携带 HttpOnly Cookie，无需手动传参。
 
-- **请求 URL**：`/verify`
+- **请求 URL**：`/check`
 
 - **请求方法**：GET
 
-- **请求头**：
-
-  - `Authorization: Bearer {token}`
-
-- **是否需要认证**：是
+- **是否需要认证**：否（但未认证时返回错误）
 
 - **需要的角色**: 无
 
 - **需要的权限**: 无
 
-- **请求参数**：无
+- **请求参数**：无（Cookie 自动携带）
 
-- **成功响应**
+- **成功响应**（已登录）
 
-  - ```json
-    {
-    	"code": 200,
-        "msg": "",
-        "data": true
-    }
-    ```
+  ```json
+  {
+  	"code": 200,
+      "msg": "操作成功",
+      "data": null
+  }
+  ```
+
+- **失败响应**（未登录）
+
+  ```json
+  {
+  	"code": 401,
+      "msg": "未登录",
+      "data": null
+  }
+  ```
+
+> **注意**：此接口不返回用户详细信息。前端应从 localStorage/sessionStorage 中读取登录时缓存的 `UserInfoItem` 用于 UI 展示。
 
 ##### 3.1.3注册用户
 
@@ -339,13 +359,11 @@ login(loginForm).then((res: any) => {
 
 ##### 3.1.4登出
 
-- **接口描述**：登出功能,若处于未登录状态则抛出异常
+- **接口描述**：登出功能。后端清除 Redis 中的用户会话数据，并返回 `Set-Cookie` 头将 HttpOnly Cookie 立即过期（`Max-Age=0`）。若处于未登录状态则抛出异常。
 
 - **请求 URL**：`/logout`
 
 - **请求方法**：DELETE
-
-- **请求头**：无
 
 - **是否需要认证**：否
 
@@ -353,25 +371,28 @@ login(loginForm).then((res: any) => {
 
 - **需要的权限**: 无
 
-- **请求参数**：无
+- **请求参数**：无（Cookie 自动携带）
 
 - **成功响应**：
 
-  - ```json
-    {
-    	"code": 200,
-        "msg": "",
-        "data": null
-    }
-    ```
+  ```json
+  {
+  	"code": 200,
+      "msg": "登出成功",
+      "data": null
+  }
+  ```
 
-##### 3.1.3获取用户信息
+- **响应头**：`Set-Cookie: Authorization=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax`（清除 Cookie）
+
+- **前端操作**：登出成功后清除 localStorage/sessionStorage 中的 `UserInfo`、`searchHistory`，重置 Pinia 状态，跳转到登录页。
+
+##### 3.1.5获取用户信息[待实现]
 
 - **接口描述**：获取用户相关信息,包含`权限`、`角色`、`头像`
 - **请求 URL**：`/userInfo`
 - **请求方法**：GET
-- **请求头**：
-  - `Authorization: Bearer {token}`
+- **请求头**：Cookie 自动携带（无需手动设置）
 
 - **是否需要认证**：是
 - **需要的角色**: 无

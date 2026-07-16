@@ -2,7 +2,7 @@
   <div :class="['login-container', { 'login-container--modal': modalMode }]">
     <div class="login-form">
       <h2 class="login-title">用户登录</h2>
-      <el-form 
+      <el-form
         ref="loginFormRef"
         :model="loginForm"
         :rules="loginRules"
@@ -14,7 +14,7 @@
         </div>
         <!-- 账号 & 密码 -->
         <el-form-item label="账号" prop="account">
-          <el-input 
+          <el-input
             v-model="loginForm.account"
             placeholder="请输入账号"
             clearable
@@ -49,8 +49,8 @@
         </el-form-item>
         <!-- 登录按钮 -->
         <el-form-item>
-          <el-button 
-            type="primary" 
+          <el-button
+            type="primary"
             class="login-button"
             @click="handleLogin"
           >
@@ -59,8 +59,8 @@
         </el-form-item>
         <!-- 新增注册按钮 -->
         <el-form-item>
-          <el-button 
-            type="default" 
+          <el-button
+            type="default"
             class="register-button"
             @click="goToRegister"
           >
@@ -93,16 +93,15 @@
 import { ref, reactive } from 'vue'
 import { User, Lock } from '@element-plus/icons-vue'
 import { login } from '@/api/auth';
-import { setLocalToken, removeToken, setSessionToken } from '@/utils/auth'
 import { useRouter } from 'vue-router'
 import defaultAvatar from '@/assets/icons/defaultAvatar.svg'
 import {
-    setUserInfoItem, 
+    setUserInfoItem,
     removeUserInfoItem,
     setSessionUserInfoItem,
   removeSessionUserInfoItem
  } from '@/utils/Storage'
- import { 
+ import {
   type UserLoginVO
  } from '@/api/auth/loginApi'
  import { useUserStore } from '@/stores/user'
@@ -143,25 +142,17 @@ const userStore = useUserStore()
 
 // 登录功能实现
 const handleLogin = () => {
-  // 后续自行实现
   login(loginForm).then((res: UserLoginVO) => {
   removeUserInfoItem()
   removeSessionUserInfoItem()
-  removeToken()
-    // 登录成功，存储 Token
   if (loginForm.remember) {
     // 记住我 - 使用本地存储
-    setLocalToken(res.token)
-    // 存储用户信息
     setUserInfoItem(res.userInfoVO)
-    
   } else {
     // 临时登录 - 使用会话存储
-    setSessionToken(res.token)
-    // 存储用户信息
     setSessionUserInfoItem(res.userInfoVO)
   }
-    
+
     // 更新 Pinia 状态
     userStore.refreshUserInfoFromStorage()
 

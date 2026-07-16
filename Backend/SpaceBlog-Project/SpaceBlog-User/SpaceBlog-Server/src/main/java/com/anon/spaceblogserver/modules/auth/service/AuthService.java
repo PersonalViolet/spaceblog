@@ -2,12 +2,10 @@ package com.anon.spaceblogserver.modules.auth.service;
 
 import com.anon.common.POJO.DTO.UserLoginDTO;
 import com.anon.common.POJO.DTO.UserRegisterDTO;
-import com.anon.common.POJO.Entity.Permission;
+import com.anon.common.POJO.VO.UserInfoVO;
 import com.anon.common.POJO.VO.UserLoginVO;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.List;
-import java.util.Set;
 
 public interface AuthService {
 
@@ -23,9 +21,10 @@ public interface AuthService {
     /**
      * 登录功能的实现
      * @param userLoginDTO  包含account,password,remember
+     * @param response      HttpServletResponse，用于设置 HttpOnly Cookie
      * @return  返回UserLoginVO
      */
-    public UserLoginVO login(UserLoginDTO userLoginDTO);
+    public UserLoginVO login(UserLoginDTO userLoginDTO, HttpServletResponse response);
 
     /**
      * 注册功能的实现
@@ -53,6 +52,14 @@ public interface AuthService {
 
     /**
      * 登出功能
+     * @param response  HttpServletResponse，用于清除 Cookie
      */
-    public void logout();
+    public void logout(HttpServletResponse response);
+
+    /**
+     * 检查当前用户认证状态
+     * @return  true:已认证, false:未认证
+     */
+    Boolean check();
+
 }
