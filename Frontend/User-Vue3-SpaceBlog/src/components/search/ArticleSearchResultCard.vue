@@ -88,7 +88,7 @@ function handleCoverError() {
 }
 
 function goToArticleDetail() {
-  router.push(`/${props.article.authorId}/${props.article.id}`)
+  router.push(`/article/${props.article.authorId}/${props.article.id}`)
 }
 </script>
 

@@ -235,6 +235,19 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="12" x2="20" y2="12"/></svg>
           </button>
         </div>
+
+        <div class="toolbar-divider" />
+
+        <div class="toolbar-group">
+          <button
+            class="toolbar-btn toolbar-btn--wide"
+            title="导入 Markdown 文件"
+            @click="triggerMdImport"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+            <span class="import-label">导入MD</span>
+          </button>
+        </div>
       </div>
 
       <!-- 原生 TipTap 编辑器内容 -->
@@ -251,6 +264,15 @@
       hidden
       @change="handleImageFileSelect"
     />
+
+    <!-- 隐藏的 Markdown 导入 input -->
+    <input
+      ref="mdImportRef"
+      type="file"
+      accept=".md,.markdown"
+      hidden
+      @change="handleMdImport"
+    />
   </div>
 </template>
 
@@ -266,6 +288,7 @@ import Link from '@tiptap/extension-link'
 import Image from '@tiptap/extension-image'
 import Placeholder from '@tiptap/extension-placeholder'
 import TurndownService from 'turndown'
+import MarkdownIt from 'markdown-it'
 
 import { useUserStore } from '@/stores/user'
 import { openLogin } from '@/utils/authModal'
@@ -284,6 +307,14 @@ const userStore = useUserStore()
 
 // ==================== 图片上传 ref ====================
 const imageInputRef = ref<HTMLInputElement | null>(null)
+const mdImportRef = ref<HTMLInputElement | null>(null)
+
+// Markdown → HTML 转换器（用于导入 .md 文件）
+const mdParser = new MarkdownIt({
+  html: true,
+  linkify: true,
+  typographer: true,
+})
 
 // ==================== 表单数据 ====================
 const articleTitle = ref('')
@@ -379,6 +410,44 @@ function handleImageFileSelect(event: Event) {
   if (file) {
     uploadAndInsertImage(file)
   }
+  input.value = ''
+}
+
+/** 触发 Markdown 文件导入 */
+function triggerMdImport() {
+  mdImportRef.value?.click()
+}
+
+/** 处理 Markdown 文件导入 */
+function handleMdImport(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    const mdText = e.target?.result as string
+    if (!mdText) {
+      ElMessage.warning('文件内容为空')
+      return
+    }
+
+    // 尝试从第一个 # 标题提取文章标题
+    const titleMatch = mdText.match(/^#\s+(.+)$/m)
+    if (titleMatch?.[1] && !articleTitle.value.trim()) {
+      articleTitle.value = titleMatch[1].trim()
+    }
+
+    // Markdown → HTML，然后设置编辑器内容
+    const htmlContent = mdParser.render(mdText)
+    editor.value?.commands.setContent(htmlContent)
+    ElMessage.success('Markdown 文件已导入')
+  }
+  reader.onerror = () => {
+    ElMessage.error('文件读取失败')
+  }
+  reader.readAsText(file)
+
   // 重置以便重新选择同一文件
   input.value = ''
 }
@@ -670,6 +739,17 @@ onBeforeUnmount(() => {
 .toolbar-btn.active {
   background: #dbeafe;
   color: #2563eb;
+}
+
+.toolbar-btn--wide {
+  width: auto;
+  padding: 0 10px;
+  gap: 4px;
+}
+
+.import-label {
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .toolbar-btn strong,

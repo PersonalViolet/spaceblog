@@ -1642,6 +1642,242 @@ comments: [
 - [26-进阶SQL-递归查询（with recursive） - 马铃薯1 - 博客园](https://www.cnblogs.com/REN-Murphy/p/17895024.html)
 - [分页优化之——游标分页-CSDN博客](https://blog.csdn.net/PhilipJ0303/article/details/146342326)
 
+##### 
+
+##### 统一Url前缀 -> `/api/article/v2`
+
+**背景**：v1 接口（`/api/article/v1`）使用 Block 分块存储（将文章拆分为多个 `x_article_blocks` 记录）。v2 接口支持前端直接传整段 Markdown 原文，后端将 Markdown 内容存入新表 `x_article_content`（通过 `article_id` 与 `x_article` 一对一关联），不再分块。v1 与 v2 接口并存，互不影响。
+
+**数据库变更**（部署前执行）：
+
+```sql
+-- 1. 扩展 content_format 枚举
+ALTER TABLE x_article
+MODIFY COLUMN content_format ENUM('blocks','json','markdown') NOT NULL DEFAULT 'blocks';
+
+-- 2. 新建 Markdown 内容表
+CREATE TABLE x_article_content (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    article_id BIGINT UNSIGNED NOT NULL COMMENT '关联文章ID',
+    content_md LONGTEXT NOT NULL COMMENT 'Markdown 原始内容',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_article_id (article_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+##### 3.4.7 编辑器内上传图片（v2）
+
+- **接口描述**：用户在 TipTap 编辑器内编写文章时上传图片（粘贴 / 拖放 / 工具栏选择），后端将图片上传至阿里云 OSS 并返回 URL 及 Markdown 语法。上传成功后前端编辑器自动插入 `![alt](url)` 格式的 Markdown 图片语法。
+- **请求 URL**：`/upload-image`
+- **请求方法**：POST
+- **请求头**：
+  - `Content-Type: multipart/form-data`
+
+- **是否需要认证**：是
+- **需要的角色**：用户
+- **需要的权限**：无
+- **请求参数（multipart/form-data）**：
+
+| 表单名 | 类型 | 是否必传 | 说明     | 示例值 |
+| ------ | ---- | -------- | -------- | ------ |
+| image  | File | 是       | 图片文件 |        |
+
+- **请求示例**：
+
+```
+POST /api/article/v2/upload-image
+Content-Type: multipart/form-data
+
+image: (binary)
+```
+
+- **成功响应**：
+
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": {
+    "url": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload/article/editor/abc123.png",
+    "markdown": "![](https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload/article/editor/abc123.png)"
+  }
+}
+```
+
+| 字段名          | 类型   | 说明                          |
+| --------------- | ------ | ----------------------------- |
+| data.url        | String | OSS 图片直链                  |
+| data.markdown   | String | Markdown 图片语法，可直接插入 |
+
+- **错误场景**：
+  - 400：未传图片文件
+  - 401：未认证
+
+---
+
+##### 3.4.8 保存/发表 Markdown 文章（v2）
+
+- **接口描述**：保存或发布 Markdown 格式的文章。后端从 SpringSecurity 获取用户 ID 存入 `user_create_by`。操作涉及三张表：`x_article`（文章主表）、`x_article_content`（Markdown 正文）、`x_article_tag`（文章-标签关联）。封面图通过表单字段 `coverImage` 上传至 OSS。保存草稿时 `isPublished` 传 `false`，文章 `status` 为 0（仅自己可见）；发布时传 `true`，`status` 为 1（所有人可见）。`contentFormat` 硬编码为 `"markdown"`。
+- **请求 URL**：`/draft`
+- **请求方法**：POST
+- **请求头**：
+  - `Content-Type: multipart/form-data`
+
+- **是否需要认证**：是
+- **需要的角色**：用户
+- **需要的权限**：发表权限
+- **ArticleMarkdownDraftDTO JSON 结构**：
+
+| 参数名      | 类型         | 是否必传 | 说明                            | 示例值                     |
+| ----------- | ------------ | -------- | ------------------------------- | -------------------------- |
+| title       | String       | 是       | 文章标题（最大 255 字符）       | "Spring Boot 入门指南"     |
+| contentMd   | String       | 是       | Markdown 原始内容（最大 5MB）   | "# 标题\n\n正文内容..."    |
+| summary     | String       | 否       | 文章概要（最大 500 字符）       | "本文介绍 Spring Boot..."  |
+| remark      | String       | 否       | 备注                            | "草稿，待完善"             |
+| isPublished | Boolean      | 否       | 是否发布，默认 `false`（草稿）  | `true`                     |
+| tags        | List\<String\> | 否       | 标签名数组（去重后写入）        | `["Spring","Java","Boot"]` |
+
+- **请求参数（multipart/form-data）**：
+
+| 表单名                         | 类型   | 是否必传 | 说明                                                | 示例值 |
+| ------------------------------ | ------ | -------- | --------------------------------------------------- | ------ |
+| articleMarkdownDraftDTOJSON    | String | 是       | ArticleMarkdownDraftDTO 的 JSON 字符串               |        |
+| coverImage                     | File   | 否       | 封面图片文件                                        |        |
+
+- **请求示例**：
+
+```
+POST /api/article/v2/draft
+Content-Type: multipart/form-data
+
+articleMarkdownDraftDTOJSON: {
+  "title": "我的第一篇文章",
+  "contentMd": "# 你好世界\n\n这是我的第一篇 **Markdown** 文章。\n\n## 章节一\n\n内容...\n\n```java\nSystem.out.println(\"hello\");\n```",
+  "summary": "一篇测试文章",
+  "isPublished": true,
+  "tags": ["Java", "入门"]
+}
+coverImage: (binary, optional)
+```
+
+- **成功响应**：
+
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": null
+}
+```
+
+- **错误场景**：
+  - 400：title 为空
+  - 400：contentMd 为空
+  - 400：contentMd 超过 5MB
+  - 401：未认证
+
+---
+
+##### 3.4.9 查询指定 Markdown 文章（v2）
+
+- **接口描述**：查询指定 Markdown 格式的文章详情。后端通过 `x_article` 表查找文章数据，校验 `status` 字段：若不为 1（已发布），则只有文章作者本人可查看。通过 `x_article_content` 表获取 Markdown 原文，通过 `x_article_tag` + `x_tag` 获取标签列表。与 v1 接口的区别：v2 返回 `contentMd`（Markdown 字符串）而非 `articleBlockVO`（Block 数组）。前端需使用 `markdown-it` + `highlight.js` 将 Markdown 渲染为 HTML 展示。
+- **请求 URL**：`/{userId}/{articleId}`
+- **请求方法**：GET
+- **请求头**：无
+
+- **是否需要认证**：否
+- **需要的角色**：无
+- **需要的权限**：无
+- **请求参数（Path Variables）**：
+
+| 参数名    | 类型    | 是否必传 | 说明    | 示例值 |
+| --------- | ------- | -------- | ------- | ------ |
+| userId    | Integer | 是       | 作者 ID | 1      |
+| articleId | Integer | 是       | 文章 ID | 4      |
+
+- **请求示例**：
+
+```
+GET /api/article/v2/1/4
+```
+
+- **成功响应**：
+
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": {
+    "isOwner": true,
+    "tagVOs": [
+      {
+        "id": 1,
+        "displayName": "Java",
+        "slug": "java"
+      },
+      {
+        "id": 2,
+        "displayName": "入门",
+        "slug": "入门"
+      }
+    ],
+    "contentMd": "# 你好世界\n\n这是我的第一篇 **Markdown** 文章。\n\n## 章节一\n\n内容...\n\n```java\nSystem.out.println(\"hello\");\n```",
+    "article": {
+      "id": 4,
+      "title": "我的第一篇文章",
+      "summary": "一篇测试文章",
+      "coverAssetId": 1001,
+      "coverAssetUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/cover.jpg",
+      "likes": 42,
+      "stars": 15,
+      "views": 128,
+      "isShow": 1,
+      "status": 1,
+      "contentFormat": "markdown",
+      "version": 1,
+      "publishedAt": "2026-01-10 08:36:29",
+      "createTime": "2026-01-10 08:36:29",
+      "updateTime": "2026-01-10 08:36:29"
+    }
+  }
+}
+```
+
+**响应字段说明**
+
+| 字段名                    | 类型           | 说明                                               |
+| ------------------------- | -------------- | -------------------------------------------------- |
+| data.isOwner              | Boolean        | 当前用户是否为文章作者                             |
+| data.tagVOs               | Array          | 标签列表                                           |
+| data.tagVOs[].id          | Long           | 标签 ID                                            |
+| data.tagVOs[].displayName | String         | 标签展示名                                         |
+| data.tagVOs[].slug        | String         | 标签 slug                                          |
+| data.contentMd            | String         | Markdown 原始内容（前端用 markdown-it 渲染为 HTML）|
+| data.article              | Object         | 文章元数据（字段同 v1 Article 对象）               |
+| data.article.contentFormat| String         | 固定为 `"markdown"`，前端可据此判断使用 v2 渲染    |
+
+- **错误场景**：
+  - 400：参数缺失（如未传 userId / articleId）
+  - 403：文章为草稿/仅自己可见且当前用户非作者
+  - 404：文章不存在
+
+---
+
+##### v1 vs v2 对照
+
+| 特性         | v1（Block 存储）                        | v2（Markdown 存储）                           |
+| ------------ | --------------------------------------- | --------------------------------------------- |
+| 前缀         | `/api/article/v1`                       | `/api/article/v2`                             |
+| 内容表       | `x_article_blocks`（多行，按 seq 排序） | `x_article_content`（单行 LONGTEXT）          |
+| 前端编辑器   | `/editor`（Block 编辑器）               | `/editor-v2`（TipTap Markdown 编辑器）        |
+| 文章详情页   | `/:userId/:articleId`               | `/article/:userId/:articleId`                 |
+| 详情 VO      | `ArticleDetailVO`（articleBlockVO）     | `ArticleMarkdownDetailVO`（contentMd）        |
+| contentFormat| `"blocks"` 或 `"json"`                  | `"markdown"`                                  |
+| 评论/点赞等  | 完全复用，按 `article_id` 操作          | 完全复用，零改动                              |
+| ES 搜索      | 不索引文章正文，自然兼容                | 自然兼容                                      |
+
 #### 3.5搜索相关接口
 
 ##### 统一Url前缀 -> `/api/search/v1`

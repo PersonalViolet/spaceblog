@@ -340,7 +340,7 @@ function goToArticleDetail(article: ArticleItem) {
     return
   }
   // 构建完整的路由路径
-  const path = `/${authorId}/${article.id}`
+  const path = `/article/${authorId}/${article.id}`
   
   // 使用 window.open 在新标签页打开
   // resolve 用于将相对路径转换为完整的 URL 路径（包含 base 路径等）

@@ -56,6 +56,21 @@
             <!-- 标题区 -->
             <h1 class="article-title">{{ article.title }}</h1>
 
+            <!-- 移动端作者信息 -->
+            <div class="mobile-author-bar" v-if="authorInfo" @click="goToAuthorProfile">
+              <el-avatar
+                :size="40"
+                :src="authorInfo.avatarUrl || defaultAvatar"
+                class="mobile-author-avatar"
+              />
+              <div class="mobile-author-text">
+                <span class="mobile-author-name">{{ authorInfo.username }}</span>
+                <span class="mobile-author-stats">
+                  {{ authorInfo.articleCount || 0 }} 文章 · {{ authorInfo.starCount || 0 }} 获赞
+                </span>
+              </div>
+            </div>
+
             <!-- 标签 -->
             <div class="article-tags" v-if="tagVOs.length > 0">
               <el-tag
@@ -77,6 +92,28 @@
               </span>
               <span>· {{ article.views }} 阅读</span>
               <span>· {{ article.likes }} 赞</span>
+            </div>
+
+            <!-- 移动端目录（可折叠） -->
+            <div class="mobile-toc" v-if="tocList.length > 0">
+              <div class="mobile-toc-header" @click="tocExpanded = !tocExpanded">
+                <span class="mobile-toc-title">📑 目录</span>
+                <el-icon class="mobile-toc-arrow" :class="{ expanded: tocExpanded }">
+                  <ArrowDown />
+                </el-icon>
+              </div>
+              <div class="mobile-toc-body" v-show="tocExpanded">
+                <ul class="mobile-toc-list">
+                  <li
+                    v-for="(item, index) in tocList"
+                    :key="item.id"
+                    :class="['mobile-toc-item', `toc-level-${item.level}`, { active: activeTocIndex === index }]"
+                    @click="scrollToHeading(item.id); tocExpanded = false"
+                  >
+                    {{ item.text }}
+                  </li>
+                </ul>
+              </div>
             </div>
 
             <!-- 作者操作 -->
@@ -140,7 +177,7 @@
           <ul class="toc-list">
             <li
               v-for="(item, index) in tocList"
-              :key="index"
+              :key="item.id"
               :class="['toc-item', `toc-level-${item.level}`, { active: activeTocIndex === index }]"
               @click="scrollToHeading(item.id)"
             >
@@ -154,9 +191,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Star, ArrowDown } from '@element-plus/icons-vue'
+import { Star, ArrowDown, ArrowUp } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
@@ -201,6 +238,7 @@ const tagVOs = ref<TagVO[]>([])
 const authorInfo = ref<UserProfileVO | null>(null)
 const liked = ref(false)
 const articleBodyRef = ref<HTMLElement | null>(null)
+const tocExpanded = ref(false) // 移动端目录展开/折叠
 
 // ==================== 计算属性 ====================
 const renderedMarkdown = computed(() => {
@@ -231,7 +269,7 @@ function generateToc() {
   if (!articleBodyRef.value) return
   const headings = articleBodyRef.value.querySelectorAll('h1, h2, h3, h4')
   tocList.value = Array.from(headings).map((h, i) => {
-    const id = `heading-${i}`
+    const id = `heading-${h.tagName.toLowerCase()}-${i}`
     h.id = id
     return {
       id,
@@ -240,6 +278,13 @@ function generateToc() {
     }
   })
 }
+
+// 监听渲染后的 Markdown 变化，DOM 更新后重新生成目录
+watch(renderedMarkdown, async () => {
+  await nextTick()
+  await nextTick() // 等 v-html 渲染完成
+  generateToc()
+})
 
 function scrollToHeading(id: string) {
   const el = document.getElementById(id)
@@ -272,10 +317,6 @@ async function loadArticle() {
 
     // 增量浏览量
     incrementArticleViews(articleId).catch(() => {})
-
-    // 生成目录
-    await nextTick()
-    generateToc()
   } catch (e: any) {
     console.error('加载文章失败', e)
     if (e?.response?.status === 403) {
@@ -351,10 +392,15 @@ onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true })
 })
 
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+})
+
 // 路由变化时重新加载
 watch(() => route.params.articleId, () => {
   if (route.params.articleId) {
     loading.value = true
+    tocList.value = []
     loadArticle()
   }
 })
@@ -373,13 +419,13 @@ watch(() => route.params.articleId, () => {
   display: grid;
   grid-template-columns: 240px 1fr 220px;
   gap: 24px;
-  align-items: start;
 }
 
 /* === 左侧作者卡片 === */
 .author-sidebar {
   position: sticky;
   top: 80px;
+  align-self: start;
 }
 
 .author-card {
@@ -433,6 +479,7 @@ watch(() => route.params.articleId, () => {
 /* === 中间文章 === */
 .article-main {
   min-width: 0;
+  align-self: start;
 }
 
 .article-content-wrapper {
@@ -605,6 +652,7 @@ watch(() => route.params.articleId, () => {
 .toc-sidebar {
   position: sticky;
   top: 80px;
+  align-self: start;
 }
 
 .toc-nav {
@@ -652,6 +700,125 @@ watch(() => route.params.articleId, () => {
 .toc-level-3 { padding-left: 28px; }
 .toc-level-4 { padding-left: 40px; }
 
+/* === 移动端作者信息（默认隐藏） === */
+.mobile-author-bar {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, #f8faff, #f0f5ff);
+  border-radius: 10px;
+  border: 1px solid #e8edf5;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.mobile-author-bar:hover {
+  background: linear-gradient(135deg, #eef3ff, #e3ecff);
+}
+
+.mobile-author-avatar {
+  flex-shrink: 0;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(64, 158, 255, 0.15);
+}
+
+.mobile-author-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mobile-author-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.mobile-author-stats {
+  font-size: 12px;
+  color: #909399;
+}
+
+/* === 移动端目录（默认隐藏） === */
+.mobile-toc {
+  display: none;
+  margin-bottom: 16px;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.mobile-toc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.2s;
+}
+
+.mobile-toc-header:hover {
+  background: #f5f7fa;
+}
+
+.mobile-toc-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.mobile-toc-arrow {
+  color: #909399;
+  font-size: 14px;
+  transition: transform 0.25s;
+}
+
+.mobile-toc-arrow.expanded {
+  transform: rotate(180deg);
+}
+
+.mobile-toc-body {
+  border-top: 1px solid #ebeef5;
+  padding: 8px 16px 12px;
+}
+
+.mobile-toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.mobile-toc-item {
+  font-size: 13px;
+  color: #606266;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.mobile-toc-item:hover {
+  color: #409eff;
+  background: #ecf5ff;
+}
+
+.mobile-toc-item.active {
+  color: #409eff;
+  font-weight: 500;
+}
+
+.mobile-toc-item.toc-level-2 { padding-left: 16px; }
+.mobile-toc-item.toc-level-3 { padding-left: 28px; }
+.mobile-toc-item.toc-level-4 { padding-left: 40px; }
+
 /* 响应式 */
 @media (max-width: 1024px) {
   .page-content {
@@ -661,5 +828,23 @@ watch(() => route.params.articleId, () => {
   .toc-sidebar {
     display: none;
   }
+
+  /* 移动端显示作者信息 */
+  .mobile-author-bar {
+    display: flex;
+  }
+
+  /* 移动端显示可折叠目录 */
+  .mobile-toc {
+    display: block;
+  }
+}
+</style>
+
+<style>
+/* 修复 el-main 的 overflow: auto 导致 sticky 目录失效的问题 */
+/* el-main 创建了独立的滚动容器，使得其内部的 position:sticky 无法相对窗口固定 */
+main:has(.article-detail-v2-page) {
+  overflow: visible;
 }
 </style>

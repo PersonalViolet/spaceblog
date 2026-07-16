@@ -311,7 +311,7 @@ function goToPerson() {
 
 /** 跳转到文章编辑器 */
 function goToEditor() {
-  router.push('/editor')
+  router.push('/editor-v2')
 }
 </script>
 

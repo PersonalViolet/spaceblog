@@ -51,6 +51,9 @@ Backend/SpaceBlog-Project/SpaceBlog-Admin/spaceBlog-admin/src/main/resources/app
 # Node.js
 node_modules/
 
+# playwright-mcp
+.playwright-mcp/
+
 ######################################################################
 # Logs & Misc
 *.log

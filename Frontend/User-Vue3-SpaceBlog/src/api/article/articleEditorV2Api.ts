@@ -95,6 +95,5 @@ export async function getMarkdownArticleDetail(
   userId: number,
   articleId: number
 ): Promise<ArticleMarkdownDetailVO> {
-  // request 拦截器已解包 res.data，此处直接返回
   return request.get(`${BASE}/${userId}/${articleId}`)
 }

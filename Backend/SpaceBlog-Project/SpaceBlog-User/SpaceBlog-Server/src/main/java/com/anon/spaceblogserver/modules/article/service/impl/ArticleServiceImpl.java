@@ -162,23 +162,17 @@ public class ArticleServiceImpl implements ArticleService {
         }
         return multipartFileMap;
     }
+
     @Override
     @Transactional
     public void saveArticle(ArticleDraftDTO dto, MultipartHttpServletRequest request) {
         // 校验合法性,返回绑定了ClientId的文件集合
         Map<String, MultipartFile> multipartFileMap = checkDraft(dto, request);
         // 从 SpringSecurity 中获取当前用户信息
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || authentication.getPrincipal() == null) {
-            throw new ClientException(HttpStatus.UNAUTHORIZED, "用户未登录");
+        Long userId = userReadApi.getCurrentUserId();
+        if (userId == null){
+            throw new ClientException(HttpStatus.UNAUTHORIZED, "用户未登录或登录信息异常");
         }
-        Object principal = authentication.getPrincipal();
-        if (!(principal instanceof MyUserDetails)) {
-            throw new ClientException(HttpStatus.UNAUTHORIZED, "用户认证信息异常");
-        }
-        MyUserDetails userDetails = (MyUserDetails) principal;
-        User user = userDetails.getUser();
-        Long userId = user.getId();
         String username = userReadApi.getUsernameByUserId(userId);
 
         // 处理article表，构建 Article 实体
@@ -288,18 +282,7 @@ public class ArticleServiceImpl implements ArticleService {
                     throw new ClientException(HttpStatus.ERROR, "保存文章标签失败");
                 }
                 // 发送文章创建事件
-                ArticleCreateData articleCreateData = new ArticleCreateData(articleId);
-                BaseEvent<ArticleCreateData> articleCreateEvent = BaseEvent.<ArticleCreateData>builder()
-                        .eventId(UUID.randomUUID().toString())
-                        .eventType(EventTypeConstant.ARTICLE_CREATE_EVENT)
-                        .timestamp(Instant.now())
-                        .version(1)
-                        .traceId(UUID.randomUUID().toString())
-                        .source("spaceblog-server")
-                        .data(articleCreateData)
-                        .build();
-                articleCreateEvent.setData(articleCreateData);
-                rabbitTemplate.convertAndSend(RabbitMQConstant.ARTICLE_EVNENT_EXCHANGE_KEY, RabbitMQConstant.ARTICLE_SAVE_QUEUE_KEY, articleCreateEvent);
+                // publishArticleCreateEvent(articleId);
             }
         }
     }
@@ -368,14 +351,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 3. 权限校验
         // 校验status字段值，若不为1，则只有发表文章的用户能看
         // 注意：article.getUserCreateBy() 返回的是String类型
-        String articleOwnerIdStr = article.getUserCreateBy();
-        Long articleOwnerId = articleOwnerIdStr != null ? Long.valueOf(articleOwnerIdStr) : null;
-
-        if (article.getStatus() != ArticleStatusConstant.STATUS_PUBLISHED) {
-            if (currentUserId == null || !currentUserId.equals(articleOwnerId)) {
-                throw new ClientException(HttpStatus.FORBIDDEN, "无权查看该文章");
-            }
-        }
+        checkArticleViewPermission(article, currentUserId);
 
         // 4. 判断是否为Owner
         // 利用SpringSecurity校验当前请求的用户ID是否和userId一致，若一致，isOwner则设为True
@@ -875,147 +851,6 @@ public class ArticleServiceImpl implements ArticleService {
         return result;
     }
 
-
-
-
-
-//    @Transactional
-//    @Override
-//    // 致敬传奇白忙活代码，他妈的
-//    public Boolean syncVote() {
-//        //TODO 发散思维，该段逻辑似乎在收藏、投币等功能有相似之处，该段之所以这么难是因为有三种状态————点赞、点踩、无状态，且三者之间是互斥的，但前面的收藏、投币功能没有这个问题，并且好像只有两个状态，日后可以抽象出一个通用方法来处理这类功能，减少代码重复度
-//        Set<String> userLikesKeys = stringRedisTemplate.keys(RedisKeyConstants.ARTICLES_COMMENTS_LIKES_USERS_KEY + "*");
-//        Set<String> userDislikesKeys = stringRedisTemplate.keys(RedisKeyConstants.ARTICLES_COMMENTS_DISLIKES_USERS_KEY + "*");
-//        Set<String> userStatelessKeys = stringRedisTemplate.keys(RedisKeyConstants.ARTICLES_COMMENTS_STATELESS_USERS_KEY + "*");
-//        if (userLikesKeys.isEmpty() && userDislikesKeys.isEmpty() && userStatelessKeys.isEmpty()){
-//            log.info("没有需要同步的数据");
-//            return true;
-//        }
-//        List<ArticleCommentVoteDTO> votes = new ArrayList<>();      // 保存所有投票数据
-//        Set<Long> TotalcommentId = new HashSet<>();     // 保存所有评论id
-//        Map<Long, Set<String>> likesUserIdToCommentIdsMap = new HashMap<>();
-//        Map<Long, Set<String>> dislikesUserIdToCommentIdsMap = new HashMap<>();
-//        Map<Long, Set<String>> statelessUserIdToCommentIdsMap = new HashMap<>();
-//        for (String userLikesKey : userLikesKeys) {
-//            String userId = userLikesKey.replace(RedisKeyConstants.ARTICLES_COMMENTS_LIKES_USERS_KEY, "");
-//            Set<String> commentIds = stringRedisTemplate.opsForSet().members(userLikesKey);
-//            for (String commentId : commentIds) {
-//                votes.add(new ArticleCommentVoteDTO(Long.parseLong(userId), Long.parseLong(commentId), ArticleCommentVoteConstants.LIKE));
-//                TotalcommentId.add(Long.parseLong(commentId));
-//                // 更新或新增likesUserIdToCommentIdsMap键值对，值的set集合新增commentId
-//                likesUserIdToCommentIdsMap.computeIfAbsent(Long.parseLong(userId), k -> new HashSet<>()).add(commentId);
-//            }
-//        }
-//        for (String userDislikesKey : userDislikesKeys) {
-//            String userId = userDislikesKey.replace(RedisKeyConstants.ARTICLES_COMMENTS_DISLIKES_USERS_KEY, "");
-//            Set<String> commentIds = stringRedisTemplate.opsForSet().members(userDislikesKey);
-//            for (String commentId : commentIds) {
-//                votes.add(new ArticleCommentVoteDTO(Long.parseLong(userId), Long.parseLong(commentId), ArticleCommentVoteConstants.DISLIKE));
-//                TotalcommentId.add(Long.parseLong(commentId));
-//                // 更新或新增dislikesUserIdToCommentIdsMap键值对，值的set集合新增commentId
-//                dislikesUserIdToCommentIdsMap.computeIfAbsent(Long.parseLong(userId), k -> new HashSet<>()).add(commentId);
-//            }
-//        }
-//        for (String userStatelessKey : userStatelessKeys) {
-//            String userId = userStatelessKey.replace(RedisKeyConstants.ARTICLES_COMMENTS_STATELESS_USERS_KEY, "");
-//            Set<String> commentIds = stringRedisTemplate.opsForSet().members(userStatelessKey);
-//            for (String commentId : commentIds) {
-//                votes.add(new ArticleCommentVoteDTO(Long.parseLong(userId), Long.parseLong(commentId), ArticleCommentVoteConstants.STATELESS));
-//                TotalcommentId.add(Long.parseLong(commentId));
-//                // 添加到statelessUserIdToCommentIdsMap键值对，值的set集合新增commentId
-//                statelessUserIdToCommentIdsMap.computeIfAbsent(Long.parseLong(userId), k -> new HashSet<>()).add(commentId);
-//            }
-//        }
-//
-//        // 根据votes中的（userId, commentId）获取x_article_comments_votes中的数据
-//        List<ArticleCommentVote> commentVotes = getArticleCommentsVotesByListOfArticleCommentVoteDTO(votes);
-//        if (commentVotes.isEmpty()){
-//            // 说明x_article_comments_votes中没有数据，直接批量插入votes中的数据
-//            int inserted = batchInsertArticleCommentsVotes(votes);
-//            if (inserted < 0){
-//                throw new ClientException(HttpStatus.ERROR, "批量插入数据失败");
-//            }
-//            log.info("批量插入数据成功，插入数量为：{}", inserted);
-//        } else {
-//            // 说明x_article_comments_votes中有数据
-//            // 将commentVotes中的元素的commentId, userId封装进Set<String> commentSet中，元素格式为"userId:commentId"
-//            Set<String> commentSet = commentVotes.stream().map(vote -> vote.getUserId() + ":" + vote.getCommentId()).collect(Collectors.toSet());
-//            // 利用遍历votes，组装votes.userId + ":" + votes.commentId格式的字符串，判断commentSet中是否存在该字符串，存在则说明需要更新，不存在则说明需要插入
-//            // TODO 此处其实可有另一种方法，时间复杂度都差不多就不实现了，就是新建一个联合主键类，包含userId和commentId两个属性，重写hashCode和equals方法，使得其可以作为HashSet的元素，查询数据库那一步返回的数据类型变成Set，在用stream流遍历List集合时，利用Collectors.partitioningBy获取满足条件的和不满足条件的
-//            List<ArticleCommentVoteDTO> insertList = new ArrayList<>();
-//            List<ArticleCommentVoteDTO> updateList = new ArrayList<>();
-//            for (ArticleCommentVoteDTO vote : votes) {
-//                String userIdAndcommentId = vote.getUserId() + ":" + vote.getCommentId();
-//                if (commentSet.contains(userIdAndcommentId)){
-//                    updateList.add(vote);
-//                } else {
-//                    insertList.add(vote);
-//                }
-//            }
-//            // 判断updateList集合是否为空，不为空则落库
-//            if (!updateList.isEmpty()){
-//                int updated = batchUpdateArticleCommentsVotes(updateList);
-//                if (updated < 0){
-//                    throw new ClientException(HttpStatus.ERROR, "批量更新数据失败");
-//                }
-//                log.info("批量更新数据成功，更新数量为：{}", updated);
-//            }
-//            // 判断insertList集合是否为空，不为空则落库
-//            if (!insertList.isEmpty()) {
-//                int inserted = batchInsertArticleCommentsVotes(insertList);
-//                if (inserted < 0) {
-//                    throw new ClientException(HttpStatus.ERROR, "批量插入数据失败");
-//                }
-//                log.info("批量插入数据成功，插入数量为：{}", inserted);
-//            }
-//        }
-//        // 根据TotalcommentId集合中的commentId，利用聚合函数获取对应表中对应评论的likeCount和dislikeCount，封装成List<updateCommentVoteCountDTO> updateCommentVoteCountDTOList
-//        List<UpdateCommentVoteCountDTO> updateCommentVoteCountDTOList = getCommentLikeCountAndDislikeCountByListOfCommentId(TotalcommentId);
-//        // 根据updateCommentVoteCountDTOList执行批量更新的逻辑，作用的表为x_article_comments，使用case when then语法更新likeCount和dislikeCount
-//        int updated = batchUpdateCommentLikeCountAndDislikeCount(updateCommentVoteCountDTOList);
-//        if (updated < 0){
-//            throw new ClientException(HttpStatus.ERROR, "批量更新数据失败");
-//        }
-//        log.info("批量更新数据成功，更新数量为：{}", updated);
-//        // 清空Redis中的数据
-//        DefaultRedisScript<Long> deleteScript = new DefaultRedisScript<>();
-//        deleteScript.setScriptSource(new ResourceScriptSource(new ClassPathResource(RedisLuaConstants.BATCH_REMOVE_MEMBERS_FROM_SET_LUA_SCRIPT_PATH)));
-//        deleteScript.setResultType(Long.class);
-//        Long execute;
-//        for (ArticleCommentVoteDTO vote : votes) {
-//            Long userId = vote.getUserId();
-//            switch (vote.getType()) {
-//                case ArticleCommentVoteConstants.LIKE:
-//                    // 处理点赞逻辑
-//                    Set<String> likeTypeCommentIdSet = likesUserIdToCommentIdsMap.get(userId);
-//                    execute = stringRedisTemplate.execute(deleteScript, List.of(RedisKeyConstants.ARTICLES_COMMENTS_LIKES_USERS_KEY + userId.toString()), likeTypeCommentIdSet);
-//                    if (execute < 0){
-//                        log.error("批量删除用户 {} 缓存点赞的评论失败，欲删除的commentId -> {}", userId, likesUserIdToCommentIdsMap);
-//                    }
-//                    break;
-//                case ArticleCommentVoteConstants.DISLIKE:
-//                    // 处理点踩逻辑
-//                    Set<String> dislikeTypeCommentIdSet = dislikesUserIdToCommentIdsMap.get(userId);
-//                    execute = stringRedisTemplate.execute(deleteScript, List.of(RedisKeyConstants.ARTICLES_COMMENTS_DISLIKES_USERS_KEY + userId.toString()), dislikeTypeCommentIdSet);
-//                    if (execute < 0){
-//                        log.error("批量删除用户 {} 缓存点踩的评论失败，欲删除的commentId -> {}", userId, dislikeTypeCommentIdSet);
-//                    }
-//                    break;
-//                case ArticleCommentVoteConstants.STATELESS:
-//                    // 处理无状态逻辑
-//                    Set<String> statelessTypeCommentIdSet = statelessUserIdToCommentIdsMap.get(userId);
-//                    execute = stringRedisTemplate.execute(deleteScript, List.of(RedisKeyConstants.ARTICLES_COMMENTS_STATELESS_USERS_KEY + userId.toString()), statelessTypeCommentIdSet);
-//                    if (execute < 0){
-//                        log.error("批量删除用户 {} 缓存无状态的评论失败，欲删除的commentId -> {}", userId, statelessTypeCommentIdSet);
-//                    }
-//                    break;
-//                default:
-//                    log.error("未知的投票类型");
-//            }
-//
-//        }
-//        return true;
-//    }
     @Transactional
     @Override
     public Boolean syncVote() {
@@ -1296,17 +1131,10 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         // 2. 从 SpringSecurity 获取当前用户信息（复用 v1 模式）
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || authentication.getPrincipal() == null) {
-            throw new ClientException(HttpStatus.UNAUTHORIZED, "用户未登录");
+        Long userId = userReadApi.getCurrentUserId();
+        if (userId == null){
+            throw new ClientException(HttpStatus.UNAUTHORIZED, "用户未登录或登录信息异常");
         }
-        Object principal = authentication.getPrincipal();
-        if (!(principal instanceof MyUserDetails)) {
-            throw new ClientException(HttpStatus.UNAUTHORIZED, "用户认证信息异常");
-        }
-        MyUserDetails userDetails = (MyUserDetails) principal;
-        User user = userDetails.getUser();
-        Long userId = user.getId();
         String username = userReadApi.getUsernameByUserId(userId);
 
         // 3. 可选：上传封面图片
@@ -1382,22 +1210,6 @@ public class ArticleServiceImpl implements ArticleService {
             }
         }
 
-        // 8. 发送 MQ 事件（复用 v1 事件基础设施）
-        ArticleCreateData articleCreateData = new ArticleCreateData(articleId);
-        BaseEvent<ArticleCreateData> articleCreateEvent = BaseEvent.<ArticleCreateData>builder()
-                .eventId(UUID.randomUUID().toString())
-                .eventType(EventTypeConstant.ARTICLE_CREATE_EVENT)
-                .timestamp(Instant.now())
-                .version(1)
-                .traceId(UUID.randomUUID().toString())
-                .source("spaceblog-server")
-                .data(articleCreateData)
-                .build();
-        rabbitTemplate.convertAndSend(
-                RabbitMQConstant.ARTICLE_EVNENT_EXCHANGE_KEY,
-                RabbitMQConstant.ARTICLE_SAVE_QUEUE_KEY,
-                articleCreateEvent);
-        log.info("Markdown 文章创建事件已发送，articleId={}", articleId);
     }
 
     @Override
@@ -1410,24 +1222,10 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 2. 获取当前登录用户 ID（允许匿名访问）
         Long currentUserId = null;
-        try {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            if (authentication != null && authentication.getPrincipal() instanceof MyUserDetails) {
-                MyUserDetails userDetails = (MyUserDetails) authentication.getPrincipal();
-                currentUserId = userDetails.getUser().getId();
-            }
-        } catch (Exception e) {
-            // 忽略异常，匿名用户 currentUserId 保持 null
-        }
+        currentUserId = userReadApi.getCurrentUserId();
 
         // 3. 权限校验：非公开文章仅作者可看
-        String articleOwnerIdStr = article.getUserCreateBy();
-        Long articleOwnerId = articleOwnerIdStr != null ? Long.valueOf(articleOwnerIdStr) : null;
-        if (article.getStatus() != ArticleStatusConstant.STATUS_PUBLISHED) {
-            if (currentUserId == null || !currentUserId.equals(articleOwnerId)) {
-                throw new ClientException(HttpStatus.FORBIDDEN, "无权查看该文章");
-            }
-        }
+        checkArticleViewPermission(article, currentUserId);
 
         // 4. 判断是否为作者
         Boolean isOwner = currentUserId != null && currentUserId.equals(userId);
@@ -1444,10 +1242,40 @@ public class ArticleServiceImpl implements ArticleService {
         // 7. 封装返回结果
         return new ArticleMarkdownDetailVO(isOwner, tagsVO, contentMd, article);
     }
+
+    /**
+     * 检查文章的查看权限
+     * @param article 文章实体
+     * @param currentUserId 当前登录用户ID
+     */
+    private void checkArticleViewPermission(Article article, Long currentUserId) {
+        String articleOwnerIdStr = article.getUserCreateBy();
+        Long articleOwnerId = articleOwnerIdStr != null ? Long.valueOf(articleOwnerIdStr) : null;
+        if (article.getStatus() != ArticleStatusConstant.STATUS_PUBLISHED) {
+            if (currentUserId == null || !currentUserId.equals(articleOwnerId)) {
+                throw new ClientException(HttpStatus.FORBIDDEN, "无权查看该文章");
+            }
+        }
+    }
+
+    /**
+     * 发送文章创建事件
+     * @param articleId 文章ID
+     */
+    private void publishArticleCreateEvent(Long articleId) {
+        ArticleCreateData articleCreateData = new ArticleCreateData(articleId);
+        BaseEvent<ArticleCreateData> articleCreateEvent = BaseEvent.<ArticleCreateData>builder()
+                .eventId(UUID.randomUUID().toString())
+                .eventType(EventTypeConstant.ARTICLE_CREATE_EVENT)
+                .timestamp(Instant.now())
+                .version(1)
+                .traceId(UUID.randomUUID().toString())
+                .source("spaceblog-server")
+                .data(articleCreateData)
+                .build();
+        rabbitTemplate.convertAndSend(
+                RabbitMQConstant.ARTICLE_EVNENT_EXCHANGE_KEY,
+                RabbitMQConstant.ARTICLE_SAVE_QUEUE_KEY,
+                articleCreateEvent);
+    }
 }
-
-
-
-
-
-

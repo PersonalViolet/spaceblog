@@ -582,16 +582,16 @@ function handleImageError(event: Event) {
 
 
 function goToEditor() {
-  router.push('/editor')
+  router.push('/editor-v2')
 }
 
-// 跳转到文章详情页
+// 跳转到文章详情页（v2）
 function handleArticleClick(article: Article) {
   if (!article) {
     ElMessage.error('文章数据异常')
     return
   }
-  
+
   const userId = article.userCreateBy
   const articleId = article.id
 
@@ -601,7 +601,7 @@ function handleArticleClick(article: Article) {
     return
   }
 
-  router.push(`/${userId}/${articleId}`)
+  router.push(`/article/${userId}/${articleId}`)
 }
 
 // 获取用户信息
