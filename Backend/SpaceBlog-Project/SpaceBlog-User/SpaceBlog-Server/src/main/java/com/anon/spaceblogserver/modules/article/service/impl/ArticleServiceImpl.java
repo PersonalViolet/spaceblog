@@ -294,12 +294,8 @@ public class ArticleServiceImpl implements ArticleService {
             throw new ClientException(HttpStatus.BAD_REQUEST, "用户ID不能为空");
         }
         // 从 SpringSecurity 中获取当前用户信息
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        Object principal = authentication.getPrincipal();
-        MyUserDetails userDetails = (MyUserDetails) principal;
-        User user = userDetails.getUser();
-        Long currentUserId = user.getId();
-        
+        Long currentUserId = userReadApi.getCurrentUserId();
+
         // 设置默认值
         if (page == null || page < 1) {
             page = 1;

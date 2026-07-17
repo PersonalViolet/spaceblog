@@ -70,16 +70,16 @@
         <!-- 头像及下拉框 (桌面端) -->
         <div class="nav-items desktop-only">
           <el-dropdown trigger="hover" placement="bottom-end">
-            <el-avatar 
-              :size="40" 
-              :src="avatarUrl" 
+            <el-avatar
+              :size="40"
+              :src="avatarUrl"
               class="avatar-hover"
-              @error="() => true"
             >
               <img :src="avatarUrl" @error="handleAvatarError" />
             </el-avatar>
             <template #dropdown>
-              <el-dropdown-menu>
+              <!-- 已登录的下拉菜单 -->
+              <el-dropdown-menu v-if="isLoggedIn">
                 <el-dropdown-item @click="goToEditor">
                   <el-icon><EditPen /></el-icon>
                   发表文章
@@ -91,6 +91,21 @@
                 <el-dropdown-item divided @click="handleLogout">
                   <el-icon><SwitchButton /></el-icon>
                   退出登录
+                </el-dropdown-item>
+              </el-dropdown-menu>
+              <!-- 未登录的下拉菜单 -->
+              <el-dropdown-menu v-else>
+                <el-dropdown-item @click="openLogin({ source: 'manual' })">
+                  <el-icon><User /></el-icon>
+                  登录
+                </el-dropdown-item>
+                <el-dropdown-item @click="openRegister({ source: 'manual' })">
+                  <el-icon><EditPen /></el-icon>
+                  注册
+                </el-dropdown-item>
+                <el-dropdown-item divided @click="handleRequireAuth(goToPerson)">
+                  <el-icon><User /></el-icon>
+                  个人中心
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -139,16 +154,38 @@
 
           <!-- 移动端用户信息 -->
           <div class="mobile-user-section">
-            <div class="mobile-user-profile" @click="goToPerson">
-              <el-avatar :size="36" :src="avatarUrl">
-                <img :src="avatarUrl" @error="handleAvatarError" />
-              </el-avatar>
-              <span class="username">个人中心</span>
-            </div>
-            <div class="mobile-logout" @click="handleLogout">
-              <el-icon><SwitchButton /></el-icon>
-              <span>退出登录</span>
-            </div>
+            <!-- 已登录 -->
+            <template v-if="isLoggedIn">
+              <div class="mobile-user-profile" @click="goToPerson">
+                <el-avatar :size="36" :src="avatarUrl">
+                  <img :src="avatarUrl" @error="handleAvatarError" />
+                </el-avatar>
+                <span class="username">个人中心</span>
+              </div>
+              <div class="mobile-logout" @click="handleLogout">
+                <el-icon><SwitchButton /></el-icon>
+                <span>退出登录</span>
+              </div>
+            </template>
+            <!-- 未登录 -->
+            <template v-else>
+              <div class="mobile-user-profile" @click="handleRequireAuth(goToPerson)">
+                <el-avatar :size="36" :src="avatarUrl">
+                  <img :src="avatarUrl" @error="handleAvatarError" />
+                </el-avatar>
+                <span class="username">登录 / 注册</span>
+              </div>
+              <div class="mobile-auth-actions">
+                <div class="mobile-nav-item mobile-login-btn" @click="openLogin({ source: 'manual' })">
+                  <el-icon><User /></el-icon>
+                  <span>登录</span>
+                </div>
+                <div class="mobile-nav-item mobile-register-btn" @click="openRegister({ source: 'manual' })">
+                  <el-icon><EditPen /></el-icon>
+                  <span>注册</span>
+                </div>
+              </div>
+            </template>
           </div>
         </div>
       </div>
@@ -173,9 +210,13 @@ import { logout } from '@/api/auth'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { openLogin, openRegister } from '@/utils/authModal'
 
 const router = useRouter()
 const userStore = useUserStore()
+
+// 判断是否已登录
+const isLoggedIn = computed(() => !!userStore.userInfo)
 
 // 移动端菜单状态
 const isMobileMenuOpen = ref(false)
@@ -307,6 +348,15 @@ function goToPerson() {
 /** 跳转到文章编辑器 */
 function goToEditor() {
   router.push('/editor-v2')
+}
+
+/** 需要登录才能执行的操作 — 未登录时弹出登录窗口 */
+function handleRequireAuth(action: () => void) {
+  if (isLoggedIn.value) {
+    action()
+  } else {
+    openLogin({ source: 'manual' })
+  }
 }
 </script>
 
@@ -591,6 +641,21 @@ function goToEditor() {
 
 .mobile-logout:active {
   background-color: #fef0f0;
+}
+
+/* 移动端未登录操作按钮区域 */
+.mobile-auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mobile-login-btn {
+  color: #409eff;
+}
+
+.mobile-register-btn {
+  color: #67c23a;
 }
 
 /* 菜单过渡动画 */
