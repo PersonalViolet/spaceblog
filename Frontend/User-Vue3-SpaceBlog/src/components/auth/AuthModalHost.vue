@@ -19,22 +19,24 @@
         <el-icon><Close /></el-icon>
       </button>
 
-      <transition :name="transitionName" mode="out-in">
-        <Login
-          v-if="authModalState.mode === 'login'"
-          key="login"
-          :modal-mode="true"
-          @switch-to-register="handleSwitchToRegister"
-          @success="handleLoginSuccess"
-        />
-        <Register
-          v-else
-          key="register"
-          :modal-mode="true"
-          @switch-to-login="handleSwitchToLogin"
-          @register-success="handleRegisterSuccess"
-        />
-      </transition>
+      <div class="auth-dialog-body">
+        <transition :name="transitionName" mode="out-in">
+          <Login
+            v-if="authModalState.mode === 'login'"
+            key="login"
+            :modal-mode="true"
+            @switch-to-register="handleSwitchToRegister"
+            @success="handleLoginSuccess"
+          />
+          <Register
+            v-else
+            key="register"
+            :modal-mode="true"
+            @switch-to-login="handleSwitchToLogin"
+            @register-success="handleRegisterSuccess"
+          />
+        </transition>
+      </div>
     </div>
   </el-dialog>
 </template>
@@ -89,6 +91,12 @@ function handleLoginSuccess() {
 .auth-dialog-inner {
   position: relative;
   overflow: visible;
+}
+
+.auth-dialog-body {
+  max-height: 70vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 :deep(.auth-dialog .el-dialog) {
@@ -152,8 +160,23 @@ function handleLoginSuccess() {
 }
 
 @media (max-width: 768px) {
+  :deep(.auth-dialog) {
+    width: 95vw !important;
+    max-width: 95vw !important;
+  }
+
   :deep(.auth-dialog .el-dialog) {
     width: 95vw !important;
+    max-width: 95vw !important;
+    margin: 0 auto;
+  }
+
+  :deep(.auth-dialog .el-dialog__body) {
+    padding: 0;
+  }
+
+  .auth-dialog-body {
+    max-height: 65vh;
   }
 
   .auth-close-btn {

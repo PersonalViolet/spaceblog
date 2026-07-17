@@ -19,7 +19,7 @@
           </el-button>
         </div>
       </div>
-      
+
       <!-- 中间内容 (桌面端) -->
       <div class="center desktop-only">
         <!-- 搜索容器 -->
@@ -39,10 +39,10 @@
               </el-icon>
             </template>
           </el-input>
-          
+
           <!-- 搜索历史下拉面板 -->
-          <el-card 
-            v-show="showHistory" 
+          <el-card
+            v-show="showHistory"
             class="search-history-panel"
             shadow="always"
           >
@@ -50,8 +50,8 @@
               <span>搜索历史</span>
               <el-button type="text" @click="clearHistory">清空</el-button>
             </div>
-            <div 
-              v-for="item in searchHistory" 
+            <div
+              v-for="item in searchHistory"
               :key="item"
               class="history-item"
               @click="selectHistory(item)"
@@ -64,7 +64,7 @@
           </el-card>
         </div>
       </div>
-      
+
       <!-- 右侧内容 -->
       <div class="right">
         <!-- 头像及下拉框 (桌面端) -->
@@ -142,8 +142,8 @@
 
           <!-- 移动端导航链接 -->
           <div class="mobile-nav-links">
-            <div 
-              v-for="button in headerbuttons" 
+            <div
+              v-for="button in headerbuttons"
               :key="button.text"
               class="mobile-nav-item"
               @click="handleButtonClick(button.text)"
@@ -169,18 +169,18 @@
             </template>
             <!-- 未登录 -->
             <template v-else>
-              <div class="mobile-user-profile" @click="handleRequireAuth(goToPerson)">
+              <div class="mobile-user-profile" @click="goToLogin">
                 <el-avatar :size="36" :src="avatarUrl">
                   <img :src="avatarUrl" @error="handleAvatarError" />
                 </el-avatar>
                 <span class="username">登录 / 注册</span>
               </div>
               <div class="mobile-auth-actions">
-                <div class="mobile-nav-item mobile-login-btn" @click="openLogin({ source: 'manual' })">
+                <div class="mobile-nav-item mobile-login-btn" @click="goToLogin">
                   <el-icon><User /></el-icon>
                   <span>登录</span>
                 </div>
-                <div class="mobile-nav-item mobile-register-btn" @click="openRegister({ source: 'manual' })">
+                <div class="mobile-nav-item mobile-register-btn" @click="goToRegister">
                   <el-icon><EditPen /></el-icon>
                   <span>注册</span>
                 </div>
@@ -195,10 +195,10 @@
 
 <script lang="ts" setup>
 import { User, SwitchButton, Search, Menu as IconMenu, Close, EditPen } from '@element-plus/icons-vue'
-import { ref, computed, watch } from 'vue'
-import { onClickOutside } from '@vueuse/core' 
+import { ref, computed, watch, onUnmounted } from 'vue'
+import { onClickOutside } from '@vueuse/core'
 import defaultAvatar from '@/assets/icons/defaultAvatar.svg'
-import { 
+import {
   getSearchHistoryItem,
   setSearchHistoryItem,
   removeSearchHistoryItem,
@@ -224,6 +224,26 @@ const isMobileMenuOpen = ref(false)
 function toggleMobileMenu() {
   isMobileMenuOpen.value = !isMobileMenuOpen.value
 }
+
+// 移动端菜单打开时锁定 body 滚动，防止滚动穿透（兼容 iOS Safari）
+watch(isMobileMenuOpen, (open) => {
+  if (open) {
+    document.body.style.overflow = 'hidden'
+    document.body.style.position = 'fixed'
+    document.body.style.width = '100%'
+  } else {
+    document.body.style.overflow = ''
+    document.body.style.position = ''
+    document.body.style.width = ''
+  }
+})
+
+// 组件卸载时确保恢复 body 滚动
+onUnmounted(() => {
+  document.body.style.overflow = ''
+  document.body.style.position = ''
+  document.body.style.width = ''
+})
 
 // 监听路由变化，跳转后自动关闭菜单
 watch(
@@ -332,8 +352,6 @@ function handleLogout() {
     userStore.clearUserInfo()
     // 弹出
     ElMessage.success('登出成功')
-    // 跳转到登录页
-    router.push('/Login')
   }).catch(err => {
     console.error('登出失败:', err)
     ElMessage.error('登出失败')
@@ -348,6 +366,16 @@ function goToPerson() {
 /** 跳转到文章编辑器 */
 function goToEditor() {
   router.push('/editor-v2')
+}
+
+/** 跳转到登录页 */
+function goToLogin() {
+  router.push('/login')
+}
+
+/** 跳转到注册页 */
+function goToRegister() {
+  router.push('/register')
 }
 
 /** 需要登录才能执行的操作 — 未登录时弹出登录窗口 */
@@ -506,22 +534,22 @@ function handleRequireAuth(action: () => void) {
   .desktop-only {
     display: none !important;
   }
-  
+
   /* 显示移动端元素 */
   .mobile-only {
     display: flex !important;
   }
-  
+
   /* 调整 Header 内边距 */
   .header {
     padding: 0 16px;
   }
-  
+
   /* 调整左右布局对齐 */
   .left {
     justify-content: flex-start;
   }
-  
+
   .right {
     justify-content: flex-end;
   }
@@ -552,6 +580,8 @@ function handleRequireAuth(action: () => void) {
   background-color: #fff;
   z-index: 999;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   border-top: 1px solid #eee;
   /* 增加阴影提升层次感 */
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);

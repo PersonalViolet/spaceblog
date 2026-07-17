@@ -198,10 +198,12 @@ function rulesDialogCancel() {
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
+  min-height: 100vh;
   /* 更柔和的背景色选项 */
   background: var(--login-bg, linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%));
-  overflow: hidden;
+  overflow-y: auto;
+  padding: 20px;
+  box-sizing: border-box;
 }
 
 .login-container--modal {
@@ -282,6 +284,20 @@ function rulesDialogCancel() {
   justify-content: space-between;
   align-items: center;
   width: 100%;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .login-container {
+    padding: 12px;
+    align-items: flex-start;
+    padding-top: 24px;
+  }
+
+  .login-form {
+    max-width: 100%;
+    padding: 28px 20px;
+  }
 }
 
 </style>

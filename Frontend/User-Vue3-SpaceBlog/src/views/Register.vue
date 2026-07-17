@@ -277,9 +277,11 @@ const goToLogin = () => {
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
+  min-height: 100vh;
   background: var(--login-bg, linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%));
-  overflow: hidden;
+  overflow-y: auto;
+  padding: 20px;
+  box-sizing: border-box;
 }
 
 .register-container--modal {
@@ -359,5 +361,19 @@ const goToLogin = () => {
   text-align: center;
   margin-top: 20px;
   color: #666;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .register-container {
+    padding: 12px;
+    align-items: flex-start;
+    padding-top: 24px;
+  }
+
+  .register-form {
+    max-width: 100%;
+    padding: 28px 20px;
+  }
 }
 </style>
