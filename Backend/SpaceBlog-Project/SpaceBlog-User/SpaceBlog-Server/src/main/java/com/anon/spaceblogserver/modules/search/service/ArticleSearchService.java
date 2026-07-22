@@ -16,7 +16,7 @@ public interface ArticleSearchService {
     /**
      * 批量新增文章
      */
-    Iterable<ArticleDocument> saveBatchArticles(List<ArticleDocument> articles);
+    List<ArticleDocument> saveBatchArticles(List<ArticleDocument> articles);
     
     /**
      * 删除文章

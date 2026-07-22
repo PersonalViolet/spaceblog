@@ -15,7 +15,7 @@ import java.util.List;
 public class ArticleSearchResultVO {
 
     /**
-     * 总命中数
+     * 总命中数（Meilisearch 为预估值，非精确计数）
      */
     private Long total;
 
@@ -25,7 +25,12 @@ public class ArticleSearchResultVO {
     private List<ArticleSearchVO> records;
 
     /**
-     * 下一页游标（取自最后一条记录的 sortValues，前端回传即可翻页）
+     * 下一页偏移量（当前 offset + 当前返回条数），前端回传即可翻页
      */
-    private List<Object> searchAfter;
+    private Integer offset;
+
+    /**
+     * 是否还有更多结果
+     */
+    private Boolean hasMore;
 }

@@ -40,7 +40,7 @@
         <pagehelper-spring-boot-starter.version>2.1.1</pagehelper-spring-boot-starter.version>
         <redisson.version>4.1.0</redisson.version>
         <aspectjweaver.version>1.9.24</aspectjweaver.version>
-        <spring-boot-starter-data-elasticsearch.version>${spring-boot-dependencies.version}</spring-boot-starter-data-elasticsearch.version>
+        <meilisearch-java.version>0.20.1</meilisearch-java.version>
     </properties>
 
     <dependencyManagement>
@@ -201,14 +201,19 @@
                 <version>${pagehelper-spring-boot-starter.version}</version>
             </dependency>
 
-            <!-- Spring Data Elasticsearch -->
+            <!-- OkHttp 4.x（Meilisearch Java SDK 依赖 OkHttp 4.x API，需强制版本以兼容） -->
             <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-starter-data-elasticsearch</artifactId>
-                <version>${spring-boot-starter-data-elasticsearch.version}</version>
+                <groupId>com.squareup.okhttp3</groupId>
+                <artifactId>okhttp</artifactId>
+                <version>4.12.0</version>
             </dependency>
 
-
+            <!-- Meilisearch Java SDK -->
+            <dependency>
+                <groupId>com.meilisearch.sdk</groupId>
+                <artifactId>meilisearch-java</artifactId>
+                <version>${meilisearch-java.version}</version>
+            </dependency>
 
         </dependencies>
     </dependencyManagement>

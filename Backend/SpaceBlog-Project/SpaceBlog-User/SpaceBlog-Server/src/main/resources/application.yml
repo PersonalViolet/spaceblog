@@ -23,13 +23,6 @@ spring:
             initial-interval: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.initial-interval}  # 初始重试间隔
             max-attempts: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.max-attempts}  # 最大重试次数
             multiplier: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.multiplier}  # 重试间隔倍数
-  # Elasticsearch 配置
-  elasticsearch:
-    uris: ${SpaceBlog-User.spring.elasticsearch.uris}  # ES 地址（集群可配置多个，逗号分隔）
-    connection-timeout: ${SpaceBlog-User.spring.elasticsearch.connection-timeout}     # 连接超时
-    socket-timeout: ${SpaceBlog-User.spring.elasticsearch.socket-timeout}         # 套接字超时
-    username: ${SpaceBlog-User.spring.elasticsearch.username}
-    password: ${SpaceBlog-User.spring.elasticsearch.password}
   servlet:
     multipart:
       max-file-size: ${SpaceBlog-User.spring.servlet.multipart.max-file-size}
@@ -85,3 +78,10 @@ aliyun-oss:
   endpoint: ${SpaceBlog-User.aliyun-oss.endpoint}
   accessKey: ${SpaceBlog-User.aliyun-oss.accessKey}
   accessKeySecret: ${SpaceBlog-User.aliyun-oss.accessKeySecret}
+
+# Meilisearch 搜索引擎配置
+meilisearch:
+  host: ${SpaceBlog-User.meilisearch.host}
+  api-key: ${SpaceBlog-User.meilisearch.api-key}
+  connection-timeout: ${SpaceBlog-User.meilisearch.connection-timeout}
+  read-timeout: ${SpaceBlog-User.meilisearch.read-timeout}

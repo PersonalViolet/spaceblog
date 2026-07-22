@@ -4,8 +4,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.List;
-
 /**
  * 文章搜索请求 DTO
  */
@@ -30,7 +28,7 @@ public class ArticleSearchQueryDTO {
     private Integer limit = 10;
 
     /**
-     * 游标分页：上一页最后一条记录的排序值（首次不传）
+     * 偏移量分页：跳过的记录数（首次传 0 或不传）
      */
-    private List<String> searchAfter;
+    private Integer offset = 0;
 }

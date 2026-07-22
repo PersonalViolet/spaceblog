@@ -148,8 +148,8 @@ const errorMessage = ref('')
 const articles = ref<ArticleSearchItem[]>([])
 const total = ref(0)
 const loadedCount = ref(0)
-const nextSearchAfter = ref<string[] | null>(null)
-const noMoreFromServer = ref(false)
+const nextOffset = ref<number>(0)
+const hasMoreFromServer = ref(true)
 
 const loadMoreTriggerRef = ref<HTMLElement | null>(null)
 
@@ -158,7 +158,7 @@ const hasMore = computed(() => {
     return false
   }
 
-  if (noMoreFromServer.value) {
+  if (!hasMoreFromServer.value) {
     return false
   }
 
@@ -248,8 +248,8 @@ function resetArticleResultState() {
   articles.value = []
   total.value = 0
   loadedCount.value = 0
-  nextSearchAfter.value = null
-  noMoreFromServer.value = false
+  nextOffset.value = 0
+  hasMoreFromServer.value = true
 }
 
 async function fetchArticleResults(isInitialFetch: boolean) {
@@ -261,7 +261,7 @@ async function fetchArticleResults(isInitialFetch: boolean) {
   if (isInitialFetch) {
     loading.value = true
     errorMessage.value = ''
-    noMoreFromServer.value = false
+    hasMoreFromServer.value = true
     resetArticleResultState()
   } else {
     if (!hasMore.value || loadingMore.value || loading.value) {
@@ -276,17 +276,18 @@ async function fetchArticleResults(isInitialFetch: boolean) {
       keyword: queryKeyword.value,
       sortBy: sortBy.value,
       limit: PAGE_LIMIT,
-      searchAfter: isInitialFetch ? undefined : nextSearchAfter.value || undefined
+      offset: isInitialFetch ? 0 : nextOffset.value
     }
 
     const response = await searchArticles(params)
     const incomingRecords = response.records || []
 
     total.value = response.total || 0
-    nextSearchAfter.value = response.searchAfter
+    nextOffset.value = response.offset ?? 0
+    hasMoreFromServer.value = response.hasMore ?? false
 
     if (incomingRecords.length === 0) {
-      noMoreFromServer.value = true
+      hasMoreFromServer.value = false
       return
     }
 
@@ -298,7 +299,7 @@ async function fetchArticleResults(isInitialFetch: boolean) {
     loadedCount.value = articles.value.length
 
     if (loadedCount.value >= total.value) {
-      noMoreFromServer.value = true
+      hasMoreFromServer.value = false
     }
   } catch (error) {
     console.error('获取搜索结果失败:', error)

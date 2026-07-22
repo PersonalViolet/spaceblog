@@ -1,284 +1,303 @@
 package com.anon.spaceblogserver.modules.search.service.impl;
 
-import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
-import co.elastic.clients.elasticsearch._types.query_dsl.QueryBuilders;
+import com.alibaba.fastjson.JSON;
 import com.anon.spaceblogserver.modules.search.POJO.DTO.ArticleSearchQueryDTO;
 import com.anon.spaceblogserver.modules.search.POJO.VO.ArticleSearchResultVO;
 import com.anon.spaceblogserver.modules.search.POJO.VO.ArticleSearchVO;
+import com.anon.spaceblogserver.modules.search.config.MeilisearchConfig;
 import com.anon.spaceblogserver.modules.search.document.ArticleDocument;
-import com.anon.spaceblogserver.modules.search.repository.ArticleRepository;
 import com.anon.spaceblogserver.modules.search.service.ArticleSearchService;
+import com.meilisearch.sdk.Client;
+import com.meilisearch.sdk.Index;
+import com.meilisearch.sdk.SearchRequest;
+import com.meilisearch.sdk.exceptions.MeilisearchException;
+import com.meilisearch.sdk.model.TaskInfo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.elasticsearch.client.elc.NativeQuery;
-import org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder;
-import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
-import org.springframework.data.elasticsearch.core.SearchHit;
-import org.springframework.data.elasticsearch.core.SearchHits;
-import org.springframework.data.elasticsearch.core.query.HighlightQuery;
-import org.springframework.data.elasticsearch.core.query.Query;
-import org.springframework.data.elasticsearch.core.query.highlight.Highlight;
-import org.springframework.data.elasticsearch.core.query.highlight.HighlightField;
-import org.springframework.data.elasticsearch.core.query.highlight.HighlightParameters;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
+/**
+ * 文章搜索服务实现（基于 Meilisearch）
+ * <p>
+ * 使用 Meilisearch Java SDK 实现文章索引的 CRUD 和全文搜索，
+ * 支持高亮、多字段排序、offset/limit 分页。
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class ArticleSearchServiceImpl implements ArticleSearchService {
-    // ES 操作模板（比 Repository 更灵活，支持复杂查询）
-    private final ElasticsearchOperations elasticsearchOperations;
-    // 基础 Repository
-    private final ArticleRepository articleRepository;
+
+    private final Client meilisearchClient;
 
     /**
-     * 新增/更新文章
+     * 获取 article 索引实例
      */
+    private Index getIndex() {
+        return meilisearchClient.index(MeilisearchConfig.ARTICLE_INDEX_NAME);
+    }
+
+    // ==================== CRUD 操作 ====================
+
+    /**
+     * 新增/更新文章（单条）
+     */
+    @Override
     public ArticleDocument saveArticle(ArticleDocument article) {
-        return articleRepository.save(article);
+        try {
+            String json = JSON.toJSONString(Collections.singletonList(article));
+            TaskInfo task = getIndex().addDocuments(json, "id");
+            log.debug("文章 [id={}] 写入 Meilisearch，taskUid: {}", article.getId(), task.getTaskUid());
+        } catch (MeilisearchException e) {
+            log.error("文章 [id={}] 写入 Meilisearch 失败", article.getId(), e);
+            throw new RuntimeException("Meilisearch 写入失败", e);
+        }
+        return article;
     }
 
     /**
-     * 批量新增文章
+     * 批量新增/更新文章
      */
-    public Iterable<ArticleDocument> saveBatchArticles(List<ArticleDocument> articles) {
-        return articleRepository.saveAll(articles);
+    @Override
+    public List<ArticleDocument> saveBatchArticles(List<ArticleDocument> articles) {
+        if (articles == null || articles.isEmpty()) {
+            return Collections.emptyList();
+        }
+        try {
+            String json = JSON.toJSONString(articles);
+            TaskInfo task = getIndex().addDocuments(json, "id");
+            log.info("批量写入 {} 篇文章到 Meilisearch，taskUid: {}", articles.size(), task.getTaskUid());
+        } catch (MeilisearchException e) {
+            log.error("批量写入 Meilisearch 失败", e);
+            throw new RuntimeException("Meilisearch 批量写入失败", e);
+        }
+        return articles;
     }
 
     /**
      * 删除文章
      */
+    @Override
     public void deleteArticle(Long id) {
-        articleRepository.deleteById(id);
+        try {
+            TaskInfo task = getIndex().deleteDocument(String.valueOf(id));
+            log.debug("文章 [id={}] 从 Meilisearch 删除，taskUid: {}", id, task.getTaskUid());
+        } catch (MeilisearchException e) {
+            log.error("文章 [id={}] 从 Meilisearch 删除失败", id, e);
+        }
     }
 
+    // ==================== 搜索操作 ====================
+
     /**
-     * 全文搜索（标题+内容）
-     *
-     * @param keyword 搜索关键词
-     * @return 匹配的文章列表
+     * 全文搜索（标题 + 摘要）
      */
+    @Override
     public List<ArticleDocument> searchByKeyword(String keyword) {
-        // 构建查询对象
-        Query query = NativeQuery.builder().withQuery(QueryBuilders.multiMatch().query(keyword).fields("title", "content").build()._toQuery()).build();
-        // 执行搜索
-        SearchHits<ArticleDocument> searchHits = elasticsearchOperations.search(query, ArticleDocument.class);
-        // 转换为文章列表并返回
-        return searchHits.stream()
-                .map(hit -> hit.getContent())
-                .collect(Collectors.toList());
+        if (keyword == null || keyword.isBlank()) {
+            return Collections.emptyList();
+        }
+
+        SearchRequest request = new SearchRequest(keyword)
+                .setLimit(20);
+
+        try {
+            com.meilisearch.sdk.model.SearchResult result =
+                    (com.meilisearch.sdk.model.SearchResult) getIndex().search(request);
+
+            List<ArticleDocument> list = new ArrayList<>();
+            for (Map<String, Object> hit : result.getHits()) {
+                list.add(mapToDocument(hit));
+            }
+            return list;
+        } catch (MeilisearchException e) {
+            log.error("Meilisearch 搜索失败，keyword: {}", keyword, e);
+            return Collections.emptyList();
+        }
     }
 
     /**
      * 高级搜索：关键词 + 作者
-     *
-     * @param keyword 搜索关键词
-     * @param authorId  作者Id（精确匹配）
-     * @return 匹配的文章列表
      */
+    @Override
     public List<ArticleDocument> advancedSearch(String keyword, Long authorId) {
-        // 构建复合条件：（标题或内容包含关键词）且 作者等于指定值
-        // 1. 构建布尔查询
-        BoolQuery boolQuery = QueryBuilders.bool()
-                .must(QueryBuilders.term(t -> t.field("authorId").value(authorId)))   //作者 ID 精确匹配
-                .must(QueryBuilders.multiMatch(m -> m.query(keyword).fields("title", "summary"))).build();  //  关键字模糊匹配 标题、摘要、内容
+        if (keyword == null || keyword.isBlank()) {
+            return Collections.emptyList();
+        }
 
-        // 2. 构建 NativeSearchQuery（原生查询）
-        NativeQuery query = NativeQuery.builder().withQuery(boolQuery._toQuery()).build();
-        System.out.println(query.getQuery().toString());
-        SearchHits<ArticleDocument> searchHits = elasticsearchOperations.search(query, ArticleDocument.class);
-        return searchHits.stream()
-                .map(hit -> hit.getContent())
-                .collect(Collectors.toList());
+        SearchRequest request = new SearchRequest(keyword)
+                .setFilter(new String[]{"authorId = " + authorId})
+                .setLimit(20);
+
+        try {
+            com.meilisearch.sdk.model.SearchResult result =
+                    (com.meilisearch.sdk.model.SearchResult) getIndex().search(request);
+
+            List<ArticleDocument> list = new ArrayList<>();
+            for (Map<String, Object> hit : result.getHits()) {
+                list.add(mapToDocument(hit));
+            }
+            return list;
+        } catch (MeilisearchException e) {
+            log.error("Meilisearch 高级搜索失败，keyword: {}, authorId: {}", keyword, authorId, e);
+            return Collections.emptyList();
+        }
     }
 
     /**
-     * 文章搜索：支持关键词高亮、多种排序、游标分页
-     * 仅返回已发布（status=1）且可见（isShow=1）的文章
+     * 文章搜索（完整版）：关键词高亮 + 多字段排序 + offset/limit 分页
+     * <p>
+     * 仅返回已发布（status=1）且可见（isShow=1）的文章。
      */
     @Override
     public ArticleSearchResultVO searchArticles(ArticleSearchQueryDTO queryDTO) {
         String keyword = queryDTO.getKeyword();
         // 关键词为空，直接返回空结果
         if (keyword == null || keyword.isBlank()) {
-            return new ArticleSearchResultVO(0L, Collections.emptyList(), null);
+            return new ArticleSearchResultVO(0L, Collections.emptyList(), 0, false);
         }
 
         int limit = queryDTO.getLimit() != null && queryDTO.getLimit() > 0 ? queryDTO.getLimit() : 10;
+        int offset = queryDTO.getOffset() != null ? queryDTO.getOffset() : 0;
 
-        // 1. 构建 BoolQuery：关键词匹配 + 状态过滤
-        BoolQuery boolQuery = QueryBuilders.bool()
-                .must(QueryBuilders.multiMatch(m -> m.query(keyword).fields("title", "summary")))
-                .filter(QueryBuilders.term(t -> t.field("status").value(1)))
-                .filter(QueryBuilders.term(t -> t.field("isShow").value(1)))
-                .build();
+        // 1. 构建 SearchRequest
+        SearchRequest request = new SearchRequest(keyword)
+                .setAttributesToHighlight(new String[]{"title", "summary"})
+                .setHighlightPreTag("<em>")
+                .setHighlightPostTag("</em>")
+                .setFilter(new String[]{"status = 1", "isShow = 1"})
+                .setOffset(offset)
+                .setLimit(limit);
 
-        // 2. 构建高亮配置
-        HighlightParameters highlightParams = HighlightParameters.builder()
-                .withPreTags("<em>")
-                .withPostTags("</em>")
-                .build();
-        List<HighlightField> highlightFields = List.of(
-                new HighlightField("title"),
-                new HighlightField("summary")
-        );
-        Highlight highlight = new Highlight(highlightParams, highlightFields);
-        HighlightQuery highlightQuery = new HighlightQuery(highlight, ArticleDocument.class);
-
-        // 3. 构建排序
-        NativeQueryBuilder queryBuilder = NativeQuery.builder()
-                .withQuery(boolQuery._toQuery())
-                .withHighlightQuery(highlightQuery)
-                .withMaxResults(limit);
-
+        // 2. 排序
         String sortBy = queryDTO.getSortBy() != null ? queryDTO.getSortBy() : "relevance";
         switch (sortBy) {
             case "createTime":
-                queryBuilder.withSort(Sort.by(Sort.Order.desc("createTime")));
-                queryBuilder.withSort(Sort.by(Sort.Order.desc("id")));
+                request.setSort(new String[]{"createTime:desc", "id:desc"});
                 break;
             case "views":
-                queryBuilder.withSort(Sort.by(Sort.Order.desc("views")));
-                queryBuilder.withSort(Sort.by(Sort.Order.desc("id")));
+                request.setSort(new String[]{"views:desc", "id:desc"});
                 break;
             case "likes":
-                queryBuilder.withSort(Sort.by(Sort.Order.desc("likes")));
-                queryBuilder.withSort(Sort.by(Sort.Order.desc("id")));
+                request.setSort(new String[]{"likes:desc", "id:desc"});
                 break;
             default:
-                // relevance: 按 _score 降序 + id 降序
-                queryBuilder.withSort(Sort.by(Sort.Order.desc("_score")));
-                queryBuilder.withSort(Sort.by(Sort.Order.desc("id")));
+                // relevance: Meilisearch 默认相关性排序，不设 sort
                 break;
         }
 
-        // 4. 游标分页（search_after）
-        List<String> searchAfterValues = queryDTO.getSearchAfter();
-        if (searchAfterValues != null && !searchAfterValues.isEmpty()) {
-            // List<Object> searchAfterObjects = new ArrayList<>(searchAfterValues);
-            List<Object> searchAfterObjects = convertSearchAfterTypes(searchAfterValues, sortBy);
-            log.info("转换 searchAfter 参数 -> sortBy={}, searchAfterValues={}, searchAfterObjects={}",
-                    sortBy, searchAfterValues, searchAfterObjects);
-            queryBuilder.withSearchAfter(searchAfterObjects);
+        // 3. 执行搜索
+        com.meilisearch.sdk.model.SearchResult result;
+        try {
+            result = (com.meilisearch.sdk.model.SearchResult) getIndex().search(request);
+        } catch (MeilisearchException e) {
+            log.error("Meilisearch 搜索失败，keyword: {}", keyword, e);
+            return new ArticleSearchResultVO(0L, Collections.emptyList(), offset, false);
         }
 
-        NativeQuery nativeQuery = queryBuilder.build();
-
-        // 5. 执行搜索
-        SearchHits<ArticleDocument> searchHits = elasticsearchOperations.search(nativeQuery, ArticleDocument.class);
-
-        // 6. 映射结果
-        List<SearchHit<ArticleDocument>> hitList = searchHits.getSearchHits();
-        List<ArticleSearchVO> records = hitList.stream().map(hit -> {
-            ArticleDocument doc = hit.getContent();
+        // 4. 映射结果
+        List<ArticleSearchVO> records = new ArrayList<>();
+        for (Map<String, Object> hit : result.getHits()) {
             ArticleSearchVO vo = new ArticleSearchVO();
-            vo.setId(doc.getId());
-            vo.setTitle(doc.getTitle());
-            vo.setSummary(doc.getSummary());
-            vo.setCoverAssetId(doc.getCoverAssetId());
-            vo.setLikes(doc.getLikes());
-            vo.setStars(doc.getStars());
-            vo.setViews(doc.getViews());
-            vo.setAuthorId(doc.getAuthorId());
-            vo.setAuthor(doc.getAuthor());
-            vo.setCreateTime(doc.getCreateTime());
-            vo.setPublishedAt(doc.getPublishedAt());
-            vo.setCoverAssetUrl(doc.getCoverAssetUrl());
+            vo.setId(toLong(hit.get("id")));
+            vo.setTitle((String) hit.get("title"));
+            vo.setSummary((String) hit.get("summary"));
+            vo.setCoverAssetId(toLong(hit.get("coverAssetId")));
+            vo.setCoverAssetUrl((String) hit.get("coverAssetUrl"));
+            vo.setLikes(toLong(hit.get("likes")));
+            vo.setStars(toLong(hit.get("stars")));
+            vo.setViews(toLong(hit.get("views")));
+            vo.setAuthorId(toLong(hit.get("authorId")));
+            vo.setAuthor((String) hit.get("author"));
+            vo.setCreateTime(parseInstant(hit.get("createTime")));
+            vo.setPublishedAt(parseInstant(hit.get("publishedAt")));
 
-            // 高亮字段
-            List<String> highlightTitle = hit.getHighlightField("title");
-            if (!highlightTitle.isEmpty()) {
-                vo.setHighlightTitle(String.join("", highlightTitle));
+            // 高亮字段：从 _formatted 中提取，仅当包含 <em> 标签时才赋值
+            @SuppressWarnings("unchecked")
+            Map<String, Object> formatted = (Map<String, Object>) hit.get("_formatted");
+            if (formatted != null) {
+                String hlTitle = (String) formatted.get("title");
+                if (hlTitle != null && hlTitle.contains("<em>")) {
+                    vo.setHighlightTitle(hlTitle);
+                }
+                String hlSummary = (String) formatted.get("summary");
+                if (hlSummary != null && hlSummary.contains("<em>")) {
+                    vo.setHighlightSummary(hlSummary);
+                }
             }
-            List<String> highlightSummary = hit.getHighlightField("summary");
-            if (!highlightSummary.isEmpty()) {
-                vo.setHighlightSummary(String.join("", highlightSummary));
-            }
 
-            return vo;
-        }).collect(Collectors.toList());
-
-        // 7. 提取下一页游标
-        List<Object> nextSearchAfter = null;
-        if (!hitList.isEmpty()) {
-            SearchHit<ArticleDocument> lastHit = hitList.get(hitList.size() - 1);
-            nextSearchAfter = lastHit.getSortValues();
+            records.add(vo);
         }
 
-        long total = searchHits.getTotalHits();
-        log.info("返回结果 /api/search/v1/article -> total={}, records={}, nextSearchAfter={}",
-                total, records, nextSearchAfter);
-        return new ArticleSearchResultVO(total, records, nextSearchAfter);
+        // 5. 计算分页信息
+        long totalHits = result.getEstimatedTotalHits();
+        int nextOffset = offset + records.size();
+        boolean hasMore = nextOffset < totalHits && records.size() >= limit;
+
+        log.info("Meilisearch 搜索结果 -> keyword={}, total={}, offset={}, nextOffset={}, hasMore={}",
+                keyword, totalHits, offset, nextOffset, hasMore);
+
+        return new ArticleSearchResultVO(totalHits, records, nextOffset, hasMore);
     }
 
+    // ==================== 私有工具方法 ====================
+
     /**
-     * 根据排序类型转换 searchAfter 的数据类型
-     * @param searchAfterValues 前端传来的字符串列表
-     * @param sortBy 排序字段
-     * @return 转换后的对象列表
+     * Map → ArticleDocument 转换（用于 searchByKeyword / advancedSearch）
      */
-    private List<Object> convertSearchAfterTypes(List<String> searchAfterValues, String sortBy) {
-        List<Object> result = new ArrayList<>(searchAfterValues.size());
+    private ArticleDocument mapToDocument(Map<String, Object> hit) {
+        ArticleDocument doc = new ArticleDocument();
+        doc.setId(toLong(hit.get("id")));
+        doc.setTitle((String) hit.get("title"));
+        doc.setSummary((String) hit.get("summary"));
+        doc.setCoverAssetUrl((String) hit.get("coverAssetUrl"));
+        doc.setCoverAssetId(toLong(hit.get("coverAssetId")));
+        doc.setLikes(toLong(hit.get("likes")));
+        doc.setStars(toLong(hit.get("stars")));
+        doc.setViews(toLong(hit.get("views")));
+        doc.setIsShow(toInteger(hit.get("isShow")));
+        doc.setStatus(toInteger(hit.get("status")));
+        doc.setContentFormat((String) hit.get("contentFormat"));
+        doc.setPublishedAt(parseInstant(hit.get("publishedAt")));
+        doc.setCreateTime(parseInstant(hit.get("createTime")));
+        doc.setUpdateTime(parseInstant(hit.get("updateTime")));
+        doc.setAuthorId(toLong(hit.get("authorId")));
+        doc.setAuthor((String) hit.get("author"));
+        return doc;
+    }
 
-        for (int i = 0; i < searchAfterValues.size(); i++) {
-            String value = searchAfterValues.get(i);
-
-            if ("createTime".equals(sortBy) && i == 0) {
-                // 第一个字段是 createTime，需要转换为 Instant
-                try {
-                    // 尝试解析为 ISO-8601 格式
-                    result.add(Instant.parse(value));
-                } catch (Exception e) {
-                    try {
-                        // 如果是纯数字，当作毫秒时间戳
-                        long timestamp = Long.parseLong(value);
-                        result.add(Instant.ofEpochMilli(timestamp));
-                    } catch (NumberFormatException ex) {
-                        // 都失败，保持原字符串
-                        result.add(value);
-                    }
-                }
-            } else if ("views".equals(sortBy) && i == 0) {
-                // views 字段是 Integer
-                try {
-                    result.add(Integer.parseInt(value));
-                } catch (NumberFormatException ex) {
-                    result.add(value);
-                }
-            } else if ("likes".equals(sortBy) && i == 0) {
-                // likes 字段是 Integer
-                try {
-                    result.add(Integer.parseInt(value));
-                } catch (NumberFormatException ex) {
-                    result.add(value);
-                }
-            } else if ("_score".equals(sortBy) && i == 0) {
-                // _score 字段是 Float
-                try {
-                    result.add(Float.parseFloat(value));
-                } catch (NumberFormatException ex) {
-                    result.add(value);
-                }
-            } else if ("id".equals(sortBy) || i >= 1) {
-                // id 字段是 Long
-                try {
-                    result.add(Long.parseLong(value));
-                } catch (NumberFormatException ex) {
-                    result.add(value);
-                }
-            } else {
-                // 其他情况保持原样
-                result.add(value);
-            }
+    private Long toLong(Object value) {
+        if (value == null) return null;
+        if (value instanceof Number) return ((Number) value).longValue();
+        try {
+            return Long.parseLong(value.toString());
+        } catch (NumberFormatException e) {
+            return null;
         }
+    }
 
-        return result;
+    private Integer toInteger(Object value) {
+        if (value == null) return null;
+        if (value instanceof Number) return ((Number) value).intValue();
+        try {
+            return Integer.parseInt(value.toString());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private Instant parseInstant(Object value) {
+        if (value == null) return null;
+        if (value instanceof Instant) return (Instant) value;
+        try {
+            return Instant.parse(value.toString());
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

@@ -5,9 +5,9 @@ package com.anon.spaceblogserver.modules.search.constants;
  */
 public class SearchRedisKeyConstants {
 
-    /** 上次 ES 同步扫描时间戳（value: ISO-8601 字符串） */
-    public static final String ES_SYNC_LAST_TIME = "search:es:sync:article:last_time";
+    /** 上次 Meilisearch 同步扫描时间戳（value: ISO-8601 字符串） */
+    public static final String MEILI_SYNC_LAST_TIME = "search:meili:sync:article:last_time";
 
-    /** ES 同步失败的文章 ID 集合（Redis Set，member: 文章 ID 字符串） */
-    public static final String ES_SYNC_FAILED_IDS = "search:es:sync:article:failed_ids";
+    /** Meilisearch 同步失败的文章 ID 集合（Redis Set，member: 文章 ID 字符串） */
+    public static final String MEILI_SYNC_FAILED_IDS = "search:meili:sync:article:failed_ids";
 }

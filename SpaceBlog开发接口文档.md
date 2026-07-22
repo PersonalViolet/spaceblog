@@ -1897,7 +1897,7 @@ GET /api/article/v2/1/4
 | 详情 VO      | `ArticleDetailVO`（articleBlockVO）     | `ArticleMarkdownDetailVO`（contentMd）        |
 | contentFormat| `"blocks"` 或 `"json"`                  | `"markdown"`                                  |
 | 评论/点赞等  | 完全复用，按 `article_id` 操作          | 完全复用，零改动                              |
-| ES 搜索      | 不索引文章正文，自然兼容                | 自然兼容                                      |
+| 搜索         | 不索引文章正文，自然兼容                | 自然兼容                                      |
 
 #### 3.5搜索相关接口
 
@@ -1905,10 +1905,11 @@ GET /api/article/v2/1/4
 
 ##### [3.5.1] 文章搜索
 
-- **接口描述**：通过 Elasticsearch 对文章进行全文搜索，支持对 `title`（标题）和 `summary`（摘要）字段进行 IK 分词检索，返回高亮匹配结果。支持按相关度、创建时间、浏览量、点赞量排序，使用 ES `search_after` 游标分页。仅返回已发布（`status=1`）且可见（`isShow=1`）的文章。
+- **接口描述**：通过 Meilisearch 对文章进行全文搜索，支持对 `title`（标题）和 `summary`（摘要）字段进行全文检索，返回高亮匹配结果。支持按相关度、创建时间、浏览量、点赞量排序，使用 `offset/limit` 偏移分页。仅返回已发布（`status=1`）且可见（`isShow=1`）的文章。
 
-  - 涉及 ES 索引：`article`
+  - 涉及 Meilisearch 索引：`article`
   - 涉及 Document 类：`ArticleDocument`
+  - 搜索引擎：Meilisearch（内置分词，无需额外安装分词插件）
 
 - **请求 URL**：`/article`
 
@@ -1924,21 +1925,21 @@ GET /api/article/v2/1/4
 
 - **ArticleSearchQueryDTO 类型**
 
-  | 参数名      | 类型           | 是否必传 | 说明                                                         | 示例值                |
-  | ----------- | -------------- | -------- | ------------------------------------------------------------ | --------------------- |
-  | keyword     | String         | 是       | 搜索关键词，对 title 和 summary 字段进行 IK 分词全文检索     | `"Spring Boot"`       |
-  | sortBy      | String         | 否       | 排序方式：`relevance`（相关度，默认）、`createTime`（创建时间降序）、`views`（浏览量降序）、`likes`（点赞量降序） | `"createTime"`        |
-  | limit       | Integer        | 否       | 每页条数，默认 10                                            | `5`                   |
-  | searchAfter | List\<String\> | 否       | 游标分页参数，传入上一页响应返回的 `searchAfter` 数组，首次查询不传 | `["1709856000","42"]` |
+  | 参数名  | 类型    | 是否必传 | 说明                                                         | 示例值           |
+  | ------- | ------- | -------- | ------------------------------------------------------------ | ---------------- |
+  | keyword | String  | 是       | 搜索关键词，对 title 和 summary 字段进行全文检索             | `"Spring Boot"`  |
+  | sortBy  | String  | 否       | 排序方式：`relevance`（相关度，默认）、`createTime`（创建时间降序）、`views`（浏览量降序）、`likes`（点赞量降序） | `"createTime"`   |
+  | limit   | Integer | 否       | 每页条数，默认 10                                            | `5`              |
+  | offset  | Integer | 否       | 偏移量分页参数，跳过的记录数，首次查询传 0 或不传            | `0`              |
 
 - **请求参数**：Query Parameters
 
-  | 参数名      | 类型   | 是否必传 | 说明                                           | 示例值        |
-  | ----------- | ------ | -------- | ---------------------------------------------- | ------------- |
-  | keyword     | String | 是       | 搜索关键词                                     | Spring Boot   |
-  | sortBy      | String | 否       | 排序方式，默认 relevance                       | createTime    |
-  | limit       | int    | 否       | 每页条数，默认 10                              | 5             |
-  | searchAfter | String | 否       | 游标值（多个值用逗号分隔，如 `1709856000,42`） | 1709856000,42 |
+  | 参数名  | 类型   | 是否必传 | 说明                      | 示例值      |
+  | ------- | ------ | -------- | ------------------------- | ----------- |
+  | keyword | String | 是       | 搜索关键词                | Spring Boot |
+  | sortBy  | String | 否       | 排序方式，默认 relevance  | createTime  |
+  | limit   | int    | 否       | 每页条数，默认 10         | 5           |
+  | offset  | int    | 否       | 偏移量，跳过记录数，默认 0 | 10          |
 
 - **请求示例**：
 
@@ -1946,10 +1947,10 @@ GET /api/article/v2/1/4
   GET /api/search/v1/article?keyword=Spring Boot&sortBy=createTime&limit=5
   ```
 
-  翻页请求（传入上一页返回的 searchAfter）：
+  翻页请求（传入上一页返回的 offset）：
 
   ```
-  GET /api/search/v1/article?keyword=Spring Boot&sortBy=createTime&limit=5&searchAfter=1709856000&searchAfter=42
+  GET /api/search/v1/article?keyword=Spring Boot&sortBy=createTime&limit=5&offset=5
   ```
 
 - **成功响应**
@@ -1992,7 +1993,8 @@ GET /api/article/v2/1/4
           "highlightSummary": "从零开始搭建一个基于 <em>Spring</em> <em>Boot</em> 的博客后端..."
         }
       ],
-      "searchAfter": ["1736342530000", "95"]
+      "offset": 5,
+      "hasMore": true
     }
   }
   ```
@@ -2016,7 +2018,8 @@ GET /api/article/v2/1/4
   | data.records[].publishedAt      | String(ISO8601) | 发布时间                                                     |
   | data.records[].highlightTitle   | String\|null    | 高亮标题，匹配关键词用 `<em>` 标签包裹，无匹配时为 null      |
   | data.records[].highlightSummary | String\|null    | 高亮摘要，匹配关键词用 `<em>` 标签包裹，无匹配时为 null      |
-  | data.searchAfter                | Array           | 下一页游标值，翻页时作为 searchAfter 参数回传；最后一页时仍有值但再请求将返回空 records |
+  | data.offset                     | Integer         | 下一页偏移量（当前 offset + 返回条数），翻页时作为 offset 参数回传 |
+  | data.hasMore                    | Boolean         | 是否还有更多结果，false 表示已加载全部                         |
 
   **关键词为空时的响应**
 
@@ -2027,22 +2030,23 @@ GET /api/article/v2/1/4
     "data": {
       "total": 0,
       "records": [],
-      "searchAfter": null
+      "offset": 0,
+      "hasMore": false
     }
   }
   ```
 
   **排序方式说明**
 
-  | sortBy 值    | 排序规则                    | 游标字段         |
-  | ------------ | --------------------------- | ---------------- |
-  | `relevance`  | ES 相关度评分降序 + ID 降序 | [_score, id]     |
-  | `createTime` | 创建时间降序 + ID 降序      | [createTime, id] |
-  | `views`      | 浏览量降序 + ID 降序        | [views, id]      |
-  | `likes`      | 点赞量降序 + ID 降序        | [likes, id]      |
+  | sortBy 值    | 排序规则                    |
+  | ------------ | --------------------------- |
+  | `relevance`  | Meilisearch 默认相关性排序  |
+  | `createTime` | 创建时间降序 + ID 降序      |
+  | `views`      | 浏览量降序 + ID 降序        |
+  | `likes`      | 点赞量降序 + ID 降序        |
 
   错误场景：
-  500：Elasticsearch 服务不可用或查询异常
+  500：Meilisearch 服务不可用或查询异常
 
 #### 3.6标签相关接口
 

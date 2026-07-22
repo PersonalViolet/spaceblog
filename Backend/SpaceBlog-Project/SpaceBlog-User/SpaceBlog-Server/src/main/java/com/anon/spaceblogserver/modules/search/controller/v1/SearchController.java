@@ -29,13 +29,14 @@ public class SearchController extends BaseController {
      */
     @GetMapping("/article")
     public AjaxResult searchArticles(ArticleSearchQueryDTO queryDTO) {
-        log.info("进入请求 /api/search/v1/article -> keyword={}, sortBy={}, limit={}, searchAfter={}",
-                queryDTO.getKeyword(), queryDTO.getSortBy(), queryDTO.getLimit(), queryDTO.getSearchAfter());
+        log.info("进入请求 /api/search/v1/article -> keyword={}, sortBy={}, limit={}, offset={}",
+                queryDTO.getKeyword(), queryDTO.getSortBy(), queryDTO.getLimit(), queryDTO.getOffset());
 
         ArticleSearchResultVO result = articleSearchService.searchArticles(queryDTO);
 
-        log.info("返回结果 /api/search/v1/article -> total={}, records={}",
-                result.getTotal(), result.getRecords() != null ? result.getRecords().size() : 0);
+        log.info("返回结果 /api/search/v1/article -> total={}, records={}, hasMore={}",
+                result.getTotal(), result.getRecords() != null ? result.getRecords().size() : 0,
+                result.getHasMore());
         return AjaxResult.success(result);
     }
 }

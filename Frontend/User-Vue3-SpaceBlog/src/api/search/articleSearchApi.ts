@@ -9,7 +9,7 @@ export interface ArticleSearchQueryDTO {
   keyword: string
   sortBy?: ArticleSearchSortBy
   limit?: number
-  searchAfter?: string[]
+  offset?: number
 }
 
 export interface ArticleSearchItem {
@@ -32,7 +32,8 @@ export interface ArticleSearchItem {
 export interface ArticleSearchResult {
   total: number
   records: ArticleSearchItem[]
-  searchAfter: string[] | null
+  offset?: number
+  hasMore?: boolean
 }
 
 function buildArticleSearchQuery(params: ArticleSearchQueryDTO): string {
@@ -48,10 +49,8 @@ function buildArticleSearchQuery(params: ArticleSearchQueryDTO): string {
     query.append('limit', String(params.limit))
   }
 
-  if (params.searchAfter && params.searchAfter.length > 0) {
-    params.searchAfter.forEach((cursorValue) => {
-      query.append('searchAfter', cursorValue)
-    })
+  if (params.offset != null) {
+    query.append('offset', String(params.offset))
   }
 
   return query.toString()
