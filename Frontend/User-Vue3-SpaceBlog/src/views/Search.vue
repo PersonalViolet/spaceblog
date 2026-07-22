@@ -1,110 +1,109 @@
 <template>
   <div class="search-page">
     <div class="search-shell">
-      <section class="hero-panel">
-        <div class="hero-text">
-          <p class="hero-kicker">Search</p>
-          <h1>探索你想看的内容</h1>
-          <p>当前支持文章全文检索，后续将扩展到用户与评论。</p>
+      <!-- 统一搜索卡片 -->
+      <section class="search-card">
+        <!-- 标题 -->
+        <div class="card-header">
+          <h1>搜索文章</h1>
+          <p class="card-desc">全文检索，键入关键词即刻探索。</p>
         </div>
 
-        <div class="hero-form">
-          <el-input
-            v-model="keywordInput"
-            class="keyword-input"
+        <!-- 搜索框（内含类型选择器） -->
+        <div class="card-search">
+          <SearchBox
+            mode="hero"
             placeholder="输入关键词，例如 Spring Boot"
-            clearable
-            @keyup.enter="handleSubmitSearch"
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
-          <el-button type="primary" class="search-btn" @click="handleSubmitSearch">搜索</el-button>
+            :search-types="searchTypeOptions"
+            default-type="article"
+            @search="onSearchBoxSubmit"
+          />
         </div>
 
-        <div class="filter-row">
-          <el-tabs v-model="activeType" class="type-tabs" @tab-change="handleTabChange">
-            <el-tab-pane label="文章" name="article" />
-            <el-tab-pane label="用户（即将支持）" name="user" />
-            <el-tab-pane label="评论（即将支持）" name="comment" />
-          </el-tabs>
-
-          <el-select
-            v-model="sortBy"
-            :disabled="activeType !== 'article'"
-            class="sort-select"
-            placeholder="排序"
-            @change="handleSortChange"
-          >
-            <el-option label="相关度" value="relevance" />
-            <el-option label="创建时间" value="createTime" />
-            <el-option label="浏览量" value="views" />
-            <el-option label="点赞量" value="likes" />
-          </el-select>
-        </div>
-      </section>
-
-      <section class="results-panel">
-        <div class="results-header">
-          <div class="header-left">
-            <h2>搜索结果</h2>
-            <el-tag v-if="queryKeyword" type="info">关键词：{{ queryKeyword }}</el-tag>
+        <!-- 排序按钮组 -->
+        <div class="sort-group" v-if="activeType === 'article'">
+          <span class="sort-label">排序</span>
+          <div class="sort-btns">
+            <button
+              v-for="opt in sortOptions"
+              :key="opt.value"
+              class="sort-btn"
+              :class="{ active: sortBy === opt.value }"
+              @click="selectSort(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
           </div>
-          <p v-if="queryKeyword && activeType === 'article'" class="total-text">共 {{ total }} 条命中</p>
         </div>
 
-        <el-alert
-          v-if="activeType !== 'article'"
-          title="该搜索类型正在建设中"
-          type="info"
-          :closable="false"
-          show-icon
-        />
+        <!-- 分隔线 -->
+        <hr v-if="queryKeyword" class="card-divider" />
 
-        <el-alert
-          v-else-if="errorMessage"
-          :title="errorMessage"
-          type="error"
-          :closable="false"
-          show-icon
-          class="result-alert"
-        >
-          <template #default>
-            <el-button type="danger" text @click="reloadCurrentQuery">点击重试</el-button>
-          </template>
-        </el-alert>
+        <!-- ========== 结果区域 ========== -->
+        <!-- 结果头部 -->
+        <div v-if="queryKeyword" class="results-header">
+          <h2 class="results-heading">搜索结果</h2>
+          <span v-if="activeType === 'article'" class="results-count">{{ total }} 条命中</span>
+        </div>
 
-        <el-empty
-          v-else-if="!queryKeyword"
-          description="输入关键词后开始搜索"
-        />
+        <!-- 建设中 -->
+        <div v-if="activeType !== 'article'" class="results-placeholder">
+          <div class="placeholder-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 6v6l4 2" />
+            </svg>
+          </div>
+          <p class="placeholder-text">该搜索类型正在建设中</p>
+        </div>
 
+        <!-- 错误 -->
+        <div v-else-if="errorMessage" class="results-error">
+          <p>{{ errorMessage }}</p>
+          <button class="retry-btn" @click="reloadCurrentQuery">重试</button>
+        </div>
+
+        <!-- 空关键词 -->
+        <div v-else-if="!queryKeyword" class="results-placeholder">
+          <div class="placeholder-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+          </div>
+          <p class="placeholder-text">输入关键词后开始搜索</p>
+        </div>
+
+        <!-- 骨架屏 -->
         <div v-else-if="loading && articles.length === 0" class="skeleton-list">
-          <el-skeleton v-for="item in 4" :key="item" animated>
-            <template #template>
-              <el-skeleton-item variant="rect" style="height: 120px; border-radius: 12px" />
-            </template>
-          </el-skeleton>
+          <div v-for="n in 4" :key="n" class="skeleton-card">
+            <div class="skeleton-line skeleton-line--title" />
+            <div class="skeleton-line skeleton-line--body" />
+            <div class="skeleton-line skeleton-line--body short" />
+          </div>
         </div>
 
-        <el-empty
-          v-else-if="articles.length === 0"
-          description="没有匹配到文章，试试更换关键词"
-        />
+        <!-- 空结果 -->
+        <div v-else-if="articles.length === 0" class="results-placeholder">
+          <div class="placeholder-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+          </div>
+          <p class="placeholder-text">没有匹配到文章，试试更换关键词</p>
+        </div>
 
+        <!-- 结果列表 -->
         <div v-else class="result-list">
           <ArticleSearchResultCard
             v-for="article in articles"
             :key="article.id"
             :article="article"
           />
-
-          <div ref="loadMoreTriggerRef" class="load-more-trigger">
-            <el-icon v-if="loadingMore" class="is-loading"><Loading /></el-icon>
-            <span v-if="loadingMore">正在加载更多...</span>
-            <span v-else-if="!hasMore">已加载全部结果</span>
-            <span v-else>继续下滑加载更多</span>
+          <div ref="loadMoreTriggerRef" class="load-more">
+            <span v-if="loadingMore" class="load-more-text">正在加载更多...</span>
+            <span v-else-if="!hasMore" class="load-more-text load-more-text--end">已加载全部结果</span>
           </div>
         </div>
       </section>
@@ -117,26 +116,52 @@ import { computed, ref, watch } from 'vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Loading, Search } from '@element-plus/icons-vue'
+import SearchBox from '@/components/search/SearchBox.vue'
+import type { SearchTypeOption } from '@/components/search/SearchBox.vue'
 import ArticleSearchResultCard from '@/components/search/ArticleSearchResultCard.vue'
+import { useSearchHistory } from '@/composables/useSearchHistory'
 import {
   searchArticles,
   type ArticleSearchItem,
   type ArticleSearchQueryDTO,
   type ArticleSearchSortBy,
-  type SearchEntityType
+  type SearchEntityType,
 } from '@/api/search'
 
+// ======================== 类型 ========================
+
 type SearchType = SearchEntityType
+
+interface SortOption {
+  label: string
+  value: ArticleSearchSortBy
+}
+
+// ======================== 常量 ========================
 
 const DEFAULT_TYPE: SearchType = 'article'
 const DEFAULT_SORT_BY: ArticleSearchSortBy = 'relevance'
 const PAGE_LIMIT = 10
 
+const searchTypeOptions: SearchTypeOption[] = [
+  { key: 'article', label: '文章', disabled: false },
+  { key: 'user', label: '用户', disabled: true },
+  { key: 'comment', label: '评论', disabled: true },
+]
+
+const sortOptions: SortOption[] = [
+  { label: '相关度', value: 'relevance' },
+  { label: '创建时间', value: 'createTime' },
+  { label: '浏览量', value: 'views' },
+  { label: '点赞量', value: 'likes' },
+]
+
+// ======================== 路由 & 状态 ========================
+
 const router = useRouter()
 const route = useRoute()
+const { add: addHistory } = useSearchHistory()
 
-const keywordInput = ref('')
 const queryKeyword = ref('')
 const activeType = ref<SearchType>(DEFAULT_TYPE)
 const sortBy = ref<ArticleSearchSortBy>(DEFAULT_SORT_BY)
@@ -154,95 +179,58 @@ const hasMoreFromServer = ref(true)
 const loadMoreTriggerRef = ref<HTMLElement | null>(null)
 
 const hasMore = computed(() => {
-  if (activeType.value !== 'article') {
-    return false
-  }
-
-  if (!hasMoreFromServer.value) {
-    return false
-  }
-
+  if (activeType.value !== 'article') return false
+  if (!hasMoreFromServer.value) return false
   return loadedCount.value < total.value
 })
 
+// ======================== 工具函数 ========================
+
 function getQueryFirstValue(value: unknown): string {
-  if (Array.isArray(value)) {
-    return value[0] || ''
-  }
-
-  if (typeof value === 'string') {
-    return value
-  }
-
+  if (Array.isArray(value)) return value[0] || ''
+  if (typeof value === 'string') return value
   return ''
 }
 
 function normalizeType(typeValue: string): SearchType {
-  if (typeValue === 'user' || typeValue === 'comment' || typeValue === 'article') {
-    return typeValue
-  }
-
+  if (typeValue === 'user' || typeValue === 'comment' || typeValue === 'article') return typeValue
   return DEFAULT_TYPE
 }
 
 function normalizeSortBy(value: string): ArticleSearchSortBy {
-  if (value === 'createTime' || value === 'views' || value === 'likes' || value === 'relevance') {
-    return value
+  if (['createTime', 'views', 'likes', 'relevance'].includes(value)) {
+    return value as ArticleSearchSortBy
   }
-
   return DEFAULT_SORT_BY
 }
 
-function buildQuery() {
-  return {
-    keyword: queryKeyword.value || undefined,
-    type: activeType.value,
-    sortBy: sortBy.value
-  }
-}
+// ======================== 交互处理 ========================
 
-function handleSubmitSearch() {
-  const trimmedKeyword = keywordInput.value.trim()
-  if (!trimmedKeyword) {
+function onSearchBoxSubmit(keyword: string, type?: string) {
+  if (!keyword) {
     ElMessage.warning('请输入关键词')
     return
   }
+  addHistory(keyword)
+
+  const resolvedType = (type || activeType.value) as SearchType
 
   router.push({
     path: '/search',
-    query: {
-      keyword: trimmedKeyword,
-      type: activeType.value,
-      sortBy: sortBy.value
-    }
+    query: { keyword, type: resolvedType, sortBy: sortBy.value },
   })
 }
 
-function handleTabChange(tabName: string | number) {
-  const nextType = normalizeType(String(tabName))
-
+function selectSort(value: ArticleSearchSortBy) {
+  sortBy.value = value
+  if (!queryKeyword.value || activeType.value !== 'article') return
   router.push({
     path: '/search',
-    query: {
-      ...buildQuery(),
-      type: nextType
-    }
+    query: { keyword: queryKeyword.value, type: activeType.value, sortBy: value },
   })
 }
 
-function handleSortChange() {
-  if (!queryKeyword.value || activeType.value !== 'article') {
-    return
-  }
-
-  router.push({
-    path: '/search',
-    query: {
-      ...buildQuery(),
-      sortBy: sortBy.value
-    }
-  })
-}
+// ======================== 数据获取 ========================
 
 function resetArticleResultState() {
   articles.value = []
@@ -264,10 +252,7 @@ async function fetchArticleResults(isInitialFetch: boolean) {
     hasMoreFromServer.value = true
     resetArticleResultState()
   } else {
-    if (!hasMore.value || loadingMore.value || loading.value) {
-      return
-    }
-
+    if (!hasMore.value || loadingMore.value || loading.value) return
     loadingMore.value = true
   }
 
@@ -276,7 +261,7 @@ async function fetchArticleResults(isInitialFetch: boolean) {
       keyword: queryKeyword.value,
       sortBy: sortBy.value,
       limit: PAGE_LIMIT,
-      offset: isInitialFetch ? 0 : nextOffset.value
+      offset: isInitialFetch ? 0 : nextOffset.value,
     }
 
     const response = await searchArticles(params)
@@ -291,9 +276,9 @@ async function fetchArticleResults(isInitialFetch: boolean) {
       return
     }
 
-    const deduplicated = incomingRecords.filter((item) => {
-      return !articles.value.some((record) => record.id === item.id)
-    })
+    const deduplicated = incomingRecords.filter(
+      (item) => !articles.value.some((record) => record.id === item.id),
+    )
 
     articles.value = isInitialFetch ? deduplicated : [...articles.value, ...deduplicated]
     loadedCount.value = articles.value.length
@@ -311,20 +296,16 @@ async function fetchArticleResults(isInitialFetch: boolean) {
 }
 
 function reloadCurrentQuery() {
-  if (activeType.value !== 'article' || !queryKeyword.value) {
-    return
-  }
-
+  if (activeType.value !== 'article' || !queryKeyword.value) return
   fetchArticleResults(true)
 }
 
 function loadMore() {
-  if (activeType.value !== 'article') {
-    return
-  }
-
+  if (activeType.value !== 'article') return
   fetchArticleResults(false)
 }
+
+// ======================== 路由监听 ========================
 
 watch(
   () => route.query,
@@ -333,7 +314,6 @@ watch(
     const currentType = normalizeType(getQueryFirstValue(route.query.type))
     const currentSortBy = normalizeSortBy(getQueryFirstValue(route.query.sortBy))
 
-    keywordInput.value = currentKeyword
     queryKeyword.value = currentKeyword
     activeType.value = currentType
     sortBy.value = currentSortBy
@@ -346,30 +326,28 @@ watch(
 
     fetchArticleResults(true)
   },
-  { immediate: true }
+  { immediate: true },
 )
+
+// ======================== 无限滚动 ========================
 
 useIntersectionObserver(
   loadMoreTriggerRef,
   ([entry]) => {
-    if (entry?.isIntersecting) {
-      loadMore()
-    }
+    if (entry?.isIntersecting) loadMore()
   },
-  {
-    threshold: 0.1
-  }
+  { threshold: 0.1 },
 )
 </script>
 
 <style scoped>
+/* ======================== 页面基础 ======================== */
 .search-page {
-  min-height: calc(100vh - 64px);
-  background:
-    radial-gradient(circle at 10% 10%, rgba(111, 195, 255, 0.2), transparent 42%),
-    radial-gradient(circle at 90% 20%, rgba(255, 218, 142, 0.24), transparent 35%),
-    linear-gradient(180deg, #f5f8ff 0%, #f7fafc 62%, #f2f7ff 100%);
-  padding: 28px 20px 36px;
+  min-height: calc(100dvh - 64px);
+  background: #f5f5f7;
+  padding: 40px 20px 64px;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 .search-shell {
@@ -377,159 +355,265 @@ useIntersectionObserver(
   margin: 0 auto;
 }
 
-.hero-panel {
+/* ======================== 统一搜索卡片 ======================== */
+.search-card {
   border-radius: 20px;
-  padding: 24px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 12px 40px rgba(32, 61, 95, 0.08);
-  backdrop-filter: blur(8px);
+  padding: 40px 40px 32px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
 }
 
-.hero-text h1 {
-  margin: 2px 0 8px;
-  font-size: 28px;
-  color: #17233a;
+/* ---- 标题 ---- */
+.card-header {
+  margin-bottom: 28px;
 }
 
-.hero-text p {
+.card-header h1 {
   margin: 0;
-  color: #5c667a;
-}
-
-.hero-kicker {
-  margin: 0;
-  color: #2e7ae6;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  font-size: 12px;
+  font-size: 36px;
   font-weight: 700;
+  letter-spacing: -0.022em;
+  color: #1d1d1f;
+  line-height: 1.1;
 }
 
-.hero-form {
-  margin-top: 18px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px;
+.card-desc {
+  margin: 8px 0 0;
+  font-size: 17px;
+  color: #86868b;
+  line-height: 1.5;
 }
 
-.keyword-input {
-  width: 100%;
+/* ---- 搜索框 ---- */
+.card-search {
+  max-width: 680px;
 }
 
-.search-btn {
-  min-width: 116px;
-  border-radius: 12px;
-}
-
-.filter-row {
-  margin-top: 16px;
+/* ---- 排序按钮组 ---- */
+.sort-group {
   display: flex;
-  gap: 12px;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
 }
 
-.type-tabs {
-  flex: 1;
+.sort-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #86868b;
+  flex-shrink: 0;
 }
 
-.sort-select {
-  width: 180px;
+.sort-btns {
+  display: flex;
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+  padding: 3px;
 }
 
-.results-panel {
-  margin-top: 18px;
-  border-radius: 20px;
-  padding: 22px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 10px 32px rgba(24, 55, 90, 0.08);
+.sort-btn {
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6e6e73;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.18s ease;
+  white-space: nowrap;
 }
 
+.sort-btn:hover:not(.active) {
+  color: #0071e3;
+  background: rgba(0, 122, 255, 0.08);
+}
+
+.sort-btn.active {
+  color: #1d1d1f;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* ---- 分隔线 ---- */
+.card-divider {
+  margin: 24px 0 20px;
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* ======================== 结果头部 ======================== */
 .results-header {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
 }
 
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.header-left h2 {
+.results-heading {
   margin: 0;
-  color: #162136;
   font-size: 20px;
+  font-weight: 600;
+  color: #1d1d1f;
+  letter-spacing: -0.022em;
 }
 
-.total-text {
+.results-count {
+  font-size: 14px;
+  color: #86868b;
+}
+
+/* ======================== 占位 / 空状态 / 错误 ======================== */
+.results-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 0;
+  gap: 16px;
+}
+
+.placeholder-icon {
+  color: #c7c7cc;
+}
+
+.placeholder-text {
   margin: 0;
-  color: #5f6b7b;
+  font-size: 15px;
+  color: #86868b;
+}
+
+.results-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 0;
+  gap: 12px;
+  color: #ff3b30;
   font-size: 14px;
 }
 
-.result-alert {
-  margin-bottom: 14px;
+.results-error p {
+  margin: 0;
 }
 
+.retry-btn {
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #ff3b30;
+  background: transparent;
+  border: 1px solid rgba(255, 59, 48, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.retry-btn:hover {
+  background: rgba(255, 59, 48, 0.06);
+}
+
+/* ======================== 骨架屏 ======================== */
 .skeleton-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
+.skeleton-card {
+  padding: 20px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.skeleton-line {
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.06);
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.skeleton-line--title {
+  width: 55%;
+  height: 18px;
+  margin-bottom: 12px;
+}
+
+.skeleton-line--body {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.skeleton-line--body.short {
+  width: 70%;
+}
+
+@keyframes shimmer {
+  0% { opacity: 1; }
+  50% { opacity: 0.4; }
+  100% { opacity: 1; }
+}
+
+/* ======================== 结果列表 ======================== */
 .result-list {
-  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
 }
 
-.load-more-trigger {
-  height: 56px;
+.load-more {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #78869b;
-  font-size: 13px;
-  gap: 8px;
+  height: 64px;
 }
 
+.load-more-text {
+  font-size: 13px;
+  color: #aeaeb2;
+}
+
+.load-more-text--end {
+  color: #c7c7cc;
+}
+
+/* ======================== 移动端适配 ======================== */
 @media (max-width: 768px) {
   .search-page {
-    padding: 16px;
+    padding: 16px 12px 48px;
   }
 
-  .hero-panel,
-  .results-panel {
-    border-radius: 14px;
-    padding: 16px;
+  .search-card {
+    padding: 24px 20px 20px;
+    border-radius: 16px;
   }
 
-  .hero-text h1 {
-    font-size: 22px;
+  .card-header h1 {
+    font-size: 28px;
   }
 
-  .hero-form {
-    grid-template-columns: 1fr;
+  .card-desc {
+    font-size: 15px;
   }
 
-  .search-btn {
-    width: 100%;
-  }
-
-  .filter-row {
+  .sort-group {
     flex-direction: column;
-    align-items: stretch;
+    align-items: flex-start;
+    gap: 8px;
   }
 
-  .sort-select {
-    width: 100%;
+  .results-heading {
+    font-size: 18px;
   }
 
   .results-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 6px;
   }
 }
 </style>

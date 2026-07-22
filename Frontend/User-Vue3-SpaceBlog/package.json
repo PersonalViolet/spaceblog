@@ -15,8 +15,6 @@
     "lint": "eslint . --fix"
   },
   "dependencies": {
-    "@meilisearch/autocomplete-client": "^0.9.0",
-    "@meilisearch/instant-meilisearch": "^0.31.3",
     "@tiptap/extension-image": "^3.27.4",
     "@tiptap/extension-link": "^3.27.4",
     "@tiptap/extension-placeholder": "^3.27.4",
