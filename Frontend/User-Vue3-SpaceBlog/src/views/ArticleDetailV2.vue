@@ -78,7 +78,7 @@
                 :key="tag.id"
                 size="small"
                 class="article-tag"
-                @click="goToTag(tag.slug)"
+                @click="goToTag(tag.displayName)"
               >
                 #{{ tag.displayName }}
               </el-tag>

@@ -34,6 +34,7 @@
         @keydown.enter="onSubmit"
         @keydown.esc="closePanel"
         @input="onInput"
+        @mousedown="onInputMouseDown"
       />
 
       <!-- 搜索类型下拉选择器 -->
@@ -210,6 +211,9 @@ watch(
 
 function toggleTypeMenu() {
   showTypeMenu.value = !showTypeMenu.value
+  if (showTypeMenu.value) {
+    showPanel.value = false
+  }
 }
 
 function selectType(key: string) {
@@ -223,6 +227,16 @@ function selectType(key: string) {
 function onFocus() {
   isFocused.value = true
   showPanel.value = true
+  showTypeMenu.value = false
+}
+
+function onInputMouseDown() {
+  // 类型下拉菜单的 @mousedown.prevent 阻止了 input 失焦，
+  // 导致再次点击 input 时不会触发 focus 事件。此处手动切换面板。
+  if (showTypeMenu.value) {
+    showTypeMenu.value = false
+    showPanel.value = true
+  }
 }
 
 function onInput() {
