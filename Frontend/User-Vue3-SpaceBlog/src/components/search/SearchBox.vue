@@ -5,7 +5,7 @@
     :class="[`searchbox--${mode}`]"
   >
     <div class="searchbox-input-wrap">
-      <!-- 搜索图标 -->
+      <!-- 搜索图标（可点击触发搜索） -->
       <svg
         class="searchbox-icon"
         :class="{ 'searchbox-icon--focus': isFocused }"
@@ -16,6 +16,7 @@
         stroke="currentColor"
         stroke-width="2"
         stroke-linecap="round"
+        @click="onSubmit"
       >
         <circle cx="11" cy="11" r="8" />
         <path d="M21 21l-4.35-4.35" />
@@ -105,7 +106,7 @@
           </button>
         </div>
 
-        <div v-if="history.length === 0" class="panel-empty">
+        <div v-if="history.length === 0 && tags.length === 0" class="panel-empty">
           暂无搜索历史
         </div>
 
@@ -130,6 +131,24 @@
           </svg>
           <span>{{ item }}</span>
         </div>
+
+        <!-- 热门标签快捷入口 -->
+        <template v-if="tags.length > 0">
+          <div class="panel-divider" />
+          <div class="panel-header">
+            <span>热门标签</span>
+          </div>
+          <div class="panel-tags">
+            <button
+              v-for="tag in tags"
+              :key="tag"
+              class="panel-tag-btn"
+              @mousedown.prevent="selectTag(tag)"
+            >
+              {{ tag }}
+            </button>
+          </div>
+        </template>
       </div>
     </transition>
   </div>
@@ -158,18 +177,22 @@ const props = withDefaults(
     searchTypes?: SearchTypeOption[]
     /** 默认选中的搜索类型 */
     defaultType?: string
+    /** 热门标签（显示在下拉面板中，点击触发 search:tag 事件） */
+    tags?: string[]
   }>(),
   {
     mode: 'compact',
     placeholder: '搜索文章...',
     searchTypes: () => [],
     defaultType: '',
+    tags: () => [],
   },
 )
 
 const emit = defineEmits<{
   search: [keyword: string, type?: string]
   'update:type': [type: string]
+  'search:tag': [tag: string]
 }>()
 
 // ======================== 计算属性 ========================
@@ -263,6 +286,11 @@ function selectHistory(item: string) {
   emit('search', item, selectedType.value)
 }
 
+function selectTag(tag: string) {
+  closePanel()
+  emit('search:tag', tag)
+}
+
 onClickOutside(rootRef, () => {
   showPanel.value = false
   showTypeMenu.value = false
@@ -290,7 +318,7 @@ onClickOutside(rootRef, () => {
   position: absolute;
   left: 12px;
   color: #86868b;
-  pointer-events: none;
+  cursor: pointer;
   transition: color 0.2s ease;
   flex-shrink: 0;
   z-index: 1;
@@ -535,6 +563,38 @@ onClickOutside(rootRef, () => {
 .panel-item-icon {
   color: #c7c7cc;
   flex-shrink: 0;
+}
+
+/* ---- 标签快捷入口 ---- */
+.panel-divider {
+  margin: 6px 16px;
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.panel-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px 14px;
+}
+
+.panel-tag-btn {
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #6e6e73;
+  background: rgba(0, 0, 0, 0.04);
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.panel-tag-btn:hover {
+  color: #0071e3;
+  background: rgba(0, 122, 255, 0.08);
 }
 
 /* ======================== 过渡 ======================== */

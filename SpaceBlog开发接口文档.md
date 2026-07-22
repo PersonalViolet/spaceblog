@@ -642,57 +642,79 @@ login(loginForm).then((res: any) => {
 - **需要的权限**: 无
 - **请求参数(GET请求)**：
 
-| 请求参数  | 类型    | 是否必传 | 说明                                                         | 示例值 |
-| --------- | ------- | -------- | ------------------------------------------------------------ | ------ |
-| userId    | Integer | 是       | 用户ID                                                       | 233    |
-| page      | Integer | 否       | 分页查询,第一页开始,若不传默认为第一页                       | 1      |
-| pageSize  | Integer | 否       | 分页查询,若不传默认大小为5                                   | 5      |
-| mostLikes | Boolean | 否       | 是否按点赞降序排序(未指明like, star, view排序则按likes排序，包含该参数在内的往下参数只能一个为真 ) | True   |
-| mostStars | Boolean | 否       | 是否按收藏降序排序                                           | False  |
-| mostViews | Boolean | 否       | 是否按游览量降序排序                                         | False  |
+| 请求参数 | 类型    | 是否必传 | 说明                                   | 示例值                |
+| -------- | ------- | -------- | -------------------------------------- | --------------------- |
+| userId   | Integer | 是       | 用户ID                                 | 233                   |
+| page     | Integer | 否       | 分页查询,第一页开始,若不传默认为第一页 | 1                     |
+| pageSize | Integer | 否       | 分页查询,若不传默认大小为5             | 5                     |
+| sortBy   | String  | 否       |                                        | like+DESC, stars+DESC |
 
 - **request示例**
 
 ```
-/284?page=1&pageSize=5&mostStars=True
+/284?page=1&pageSize=5&sortBy=likes+DESC
 ```
 
 - **成功响应**：
 
 ```json
 {
+    "msg": "操作成功",
     "code": 200,
-    "msg": "OK",
     "data": {
-        "total": 1,
-        "records":  [
-        {
-  			"id": 1,
-  			"title": "我的第一篇博客文章",
-  			"summary": "这是文章的简短摘要，介绍文章的主要内容。",
-  			"cover_asset_id": 1001,
-  			"cover_asset_url": "https://annonsoyorin.com/test",
-  			"likes": 42,
-  			"stars": 15,
-  			"views": 128,
-  			"is_show": 1,
-  			"status": 1,
-  			"content_format": "blocks",
-  			"version": 1,
-  			"published_at": "2026-01-10 08:36:29",
-  			"remark": "这是一篇重要文章",
- 			"admin_create_by": 9527,
-  			"user_create_by": 1001,
-  			"create_time": "2026-01-10 08:36:29",
-  			"admin_update_by": 9527,
-  			"user_update_by": 1001,
-  			"update_time": "2026-01-10 08:36:29",
-            "username": '千早爱音'
-		}
-    ]
+        "total": 2,
+        "records": [
+            {
+                "id": 45,
+                "adminCreateBy": null,
+                "userCreateBy": "9",
+                "createTime": "2026-07-16T14:05:53Z",
+                "adminUpdateBy": null,
+                "userUpdateBy": "9",
+                "updateTime": "2026-07-16T14:47:20Z",
+                "remark": null,
+                "title": "222",
+                "summary": "111",
+                "coverAssetId": 15,
+                "coverAssetUrl": "your-url",
+                "likes": 0,
+                "stars": 0,
+                "views": 1,
+                "isShow": 1,
+                "status": 1,
+                "contentFormat": "markdown",
+                "contentJson": null,
+                "version": 1,
+                "publishedAt": "2026-07-16T14:05:53Z",
+                "username": null
+            },
+            {
+                "id": 46,
+                "adminCreateBy": null,
+                "userCreateBy": "9",
+                "createTime": "2026-07-16T14:42:48Z",
+                "adminUpdateBy": null,
+                "userUpdateBy": "9",
+                "updateTime": "2026-07-17T06:56:27Z",
+                "remark": null,
+                "title": "21321",
+                "summary": "312312",
+                "coverAssetId": 16,
+                "coverAssetUrl": "your-url",
+                "likes": 0,
+                "stars": 0,
+                "views": 1,
+                "isShow": 1,
+                "status": 1,
+                "contentFormat": "markdown",
+                "contentJson": null,
+                "version": 1,
+                "publishedAt": "2026-07-16T14:42:49Z",
+                "username": null
+            }
+        ]
     }
 }
-
 ```
 
 - **错误场景**：

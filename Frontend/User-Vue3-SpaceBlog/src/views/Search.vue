@@ -17,6 +17,7 @@
             :search-types="searchTypeOptions"
             default-type="article"
             @search="onSearchBoxSubmit"
+            @search:tag="onTagSearch"
           />
         </div>
 
@@ -205,6 +206,10 @@ function normalizeSortBy(value: string): ArticleSearchSortBy {
 }
 
 // ======================== 交互处理 ========================
+
+function onTagSearch(tag: string) {
+  router.push({ path: '/tag-search', query: { tag } })
+}
 
 function onSearchBoxSubmit(keyword: string, type?: string) {
   if (!keyword) {
