@@ -170,58 +170,12 @@
           />
 
           <div v-else>
-            <div
+            <ArticlePreviewCard
               v-for="article in articleList"
               :key="article.id"
-              class="article-item"
+              :article="toPreviewItem(article)"
               @click="handleArticleClick(article)"
-            >
-              <div class="article-content-wrapper">
-                <!-- 左侧文字区域 -->
-                <div class="article-text-content">
-                  <h3 class="article-title">{{ article.title }}</h3>
-                  <p class="article-summary">
-                    {{ article.summary || '该文章暂无简介～' }}
-                  </p>
-                  
-                  <!-- 左下角统计信息：游览量，点赞量，收藏量 -->
-                  <div class="article-stats">
-                    <span class="stat-item">
-                      <el-icon><View /></el-icon>
-                      {{ article.views || 0 }}
-                    </span>
-                    <span class="stat-item">
-                      <el-icon><Star /></el-icon>
-                      {{ article.stars || 0 }}
-                    </span>
-                    <span class="stat-item" :class="{ liked: likedArticleIds.has(article.id) }" @click.stop="toggleArticleLike(article)">
-                      <el-icon><LikeIcon /></el-icon>
-                      {{ article.likes || 0 }}
-                    </span>
-                  </div>
-                </div>
-                
-                <!-- 右侧封面区域 -->
-                <div class="article-cover-wrapper">
-                  <div v-if="article.coverAssetUrl" class="article-cover">
-                    <img 
-                      :src="article.coverAssetUrl" 
-                      :alt="article.title"
-                      @error="handleImageError"
-                    />
-                  </div>
-                  <div v-else class="article-cover-placeholder">
-                    <el-icon><Picture /></el-icon>
-                    <span>无封面</span>
-                  </div>
-                  
-                  <!-- 右下角发布时间 -->
-                  <div class="article-time">
-                    {{ formatDate(article.publishedAt) }}
-                  </div>
-                </div>
-              </div>
-            </div>
+            />
 
             <div class="pagination-wrapper">
               <el-pagination
@@ -242,8 +196,7 @@
 
 <script lang="ts" setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { View, Star, Picture, Camera, EditPen, ArrowDown } from '@element-plus/icons-vue'
-import LikeIcon from '@/components/LikeIcon.vue'
+import { Camera, EditPen, ArrowDown } from '@element-plus/icons-vue'
 import defaultAvatar from '@/assets/icons/defaultAvatar.svg'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -264,6 +217,8 @@ import {
   type PageResult
 } from '@/api/PageResult'
 import { formatDate } from '@/utils/format-date'
+import ArticlePreviewCard from '@/components/ArticlePreviewCard.vue'
+import type { ArticlePreviewItem } from '@/components/ArticlePreviewCard.vue'
 
 import {
   getUserProfile,
@@ -583,6 +538,21 @@ function handleImageError(event: Event) {
 
 function goToEditor() {
   router.push('/editor-v2')
+}
+
+function toPreviewItem(article: Article): ArticlePreviewItem {
+  return {
+    id: article.id,
+    title: article.title,
+    summary: article.summary,
+    coverAssetUrl: article.coverAssetUrl,
+    userCreateBy: article.userCreateBy,
+    views: article.views,
+    stars: article.stars,
+    likes: article.likes,
+    publishedAt: article.publishedAt,
+    createTime: article.createTime,
+  }
 }
 
 // 跳转到文章详情页（v2）

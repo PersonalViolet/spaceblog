@@ -17,12 +17,11 @@
             :search-types="searchTypeOptions"
             default-type="article"
             @search="onSearchBoxSubmit"
-            @search:tag="onTagSearch"
           />
         </div>
 
         <!-- 排序按钮组 -->
-        <div class="sort-group" v-if="activeType === 'article'">
+        <div class="sort-group" v-if="effectiveMode === 'article'">
           <span class="sort-label">排序</span>
           <div class="sort-btns">
             <button
@@ -37,18 +36,37 @@
           </div>
         </div>
 
+        <!-- 标签模式排序 -->
+        <div class="sort-group" v-if="effectiveMode === TAG_SEARCH_TYPE">
+          <span class="sort-label">排序</span>
+          <div class="sort-btns">
+            <button
+              v-for="opt in tagSortOptions"
+              :key="opt.value"
+              class="sort-btn"
+              :class="{ active: tagSortBy === opt.value }"
+              @click="selectTagSort(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
+
         <!-- 分隔线 -->
-        <hr v-if="queryKeyword" class="card-divider" />
+        <hr v-if="queryKeyword || tagQuery" class="card-divider" />
 
         <!-- ========== 结果区域 ========== -->
         <!-- 结果头部 -->
-        <div v-if="queryKeyword" class="results-header">
+        <div v-if="queryKeyword || tagQuery" class="results-header">
           <h2 class="results-heading">搜索结果</h2>
-          <span v-if="activeType === 'article'" class="results-count">{{ total }} 条命中</span>
+          <span v-if="tagQuery" class="results-count">
+            标签：<em>{{ tagQuery }}</em> · {{ tagTotal }} 条
+          </span>
+          <span v-else-if="activeType === 'article'" class="results-count">{{ total }} 条命中</span>
         </div>
 
         <!-- 建设中 -->
-        <div v-if="activeType !== 'article'" class="results-placeholder">
+        <div v-if="effectiveMode !== TAG_SEARCH_TYPE && activeType !== 'article'" class="results-placeholder">
           <div class="placeholder-icon">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
               <circle cx="12" cy="12" r="10" />
@@ -58,14 +76,20 @@
           <p class="placeholder-text">该搜索类型正在建设中</p>
         </div>
 
-        <!-- 错误 -->
-        <div v-else-if="errorMessage" class="results-error">
+        <!-- 错误（标签搜索） -->
+        <div v-else-if="tagErrorMessage && effectiveMode === TAG_SEARCH_TYPE" class="results-error">
+          <p>{{ tagErrorMessage }}</p>
+          <button class="retry-btn" @click="reloadTagQuery">重试</button>
+        </div>
+
+        <!-- 错误（关键词搜索） -->
+        <div v-else-if="errorMessage && effectiveMode !== TAG_SEARCH_TYPE" class="results-error">
           <p>{{ errorMessage }}</p>
           <button class="retry-btn" @click="reloadCurrentQuery">重试</button>
         </div>
 
         <!-- 空关键词 -->
-        <div v-else-if="!queryKeyword" class="results-placeholder">
+        <div v-else-if="!queryKeyword && !tagQuery" class="results-placeholder">
           <div class="placeholder-icon">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
               <circle cx="11" cy="11" r="8" />
@@ -75,8 +99,8 @@
           <p class="placeholder-text">输入关键词后开始搜索</p>
         </div>
 
-        <!-- 骨架屏 -->
-        <div v-else-if="loading && articles.length === 0" class="skeleton-list">
+        <!-- 骨架屏（关键词搜索） -->
+        <div v-else-if="effectiveMode !== TAG_SEARCH_TYPE && loading && articles.length === 0" class="skeleton-list">
           <div v-for="n in 4" :key="n" class="skeleton-card">
             <div class="skeleton-line skeleton-line--title" />
             <div class="skeleton-line skeleton-line--body" />
@@ -84,8 +108,17 @@
           </div>
         </div>
 
-        <!-- 空结果 -->
-        <div v-else-if="articles.length === 0" class="results-placeholder">
+        <!-- 骨架屏（标签搜索） -->
+        <div v-else-if="effectiveMode === TAG_SEARCH_TYPE && tagLoading && tagArticles.length === 0" class="skeleton-list">
+          <div v-for="n in 4" :key="n" class="skeleton-card">
+            <div class="skeleton-line skeleton-line--title" />
+            <div class="skeleton-line skeleton-line--body" />
+            <div class="skeleton-line skeleton-line--body short" />
+          </div>
+        </div>
+
+        <!-- 空结果（关键词搜索） -->
+        <div v-else-if="effectiveMode !== TAG_SEARCH_TYPE && articles.length === 0" class="results-placeholder">
           <div class="placeholder-icon">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
               <circle cx="11" cy="11" r="8" />
@@ -95,15 +128,41 @@
           <p class="placeholder-text">没有匹配到文章，试试更换关键词</p>
         </div>
 
-        <!-- 结果列表 -->
-        <div v-else class="result-list">
-          <ArticleSearchResultCard
+        <!-- 空结果（标签搜索） -->
+        <div v-else-if="effectiveMode === TAG_SEARCH_TYPE && tagArticles.length === 0" class="results-placeholder">
+          <div class="placeholder-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+          </div>
+          <p class="placeholder-text">该标签下暂无文章，试试其他标签</p>
+        </div>
+
+        <!-- 结果列表（关键词搜索） -->
+        <div v-else-if="effectiveMode !== TAG_SEARCH_TYPE" class="result-list">
+          <ArticlePreviewCard
             v-for="article in articles"
             :key="article.id"
-            :article="article"
+            :article="toPreviewItem(article)"
+            @click="goToArticleDetail(article.authorId, article.id)"
           />
           <div ref="loadMoreTriggerRef" class="load-more">
             <span v-if="loadingMore" class="load-more-text">正在加载更多...</span>
+            <span v-else-if="!hasMore" class="load-more-text load-more-text--end">已加载全部结果</span>
+          </div>
+        </div>
+
+        <!-- 结果列表（标签搜索） -->
+        <div v-else class="result-list">
+          <ArticlePreviewCard
+            v-for="article in tagArticles"
+            :key="article.id"
+            :article="toTagPreviewItem(article)"
+            @click="goToArticleDetail(article.userCreateBy ?? article.user_create_by, article.id)"
+          />
+          <div ref="loadMoreTriggerRef" class="load-more">
+            <span v-if="tagLoadingMore" class="load-more-text">正在加载更多...</span>
             <span v-else-if="!hasMore" class="load-more-text load-more-text--end">已加载全部结果</span>
           </div>
         </div>
@@ -119,7 +178,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import SearchBox from '@/components/search/SearchBox.vue'
 import type { SearchTypeOption } from '@/components/search/SearchBox.vue'
-import ArticleSearchResultCard from '@/components/search/ArticleSearchResultCard.vue'
+import ArticlePreviewCard from '@/components/ArticlePreviewCard.vue'
+import type { ArticlePreviewItem } from '@/components/ArticlePreviewCard.vue'
 import { useSearchHistory } from '@/composables/useSearchHistory'
 import {
   searchArticles,
@@ -128,6 +188,7 @@ import {
   type ArticleSearchSortBy,
   type SearchEntityType,
 } from '@/api/search'
+import { filterArticlesByTag, type TagFilterArticleItem, type TagFilterSortBy, type TagFilterQueryDTO } from '@/api/tag'
 
 // ======================== 类型 ========================
 
@@ -146,6 +207,7 @@ const PAGE_LIMIT = 10
 
 const searchTypeOptions: SearchTypeOption[] = [
   { key: 'article', label: '文章', disabled: false },
+  { key: 'tag', label: '标签', disabled: false },
   { key: 'user', label: '用户', disabled: true },
   { key: 'comment', label: '评论', disabled: true },
 ]
@@ -156,6 +218,29 @@ const sortOptions: SortOption[] = [
   { label: '浏览量', value: 'views' },
   { label: '点赞量', value: 'likes' },
 ]
+
+const tagSortOptions: SortOption[] = [
+  { label: '创建时间', value: 'createTime' },
+  { label: '点赞量', value: 'likes' },
+]
+
+/** 标签搜索模式标记 */
+const TAG_SEARCH_TYPE = 'tag' as const
+type EffectiveSearchMode = SearchType | typeof TAG_SEARCH_TYPE
+
+// ======================== 标签搜索状态 ========================
+
+const tagQuery = ref('')
+const tagSortBy = ref<TagFilterSortBy>('createTime')
+const tagArticles = ref<TagFilterArticleItem[]>([])
+const tagTotal = ref(0)
+const tagNextCreateTime = ref<number | null>(null)
+const tagNextLikes = ref<number | null>(null)
+const tagNextId = ref<number | null>(null)
+const tagNoMore = ref(false)
+const tagLoading = ref(false)
+const tagLoadingMore = ref(false)
+const tagErrorMessage = ref('')
 
 // ======================== 路由 & 状态 ========================
 
@@ -180,9 +265,16 @@ const hasMoreFromServer = ref(true)
 const loadMoreTriggerRef = ref<HTMLElement | null>(null)
 
 const hasMore = computed(() => {
+  if (effectiveMode.value === TAG_SEARCH_TYPE) return tagArticles.value.length > 0 && !tagNoMore.value
   if (activeType.value !== 'article') return false
   if (!hasMoreFromServer.value) return false
   return loadedCount.value < total.value
+})
+
+/** 当前实际搜索模式：如果触发了标签搜索则显示标签模式 */
+const effectiveMode = computed<EffectiveSearchMode>(() => {
+  if (tagQuery.value) return TAG_SEARCH_TYPE
+  return activeType.value
 })
 
 // ======================== 工具函数 ========================
@@ -207,8 +299,48 @@ function normalizeSortBy(value: string): ArticleSearchSortBy {
 
 // ======================== 交互处理 ========================
 
-function onTagSearch(tag: string) {
-  router.push({ path: '/tag-search', query: { tag } })
+function toPreviewItem(item: ArticleSearchItem): ArticlePreviewItem {
+  return {
+    id: item.id,
+    title: item.title,
+    summary: item.summary,
+    coverAssetUrl: item.coverAssetUrl,
+    author: item.author,
+    authorId: item.authorId,
+    highlightTitle: item.highlightTitle,
+    highlightSummary: item.highlightSummary,
+    views: item.views,
+    stars: item.stars,
+    likes: item.likes,
+    publishedAt: item.publishedAt,
+    createTime: item.createTime,
+  }
+}
+
+function toTagPreviewItem(item: TagFilterArticleItem): ArticlePreviewItem {
+  return {
+    id: item.id,
+    title: item.title,
+    summary: item.summary,
+    coverAssetUrl: item.coverAssetUrl,
+    username: item.username,
+    userCreateBy: item.userCreateBy,
+    views: item.views,
+    stars: item.stars,
+    likes: item.likes,
+    publishedAt: item.publishedAt,
+    createTime: item.createTime,
+  }
+}
+
+function goToArticleDetail(authorId: number | string | null | undefined, articleId: number | string) {
+  const uid = Number(authorId)
+  if (!Number.isFinite(uid) || uid <= 0) {
+    ElMessage.warning('缺少作者信息，暂无法打开文章详情')
+    return
+  }
+  const resolved = router.resolve(`/article/${uid}/${articleId}`)
+  window.open(resolved.href, '_blank')
 }
 
 function onSearchBoxSubmit(keyword: string, type?: string) {
@@ -218,9 +350,26 @@ function onSearchBoxSubmit(keyword: string, type?: string) {
   }
   addHistory(keyword)
 
+  if (type === 'tag') {
+    // 标签搜索：页内展示，不跳转路由
+    queryKeyword.value = ''
+    articles.value = []
+    resetArticleResultState()
+    tagQuery.value = keyword.trim()
+    tagSortBy.value = 'createTime'
+    tagErrorMessage.value = ''
+    fetchTagResults(true)
+    return
+  }
+
+  // 关键词搜索
+  tagQuery.value = ''
+  tagArticles.value = []
+  tagNoMore.value = false
+
   const resolvedType = (type || activeType.value) as SearchType
 
-  router.push({
+  router.replace({
     path: '/search',
     query: { keyword, type: resolvedType, sortBy: sortBy.value },
   })
@@ -229,10 +378,16 @@ function onSearchBoxSubmit(keyword: string, type?: string) {
 function selectSort(value: ArticleSearchSortBy) {
   sortBy.value = value
   if (!queryKeyword.value || activeType.value !== 'article') return
-  router.push({
+  router.replace({
     path: '/search',
     query: { keyword: queryKeyword.value, type: activeType.value, sortBy: value },
   })
+}
+
+function selectTagSort(value: ArticleSearchSortBy) {
+  tagSortBy.value = value as TagFilterSortBy
+  if (!tagQuery.value) return
+  fetchTagResults(true)
 }
 
 // ======================== 数据获取 ========================
@@ -306,8 +461,87 @@ function reloadCurrentQuery() {
 }
 
 function loadMore() {
+  if (effectiveMode.value === TAG_SEARCH_TYPE) {
+    fetchTagResults(false)
+    return
+  }
   if (activeType.value !== 'article') return
   fetchArticleResults(false)
+}
+
+// ======================== 标签搜索 ========================
+
+function resetTagResultState() {
+  tagArticles.value = []
+  tagNextCreateTime.value = null
+  tagNextLikes.value = null
+  tagNextId.value = null
+  tagNoMore.value = false
+}
+
+function parseTagCursor(v: unknown): number | null {
+  const n = Number(v)
+  return Number.isFinite(n) ? n : null
+}
+
+async function fetchTagResults(isInitial: boolean) {
+  if (!tagQuery.value) {
+    resetTagResultState()
+    return
+  }
+
+  if (isInitial) {
+    tagLoading.value = true
+    tagErrorMessage.value = ''
+    resetTagResultState()
+  } else {
+    if (!hasMore.value || tagLoadingMore.value || tagLoading.value) return
+    tagLoadingMore.value = true
+  }
+
+  try {
+    const params: TagFilterQueryDTO = {
+      targetType: 'article',
+      tag: tagQuery.value,
+      sortBy: tagSortBy.value,
+      limit: PAGE_LIMIT,
+      ...(isInitial ? {} : {
+        ...(tagSortBy.value === 'createTime'
+          ? { lastCreateTime: tagNextCreateTime.value ?? undefined, lastId: tagNextId.value ?? undefined }
+          : { lastLikes: tagNextLikes.value ?? undefined, lastId: tagNextId.value ?? undefined }
+        ),
+      }),
+    }
+
+    const res = await filterArticlesByTag(params)
+    const records = res.records || []
+
+    tagNextCreateTime.value = parseTagCursor(res.createTime)
+    tagNextLikes.value = parseTagCursor(res.likes)
+    tagNextId.value = parseTagCursor(res.id)
+
+    if (records.length === 0) {
+      tagNoMore.value = true
+      return
+    }
+
+    const deduped = records.filter((r) => !tagArticles.value.some((a) => a.id === r.id))
+    tagArticles.value = isInitial ? deduped : [...tagArticles.value, ...deduped]
+    tagTotal.value = tagArticles.value.length
+
+    if (records.length < PAGE_LIMIT) tagNoMore.value = true
+  } catch (err) {
+    console.error('标签搜索失败:', err)
+    tagErrorMessage.value = '标签搜索失败，请稍后重试'
+  } finally {
+    tagLoading.value = false
+    tagLoadingMore.value = false
+  }
+}
+
+function reloadTagQuery() {
+  if (!tagQuery.value) return
+  fetchTagResults(true)
 }
 
 // ======================== 路由监听 ========================
