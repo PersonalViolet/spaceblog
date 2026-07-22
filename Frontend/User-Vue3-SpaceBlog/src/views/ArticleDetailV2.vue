@@ -357,7 +357,7 @@ function goToAuthorProfile() {
 }
 
 function goToTag(slug: string) {
-  router.push(`/tag-search?tag=${slug}`)
+  router.push({ path: '/search', query: { type: 'tag', keyword: slug } })
 }
 
 function formatTime(timeStr: string): string {

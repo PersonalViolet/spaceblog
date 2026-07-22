@@ -3,12 +3,6 @@
     <div class="search-shell">
       <!-- 统一搜索卡片 -->
       <section class="search-card">
-        <!-- 标题 -->
-        <div class="card-header">
-          <h1>搜索文章</h1>
-          <p class="card-desc">全文检索，键入关键词即刻探索。</p>
-        </div>
-
         <!-- 搜索框（内含类型选择器） -->
         <div class="card-search">
           <SearchBox
@@ -550,13 +544,33 @@ watch(
   () => route.query,
   () => {
     const currentKeyword = getQueryFirstValue(route.query.keyword).trim()
-    const currentType = normalizeType(getQueryFirstValue(route.query.type))
+    const currentTypeRaw = getQueryFirstValue(route.query.type)
     const currentSortBy = normalizeSortBy(getQueryFirstValue(route.query.sortBy))
 
+    // 标签搜索通过 query type=tag 触发
+    if (currentTypeRaw === 'tag' && currentKeyword) {
+      resetArticleResultState()
+      queryKeyword.value = ''
+      activeType.value = 'article'
+      sortBy.value = currentSortBy
+      errorMessage.value = ''
+      tagQuery.value = currentKeyword
+      tagSortBy.value = 'createTime' as TagFilterSortBy
+      tagErrorMessage.value = ''
+      fetchTagResults(true)
+      return
+    }
+
+    const currentType = normalizeType(currentTypeRaw)
     queryKeyword.value = currentKeyword
     activeType.value = currentType
     sortBy.value = currentSortBy
     errorMessage.value = ''
+
+    // 切换到非标签模式时清空标签数据
+    tagQuery.value = ''
+    tagArticles.value = []
+    tagNoMore.value = false
 
     if (!currentKeyword || currentType !== 'article') {
       resetArticleResultState()
@@ -584,20 +598,20 @@ useIntersectionObserver(
 .search-page {
   min-height: calc(100dvh - 64px);
   background: #f5f5f7;
-  padding: 40px 20px 64px;
+  padding: 60px 20px 64px;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 .search-shell {
-  max-width: 1040px;
+  max-width: 800px;
   margin: 0 auto;
 }
 
 /* ======================== 统一搜索卡片 ======================== */
 .search-card {
   border-radius: 20px;
-  padding: 40px 40px 32px;
+  padding: 32px 32px 28px;
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(40px) saturate(180%);
   -webkit-backdrop-filter: blur(40px) saturate(180%);
@@ -605,30 +619,9 @@ useIntersectionObserver(
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
 }
 
-/* ---- 标题 ---- */
-.card-header {
-  margin-bottom: 28px;
-}
-
-.card-header h1 {
-  margin: 0;
-  font-size: 36px;
-  font-weight: 700;
-  letter-spacing: -0.022em;
-  color: #1d1d1f;
-  line-height: 1.1;
-}
-
-.card-desc {
-  margin: 8px 0 0;
-  font-size: 17px;
-  color: #86868b;
-  line-height: 1.5;
-}
-
 /* ---- 搜索框 ---- */
 .card-search {
-  max-width: 680px;
+  width: 100%;
 }
 
 /* ---- 排序按钮组 ---- */
@@ -823,20 +816,12 @@ useIntersectionObserver(
 /* ======================== 移动端适配 ======================== */
 @media (max-width: 768px) {
   .search-page {
-    padding: 16px 12px 48px;
+    padding: 20px 12px 48px;
   }
 
   .search-card {
-    padding: 24px 20px 20px;
+    padding: 20px 16px 18px;
     border-radius: 16px;
-  }
-
-  .card-header h1 {
-    font-size: 28px;
-  }
-
-  .card-desc {
-    font-size: 15px;
   }
 
   .sort-group {

@@ -269,6 +269,7 @@ function handleClick() {
 
 .apc-cover {
   width: 150px;
+  aspect-ratio: 4 / 3;
   border-radius: 10px;
   background: linear-gradient(135deg, #f2f6ff, #e6f1ff);
   display: flex;
@@ -323,7 +324,8 @@ function handleClick() {
 
   .apc-cover {
     width: 100%;
-    height: 90px;
+    aspect-ratio: 16 / 9;
+    max-height: 220px;
   }
 
   .apc-title {
