@@ -94,7 +94,7 @@
               v-for="user in users"
               :key="user.userId"
               :user="user"
-              @click="goToUserProfile(user.userId)"
+              @click="(u, evt) => goToUserProfile(u.userId, evt)"
             />
             <div ref="loadMoreTriggerRef" class="load-more">
               <span v-if="userLoadingMore" class="load-more-text">正在加载更多...</span>
@@ -172,7 +172,7 @@
             v-for="article in articles"
             :key="article.id"
             :article="toPreviewItem(article)"
-            @click="goToArticleDetail(article.authorId, article.id)"
+            @click="(a, evt) => goToArticleDetail(a.authorId, a.id, evt)"
           />
           <div ref="loadMoreTriggerRef" class="load-more">
             <span v-if="loadingMore" class="load-more-text">正在加载更多...</span>
@@ -186,7 +186,7 @@
             v-for="article in tagArticles"
             :key="article.id"
             :article="toTagPreviewItem(article)"
-            @click="goToArticleDetail(article.userCreateBy ?? article.user_create_by, article.id)"
+            @click="(a, evt) => goToArticleDetail(a.userCreateBy ?? a.user_create_by, a.id, evt)"
           />
           <div ref="loadMoreTriggerRef" class="load-more">
             <span v-if="tagLoadingMore" class="load-more-text">正在加载更多...</span>
@@ -202,6 +202,7 @@
 import { computed, ref, watch } from 'vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import { ElMessage } from 'element-plus'
 import SearchBox from '@/components/search/SearchBox.vue'
 import type { SearchTypeOption } from '@/components/search/SearchBox.vue'
@@ -276,6 +277,7 @@ const tagErrorMessage = ref('')
 
 // ======================== 路由 & 状态 ========================
 
+const { navigate } = useSmartNavigate()
 const router = useRouter()
 const route = useRoute()
 const { add: addHistory } = useSearchHistory()
@@ -380,14 +382,13 @@ function toTagPreviewItem(item: TagFilterArticleItem): ArticlePreviewItem {
   }
 }
 
-function goToArticleDetail(authorId: number | string | null | undefined, articleId: number | string) {
+function goToArticleDetail(authorId: number | string | null | undefined, articleId: number | string, event?: MouseEvent) {
   const uid = Number(authorId)
   if (!Number.isFinite(uid) || uid <= 0) {
     ElMessage.warning('缺少作者信息，暂无法打开文章详情')
     return
   }
-  const resolved = router.resolve(`/article/${uid}/${articleId}`)
-  window.open(resolved.href, '_blank')
+  navigate(`/article/${uid}/${articleId}`, event)
 }
 
 function onSearchBoxSubmit(keyword: string, type?: string) {
@@ -618,9 +619,8 @@ function reloadUserQuery() {
   fetchUserResults(true)
 }
 
-function goToUserProfile(userId: number) {
-  const resolved = router.resolve(`/Person?userId=${userId}`)
-  window.open(resolved.href, '_blank')
+function goToUserProfile(userId: number, event?: MouseEvent) {
+  navigate(`/Person?userId=${userId}`, event)
 }
 
 function parseTagCursor(v: unknown): number | null {

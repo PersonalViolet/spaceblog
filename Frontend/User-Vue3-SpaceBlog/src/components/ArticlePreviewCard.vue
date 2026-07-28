@@ -91,7 +91,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  click: [article: ArticlePreviewItem]
+  click: [article: ArticlePreviewItem, event: MouseEvent]
 }>()
 
 const coverLoadFailed = ref(false)
@@ -178,8 +178,8 @@ function onCoverError() {
 
 // ---- 点击 ----
 
-function handleClick() {
-  emit('click', props.article)
+function handleClick(event: MouseEvent) {
+  emit('click', props.article, event)
 }
 </script>
 

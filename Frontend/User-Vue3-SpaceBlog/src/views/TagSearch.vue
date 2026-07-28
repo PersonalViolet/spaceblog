@@ -98,6 +98,7 @@
 import { computed, ref, watch } from 'vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import { ElMessage } from 'element-plus'
 import { Loading, Search } from '@element-plus/icons-vue'
 import ArticleItemCard, { type ArticleItem } from '@/components/ArticleItemCard.vue'
@@ -111,6 +112,7 @@ import {
 const DEFAULT_SORT_BY: TagFilterSortBy = 'createTime'
 const PAGE_LIMIT = 10
 
+const { navigate } = useSmartNavigate()
 const router = useRouter()
 const route = useRoute()
 
@@ -333,20 +335,13 @@ function getAuthorId(article: ArticleItem): number | null {
   return id
 }
 
-function goToArticleDetail(article: ArticleItem) {
+function goToArticleDetail(article: ArticleItem, event?: MouseEvent) {
   const authorId = getAuthorId(article)
   if (authorId === null) {
     ElMessage.warning('缺少作者信息，暂无法打开文章详情')
     return
   }
-  // 构建完整的路由路径
-  const path = `/article/${authorId}/${article.id}`
-  
-  // 使用 window.open 在新标签页打开
-  // resolve 用于将相对路径转换为完整的 URL 路径（包含 base 路径等）
-  const routeUrl = router.resolve(path)
-  window.open(routeUrl.href, '_blank')
-  // router.push(`/${authorId}/${article.id}`)
+  navigate(`/article/${authorId}/${article.id}`, event)
 }
 
 watch(

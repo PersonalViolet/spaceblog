@@ -13,7 +13,7 @@
             :key="button.text"
             :type="button.type || 'default'"
             text
-            @click="handleButtonClick(button.text)"
+            @click="handleButtonClick(button.text, $event)"
           >
             <span>{{ button.text }}</span>
           </el-button>
@@ -37,11 +37,11 @@
             </el-avatar>
             <template #dropdown>
               <el-dropdown-menu v-if="isLoggedIn">
-                <el-dropdown-item @click="goToEditor">
+                <el-dropdown-item @click="goToEditor($event)">
                   <el-icon><EditPen /></el-icon>
                   发表文章
                 </el-dropdown-item>
-                <el-dropdown-item @click="goToPerson">
+                <el-dropdown-item @click="goToPerson($event)">
                   <el-icon><User /></el-icon>
                   个人中心
                 </el-dropdown-item>
@@ -93,7 +93,7 @@
               v-for="button in headerbuttons"
               :key="button.text"
               class="mobile-nav-item"
-              @click="handleButtonClick(button.text)"
+              @click="handleButtonClick(button.text, $event)"
             >
               {{ button.text }}
             </div>
@@ -143,6 +143,7 @@ import { User, SwitchButton, Menu as IconMenu, Close, EditPen } from '@element-p
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import { useUserStore } from '@/stores/user'
 import { openLogin, openRegister } from '@/utils/authModal'
 import { logout } from '@/api/auth'
@@ -153,6 +154,7 @@ import type { SearchTypeOption } from '@/components/search/SearchBox.vue'
 // ======================== 路由 & 状态 ========================
 
 const router = useRouter()
+const { navigate } = useSmartNavigate()
 const userStore = useUserStore()
 const isLoggedIn = computed(() => !!userStore.userInfo)
 const avatarUrl = computed(() => userStore.avatarUrl)
@@ -163,9 +165,9 @@ const headerbuttons = [
   { type: '', text: '首页' },
 ] as const
 
-function handleButtonClick(text: string) {
+function handleButtonClick(text: string, event?: MouseEvent) {
   if (text === '首页') {
-    router.push('/')
+    navigate('/', event)
     return
   }
 }
@@ -247,20 +249,20 @@ function handleLogout() {
     })
 }
 
-function goToPerson() {
-  router.push('/Person')
+function goToPerson(event?: MouseEvent) {
+  navigate('/Person', event)
 }
 
-function goToEditor() {
-  router.push('/editor-v2')
+function goToEditor(event?: MouseEvent) {
+  navigate('/editor-v2', event)
 }
 
-function goToLogin() {
-  router.push('/login')
+function goToLogin(event?: MouseEvent) {
+  navigate('/login', event)
 }
 
-function goToRegister() {
-  router.push('/register')
+function goToRegister(event?: MouseEvent) {
+  navigate('/register', event)
 }
 
 function handleRequireAuth(action: () => void) {

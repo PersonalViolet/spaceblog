@@ -49,8 +49,8 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { getUserProfile, type UserProfileVO } from '@/api/user/UserProfileApi'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import defaultAvatar from '@/assets/icons/defaultAvatar.svg'
 
 const props = withDefaults(defineProps<{
@@ -61,7 +61,7 @@ const props = withDefaults(defineProps<{
   placement: 'bottom'
 })
 
-const router = useRouter()
+const { navigate } = useSmartNavigate()
 const loading = ref(false)
 const error = ref('')
 const userInfo = ref<UserProfileVO | undefined>(props.initialUserInfo)
@@ -106,11 +106,11 @@ async function handleShow() {
   }
 }
 
-function handleClick() {
-  router.push({
+function handleClick(event: MouseEvent) {
+  navigate({
     path: '/Person',
     query: { userId: props.userId }
-  })
+  }, event)
 }
 </script>
 

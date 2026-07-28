@@ -35,7 +35,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  click: [user: UserCardItem]
+  click: [user: UserCardItem, event: MouseEvent]
 }>()
 
 const avatarError = ref(false)
@@ -52,8 +52,8 @@ function onAvatarError() {
   avatarError.value = true
 }
 
-function handleClick() {
-  emit('click', props.user)
+function handleClick(event: MouseEvent) {
+  emit('click', props.user, event)
 }
 </script>
 

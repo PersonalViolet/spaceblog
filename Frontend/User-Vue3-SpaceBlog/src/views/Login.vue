@@ -94,6 +94,7 @@ import { ref, reactive } from 'vue'
 import { User, Lock } from '@element-plus/icons-vue'
 import { login } from '@/api/auth';
 import { useRouter } from 'vue-router'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import defaultAvatar from '@/assets/icons/defaultAvatar.svg'
 import {
     setUserInfoItem,
@@ -138,6 +139,7 @@ const loginRules = {
 const loginFormRef = ref()
 
 const router = useRouter()
+const { navigate } = useSmartNavigate()
 const userStore = useUserStore()
 
 // 登录功能实现
@@ -168,13 +170,13 @@ const handleLogin = () => {
   })
 }
 // 跳转到注册页面
-const goToRegister = () => {
+const goToRegister = (event?: MouseEvent) => {
   if (props.modalMode) {
     emit('switch-to-register')
     return
   }
 
-  router.push('/register')
+  navigate('/register', event)
 }
 
 /** 详细规则对话框 */

@@ -151,7 +151,7 @@
                 {{ sortOrder === 'DESC' ? '降序' : '升序' }}
               </el-button>
 
-              <el-button v-if="isSelf" type="primary" :icon="EditPen" @click="goToEditor">
+              <el-button v-if="isSelf" type="primary" :icon="EditPen" @click="goToEditor($event)">
                 发表文章
               </el-button>
             </div>
@@ -174,7 +174,7 @@
               v-for="article in articleList"
               :key="article.id"
               :article="toPreviewItem(article)"
-              @click="handleArticleClick(article)"
+              @click="(_, evt) => handleArticleClick(article, evt)"
             />
 
             <div class="pagination-wrapper">
@@ -224,8 +224,10 @@ import {
 } from '@/api/user/UserProfileApi'
 import { useUserStore } from '@/stores/user'
 import { useRouter, useRoute } from 'vue-router'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
 
 const userStore = useUserStore()
+const { navigate } = useSmartNavigate()
 const router = useRouter()
 const route = useRoute()
 
@@ -532,8 +534,8 @@ function handleImageError(event: Event) {
 }
 
 
-function goToEditor() {
-  router.push('/editor-v2')
+function goToEditor(event?: MouseEvent) {
+  navigate('/editor-v2', event)
 }
 
 function toPreviewItem(article: Article): ArticlePreviewItem {
@@ -552,7 +554,7 @@ function toPreviewItem(article: Article): ArticlePreviewItem {
 }
 
 // 跳转到文章详情页（v2）
-function handleArticleClick(article: Article) {
+function handleArticleClick(article: Article, event?: MouseEvent) {
   if (!article) {
     ElMessage.error('文章数据异常')
     return
@@ -567,7 +569,7 @@ function handleArticleClick(article: Article) {
     return
   }
 
-  router.push(`/article/${userId}/${articleId}`)
+  navigate(`/article/${userId}/${articleId}`, event)
 }
 
 // 获取用户信息

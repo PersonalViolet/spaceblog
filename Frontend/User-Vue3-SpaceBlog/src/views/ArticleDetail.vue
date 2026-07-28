@@ -9,7 +9,7 @@
               :size="64"
               :src="authorInfo.avatarUrl || defaultAvatar"
               class="author-avatar"
-              @click="goToAuthorProfile"
+              @click="goToAuthorProfile($event)"
             />
             <h3 class="author-name">{{ authorInfo.username }}</h3>
             <p class="author-intro">{{ authorInfo.intro || '这个人很懒，什么都没写~' }}</p>
@@ -81,7 +81,7 @@
 
                 <!-- Owner 操作区 -->
                 <div v-if="articleDetail.isOwner" class="owner-actions">
-                  <el-button type="primary" :icon="Edit" circle @click="handleEdit" title="编辑文章" />
+                  <el-button type="primary" :icon="Edit" circle @click="handleEdit($event)" title="编辑文章" />
                   <el-dropdown @command="handleVisibilityChange">
                     <el-button>
                       {{ articleDetail.article.status === 1 ? '公开' : '私密' }}
@@ -164,6 +164,7 @@
 <script lang="ts" setup>
 import { ref, computed, onMounted, nextTick, onUnmounted, watch, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import { View, Star, Edit, ArrowDown, Plus, List } from '@element-plus/icons-vue'
 import LikeIcon from '@/components/LikeIcon.vue'
 import UserHoverCard from '@/components/UserHoverCard.vue'
@@ -179,6 +180,7 @@ import { throttle } from 'lodash'
 
 const route = useRoute()
 const router = useRouter()
+const { navigate } = useSmartNavigate()
 const md = new MarkdownIt({
   html: true,
   linkify: true,
@@ -206,12 +208,12 @@ function handleArticleLike() {
   }
 }
 
-function goToAuthorProfile() {
+function goToAuthorProfile(event?: MouseEvent) {
   if (!userId) return
-  router.push({
+  navigate({
     path: '/Person',
     query: { userId: String(userId) }
-  })
+  }, event)
 }
 
 function handleTagActivate(payload: TagActivatePayload) {
@@ -475,9 +477,9 @@ const renderedContent = computed(() => {
 })
 
 // 操作处理
-function handleEdit() {
+function handleEdit(event?: MouseEvent) {
   // 跳转到编辑器，传递文章 ID
-  router.push(`/editor?id=${articleId}`)
+  navigate(`/editor?id=${articleId}`, event)
 }
 
 async function handleVisibilityChange(command: number) {

@@ -128,6 +128,7 @@ import { ElMessage } from 'element-plus';
 import { ref, reactive } from 'vue'
 import { User, Lock, Message, Key, Plus } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import { register } from '@/api/auth';
 import type { UploadFile } from 'element-plus'
 
@@ -214,6 +215,7 @@ const handleAvatarChange = (uploadFile: UploadFile) => {
 }
 
 const router = useRouter()
+const { navigate } = useSmartNavigate()
 
 // 注册功能实现（你需要在这里实现实际的请求）
 const handleRegister = async () => {
@@ -261,13 +263,13 @@ const handleRegister = async () => {
 };
 
 // 跳转到登录页
-const goToLogin = () => {
+const goToLogin = (event?: MouseEvent) => {
   if (props.modalMode) {
     emit('switch-to-login')
     return
   }
 
-  router.push('/login')
+  navigate('/login', event)
 }
 </script>
 

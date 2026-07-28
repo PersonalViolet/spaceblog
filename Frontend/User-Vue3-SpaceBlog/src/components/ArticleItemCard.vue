@@ -116,7 +116,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'select', article: ArticleItem): void
+  (e: 'select', article: ArticleItem, event: MouseEvent): void
 }>()
 
 const coverLoadFailed = ref(false)
@@ -232,8 +232,8 @@ function handleCoverError() {
   coverLoadFailed.value = true
 }
 
-function handleSelect() {
-  emit('select', props.article)
+function handleSelect(event: MouseEvent) {
+  emit('select', props.article, event)
 }
 </script>
 

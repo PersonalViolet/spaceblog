@@ -9,7 +9,7 @@
               :size="64"
               :src="authorInfo.avatarUrl || defaultAvatar"
               class="author-avatar"
-              @click="goToAuthorProfile"
+              @click="goToAuthorProfile($event)"
             />
             <h3 class="author-name">{{ authorInfo.username }}</h3>
             <p class="author-intro">{{ authorInfo.intro || '这个人很懒，什么都没写~' }}</p>
@@ -57,7 +57,7 @@
             <h1 class="article-title">{{ article.title }}</h1>
 
             <!-- 移动端作者信息 -->
-            <div class="mobile-author-bar" v-if="authorInfo" @click="goToAuthorProfile">
+            <div class="mobile-author-bar" v-if="authorInfo" @click="goToAuthorProfile($event)">
               <el-avatar
                 :size="40"
                 :src="authorInfo.avatarUrl || defaultAvatar"
@@ -78,7 +78,7 @@
                 :key="tag.id"
                 size="small"
                 class="article-tag"
-                @click="goToTag(tag.displayName)"
+                @click="goToTag(tag.displayName, $event)"
               >
                 #{{ tag.displayName }}
               </el-tag>
@@ -118,7 +118,7 @@
 
             <!-- 作者操作 -->
             <div class="owner-actions" v-if="isOwner">
-              <el-button text type="primary" @click="goToEdit">编辑</el-button>
+              <el-button text type="primary" @click="goToEdit($event)">编辑</el-button>
               <el-dropdown @command="handleStatusChange">
                 <el-button text type="info">
                   {{ statusLabel }}
@@ -192,7 +192,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import { Star, ArrowDown, ArrowUp } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import MarkdownIt from 'markdown-it'
@@ -211,7 +212,7 @@ import defaultAvatar from '@/assets/icons/defaultAvatar.svg'
 
 // ==================== 路由 ====================
 const route = useRoute()
-const router = useRouter()
+const { navigate } = useSmartNavigate()
 const userStore = useUserStore()
 
 // ==================== Markdown 渲染 ====================
@@ -346,18 +347,18 @@ async function handleStatusChange(status: string) {
   }
 }
 
-function goToEdit() {
-  router.push(`/editor-v2`)
+function goToEdit(event?: MouseEvent) {
+  navigate(`/editor-v2`, event)
 }
 
-function goToAuthorProfile() {
+function goToAuthorProfile(event?: MouseEvent) {
   if (authorInfo.value) {
-    router.push(`/Person?userId=${authorInfo.value.userId}`)
+    navigate(`/Person?userId=${authorInfo.value.userId}`, event)
   }
 }
 
-function goToTag(slug: string) {
-  router.push({ path: '/search', query: { type: 'tag', keyword: slug } })
+function goToTag(slug: string, event?: MouseEvent) {
+  navigate({ path: '/search', query: { type: 'tag', keyword: slug } }, event)
 }
 
 function formatTime(timeStr: string): string {
