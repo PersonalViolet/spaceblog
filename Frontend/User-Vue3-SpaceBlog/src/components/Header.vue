@@ -161,17 +161,12 @@ const avatarUrl = computed(() => userStore.avatarUrl)
 
 const headerbuttons = [
   { type: '', text: '首页' },
-  { type: 'primary', text: '标签搜索' },
-  { type: 'success', text: 'success' },
 ] as const
 
 function handleButtonClick(text: string) {
   if (text === '首页') {
     router.push('/')
     return
-  }
-  if (text === '标签搜索') {
-    router.push('/tag-search')
   }
 }
 
@@ -180,7 +175,7 @@ function handleButtonClick(text: string) {
 const headerSearchTypes: SearchTypeOption[] = [
   { key: 'article', label: '文章', disabled: false },
   { key: 'tag', label: '标签', disabled: false },
-  { key: 'user', label: '用户', disabled: true },
+  { key: 'user', label: '用户', disabled: false },
 ]
 
 function onSearch(keyword: string, type?: string) {

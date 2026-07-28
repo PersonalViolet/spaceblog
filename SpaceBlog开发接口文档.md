@@ -2070,6 +2070,164 @@ GET /api/article/v2/1/4
   错误场景：
   500：Meilisearch 服务不可用或查询异常
 
+##### [3.5.2] 用户搜索
+
+- **接口描述**：搜索用户，支持按用户 ID 精准查询或按用户名模糊查询。搜索基于 MySQL `x_user_profiles` 表，使用 `offset/limit` 偏移分页。当 `searchType=id` 时执行**组合搜索**：先按 ID 精准匹配一条记录，再按用户名模糊匹配其余记录（自动排除精准匹配的 ID），ID 精准匹配结果始终排在首位；当 `searchType=username` 时（默认），仅对用户名进行模糊匹配（`LIKE '%keyword%'`）。
+
+  - 涉及表结构：`x_user_profiles`（用户资料表）
+  - 搜索引擎：MySQL（直接查表）
+  - 前端自动识别：纯数字输入 → `searchType=id`，否则 → `searchType=username`
+  - 前端展示：搜索结果以两列网格布局展示用户卡片（移动端回退为单列），卡片包含头像、用户名、用户 ID
+
+- **请求 URL**：`/user`
+
+- **请求方法**：GET
+
+- **请求头**：无
+
+- **是否需要认证**：否
+
+- **需要的角色**：无
+
+- **需要的权限**：无
+
+- **UserSearchQueryDTO 类型**
+
+  | 参数名     | 类型    | 是否必传 | 说明                                       | 示例值     |
+  | ---------- | ------- | -------- | ------------------------------------------ | ---------- |
+  | keyword    | String  | 是       | 搜索关键词（用户 ID 数字或用户名文本）     | `张三`     |
+  | searchType | String  | 否       | 搜索类型：`id`（组合搜索）或 `username`（模糊），默认 `username` | `username` |
+  | limit      | Integer | 否       | 每页条数，默认 10                          | `10`       |
+  | offset     | Integer | 否       | 偏移量，默认 0                             | `0`        |
+
+- **请求参数（Query Parameters）**
+
+  | 参数名     | 类型    | 是否必传 | 说明               | 示例值     |
+  | ---------- | ------- | -------- | ------------------ | ---------- |
+  | keyword    | String  | 是       | 搜索关键词         | 张三       |
+  | searchType | String  | 否       | id 或 username     | username   |
+  | limit      | Integer | 否       | 每页数量，默认 10  | 10         |
+  | offset     | Integer | 否       | 偏移量，默认 0     | 0          |
+
+- **searchType 行为说明**
+
+  | searchType 值 | 触发方式         | 匹配逻辑                                                                                                                                       |
+  | ------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `username`    | 关键词非纯数字   | `WHERE username LIKE '%keyword%'` 全表模糊，`ORDER BY user_id ASC`                                                                              |
+  | `id`          | 关键词为纯数字   | **两步组合查询**：① `WHERE user_id = keyword` 精准匹配一条 → ② `WHERE user_id != keyword AND username LIKE '%keyword%'` 模糊匹配其余 → 合并去重，ID 精准匹配排首位 |
+
+- **请求示例**：
+
+  按用户名模糊搜索（首页）
+
+  ```
+  GET /api/search/v1/user?keyword=张三&searchType=username&limit=10&offset=0
+  ```
+
+  按用户 ID 组合搜索（首页，ID 精准 + username 模糊）
+
+  ```
+  GET /api/search/v1/user?keyword=233&searchType=id&limit=10&offset=0
+  ```
+
+  翻页（下一页）
+
+  ```
+  GET /api/search/v1/user?keyword=张三&searchType=username&limit=10&offset=10
+  ```
+
+- **成功响应**
+
+  **纯文本搜索（searchType=username）**
+
+  ```json
+  {
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+      "total": 26,
+      "records": [
+        {
+          "userId": 233,
+          "username": "张三",
+          "avatarUrl": "https://example.com/avatar/233.jpg"
+        },
+        {
+          "userId": 456,
+          "username": "张三丰",
+          "avatarUrl": null
+        }
+      ],
+      "offset": 2,
+      "hasMore": true
+    }
+  }
+  ```
+
+  **纯数字组合搜索（searchType=id）—— ID 精准匹配排首位**
+
+  ```json
+  {
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+      "total": 5,
+      "records": [
+        {
+          "userId": 233,
+          "username": "小黑233",
+          "avatarUrl": "https://example.com/avatar/233.jpg"
+        },
+        {
+          "userId": 1233,
+          "username": "前端233爱好者",
+          "avatarUrl": null
+        },
+        {
+          "userId": 2330,
+          "username": "233Studio",
+          "avatarUrl": "https://example.com/avatar/2330.jpg"
+        }
+      ],
+      "offset": 3,
+      "hasMore": true
+    }
+  }
+  ```
+
+  > **说明**：本次请求 `keyword=233&searchType=id`，服务端找到 ID=233 的精准匹配用户"小黑233"并排在首位，随后模糊匹配到 username 包含"233"的其他用户（1233、2330 等，已排除 ID=233）。
+
+  **响应字段说明**
+
+  | 字段名               | 类型        | 说明                          |
+  | -------------------- | ----------- | ----------------------------- |
+  | data.total           | Long        | 总命中数                      |
+  | data.records         | Array       | 当前页用户列表                |
+  | data.records[].userId   | Long        | 用户 ID                       |
+  | data.records[].username | String      | 用户名                        |
+  | data.records[].avatarUrl | String\|null | 头像 URL，未设置时为 null    |
+  | data.offset          | Integer     | 下一页偏移量（current + count） |
+  | data.hasMore         | Boolean     | 是否还有更多结果              |
+
+  **关键词为空时的响应**
+
+  ```json
+  {
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+      "total": 0,
+      "records": [],
+      "offset": 0,
+      "hasMore": false
+    }
+  }
+  ```
+
+  错误场景：
+  400：`searchType=id` 时 `keyword` 不是合法数字（如 `"abc"` 或空）
+  500：数据库查询异常
+
 #### 3.6标签相关接口
 
 ##### 统一Url前缀 -> `/api/tag/v1`

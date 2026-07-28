@@ -1,5 +1,7 @@
 package com.anon.spaceblogserver.modules.user.service;
 
+import com.anon.spaceblogserver.modules.search.POJO.DTO.UserSearchQueryDTO;
+import com.anon.spaceblogserver.modules.search.POJO.VO.UserSearchResultVO;
 import com.anon.spaceblogserver.modules.user.POJO.entity.UserProfile;
 import com.anon.spaceblogserver.modules.user.POJO.VO.UserProfileVO;
 
@@ -39,4 +41,11 @@ public interface UserProfileService {
      * @return 用户名
      */
     String getUsernameByUserId(Long userId);
+
+    /**
+     * 搜索用户：支持按 ID 精准查询或按用户名模糊查询
+     * @param queryDTO 搜索参数
+     * @return 搜索结果（含分页）
+     */
+    UserSearchResultVO searchUsers(UserSearchQueryDTO queryDTO);
 }

@@ -56,6 +56,76 @@
                  )
     </insert>
 
+    <!-- 搜索用户：按 ID 精准查询或按用户名模糊查询 -->
+    <select id="searchUsers" resultMap="UserProfileResultMap">
+        SELECT
+            id,
+            user_id,
+            username,
+            account,
+            email,
+            intro,
+            avatar_url,
+            article_count,
+            star_count,
+            like_count
+        FROM x_user_profiles
+        <where>
+            <choose>
+                <when test="searchType == 'id'">
+                    AND user_id = #{keyword}
+                </when>
+                <otherwise>
+                    AND username LIKE CONCAT('%', #{keyword}, '%')
+                </otherwise>
+            </choose>
+        </where>
+        ORDER BY user_id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countUsers" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM x_user_profiles
+        <where>
+            <choose>
+                <when test="searchType == 'id'">
+                    AND user_id = #{keyword}
+                </when>
+                <otherwise>
+                    AND username LIKE CONCAT('%', #{keyword}, '%')
+                </otherwise>
+            </choose>
+        </where>
+    </select>
+
+    <!-- 按用户名模糊搜索，排除指定用户 ID -->
+    <select id="searchUsersByUsernameExcludeId" resultMap="UserProfileResultMap">
+        SELECT
+            id,
+            user_id,
+            username,
+            account,
+            email,
+            intro,
+            avatar_url,
+            article_count,
+            star_count,
+            like_count
+        FROM x_user_profiles
+        WHERE user_id != #{excludeUserId}
+          AND username LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY user_id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countUsersByUsernameExcludeId" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM x_user_profiles
+        WHERE user_id != #{excludeUserId}
+          AND username LIKE CONCAT('%', #{keyword}, '%')
+    </select>
+
     <update id="updateByUserId" parameterType="com.anon.spaceblogserver.modules.user.POJO.entity.UserProfile">
         UPDATE x_user_profiles
         <set>

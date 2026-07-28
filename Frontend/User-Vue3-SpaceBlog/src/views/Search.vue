@@ -56,19 +56,52 @@
           <span v-if="tagQuery" class="results-count">
             标签：<em>{{ tagQuery }}</em> · {{ tagTotal }} 条
           </span>
+          <span v-else-if="activeType === 'user'" class="results-count">{{ userTotal }} 条命中</span>
           <span v-else-if="activeType === 'article'" class="results-count">{{ total }} 条命中</span>
         </div>
 
-        <!-- 建设中 -->
-        <div v-if="effectiveMode !== TAG_SEARCH_TYPE && activeType !== 'article'" class="results-placeholder">
-          <div class="placeholder-icon">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 6v6l4 2" />
-            </svg>
+        <!-- ========== 用户搜索结果 ========== -->
+        <template v-if="activeType === 'user'">
+          <!-- 用户搜索错误 -->
+          <div v-if="userErrorMessage" class="results-error">
+            <p>{{ userErrorMessage }}</p>
+            <button class="retry-btn" @click="reloadUserQuery">重试</button>
           </div>
-          <p class="placeholder-text">该搜索类型正在建设中</p>
-        </div>
+
+          <!-- 用户搜索骨架屏 -->
+          <div v-else-if="userLoading && users.length === 0" class="skeleton-list">
+            <div v-for="n in 4" :key="n" class="skeleton-card">
+              <div class="skeleton-line skeleton-line--title" />
+              <div class="skeleton-line skeleton-line--body" />
+              <div class="skeleton-line skeleton-line--body short" />
+            </div>
+          </div>
+
+          <!-- 用户搜索结果为空 -->
+          <div v-else-if="users.length === 0" class="results-placeholder">
+            <div class="placeholder-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+            </div>
+            <p class="placeholder-text">没有匹配到用户，试试更换关键词</p>
+          </div>
+
+          <!-- 用户搜索结果列表 -->
+          <div v-else class="user-result-grid">
+            <UserCard
+              v-for="user in users"
+              :key="user.userId"
+              :user="user"
+              @click="goToUserProfile(user.userId)"
+            />
+            <div ref="loadMoreTriggerRef" class="load-more">
+              <span v-if="userLoadingMore" class="load-more-text">正在加载更多...</span>
+              <span v-else-if="!hasMore" class="load-more-text load-more-text--end">已加载全部结果</span>
+            </div>
+          </div>
+        </template>
 
         <!-- 错误（标签搜索） -->
         <div v-else-if="tagErrorMessage && effectiveMode === TAG_SEARCH_TYPE" class="results-error">
@@ -174,13 +207,19 @@ import SearchBox from '@/components/search/SearchBox.vue'
 import type { SearchTypeOption } from '@/components/search/SearchBox.vue'
 import ArticlePreviewCard from '@/components/ArticlePreviewCard.vue'
 import type { ArticlePreviewItem } from '@/components/ArticlePreviewCard.vue'
+import UserCard from '@/components/UserCard.vue'
+import type { UserCardItem } from '@/components/UserCard.vue'
 import { useSearchHistory } from '@/composables/useSearchHistory'
 import {
   searchArticles,
+  searchUsers,
   type ArticleSearchItem,
   type ArticleSearchQueryDTO,
   type ArticleSearchSortBy,
   type SearchEntityType,
+  type UserSearchItem,
+  type UserSearchQueryDTO,
+  type UserSearchType,
 } from '@/api/search'
 import { filterArticlesByTag, type TagFilterArticleItem, type TagFilterSortBy, type TagFilterQueryDTO } from '@/api/tag'
 
@@ -202,8 +241,7 @@ const PAGE_LIMIT = 10
 const searchTypeOptions: SearchTypeOption[] = [
   { key: 'article', label: '文章', disabled: false },
   { key: 'tag', label: '标签', disabled: false },
-  { key: 'user', label: '用户', disabled: true },
-  { key: 'comment', label: '评论', disabled: true },
+  { key: 'user', label: '用户', disabled: false },
 ]
 
 const sortOptions: SortOption[] = [
@@ -256,10 +294,25 @@ const loadedCount = ref(0)
 const nextOffset = ref<number>(0)
 const hasMoreFromServer = ref(true)
 
+// ======================== 用户搜索状态 ========================
+
+const userLoading = ref(false)
+const userLoadingMore = ref(false)
+const userErrorMessage = ref('')
+const users = ref<UserSearchItem[]>([])
+const userTotal = ref(0)
+const userLoadedCount = ref(0)
+const userNextOffset = ref<number>(0)
+const userHasMoreFromServer = ref(true)
+
 const loadMoreTriggerRef = ref<HTMLElement | null>(null)
 
 const hasMore = computed(() => {
   if (effectiveMode.value === TAG_SEARCH_TYPE) return tagArticles.value.length > 0 && !tagNoMore.value
+  if (activeType.value === 'user') {
+    if (!userHasMoreFromServer.value) return false
+    return userLoadedCount.value < userTotal.value
+  }
   if (activeType.value !== 'article') return false
   if (!hasMoreFromServer.value) return false
   return loadedCount.value < total.value
@@ -280,7 +333,7 @@ function getQueryFirstValue(value: unknown): string {
 }
 
 function normalizeType(typeValue: string): SearchType {
-  if (typeValue === 'user' || typeValue === 'comment' || typeValue === 'article') return typeValue
+  if (typeValue === 'user' || typeValue === 'article') return typeValue
   return DEFAULT_TYPE
 }
 
@@ -353,6 +406,21 @@ function onSearchBoxSubmit(keyword: string, type?: string) {
     tagSortBy.value = 'createTime'
     tagErrorMessage.value = ''
     fetchTagResults(true)
+    return
+  }
+
+  if (type === 'user') {
+    // 用户搜索：走路由驱动，统一在 watcher 中处理
+    tagQuery.value = ''
+    tagArticles.value = []
+    tagNoMore.value = false
+    articles.value = []
+    resetArticleResultState()
+
+    router.replace({
+      path: '/search',
+      query: { keyword, type: 'user' },
+    })
     return
   }
 
@@ -459,6 +527,10 @@ function loadMore() {
     fetchTagResults(false)
     return
   }
+  if (activeType.value === 'user') {
+    fetchUserResults(false)
+    return
+  }
   if (activeType.value !== 'article') return
   fetchArticleResults(false)
 }
@@ -471,6 +543,84 @@ function resetTagResultState() {
   tagNextLikes.value = null
   tagNextId.value = null
   tagNoMore.value = false
+}
+
+// ======================== 用户搜索 ========================
+
+function resetUserResultState() {
+  users.value = []
+  userTotal.value = 0
+  userLoadedCount.value = 0
+  userNextOffset.value = 0
+  userHasMoreFromServer.value = true
+}
+
+async function fetchUserResults(isInitialFetch: boolean) {
+  if (!queryKeyword.value) {
+    resetUserResultState()
+    return
+  }
+
+  if (isInitialFetch) {
+    userLoading.value = true
+    userErrorMessage.value = ''
+    userHasMoreFromServer.value = true
+    resetUserResultState()
+  } else {
+    if (!hasMore.value || userLoadingMore.value || userLoading.value) return
+    userLoadingMore.value = true
+  }
+
+  // 智能判断搜索类型：纯数字 → 按 ID 搜索，否则按用户名搜索
+  const searchType: UserSearchType = /^\d+$/.test(queryKeyword.value.trim()) ? 'id' : 'username'
+
+  try {
+    const params: UserSearchQueryDTO = {
+      keyword: queryKeyword.value,
+      searchType,
+      limit: PAGE_LIMIT,
+      offset: isInitialFetch ? 0 : userNextOffset.value,
+    }
+
+    const response = await searchUsers(params)
+    const incomingRecords = response.records || []
+
+    userTotal.value = response.total || 0
+    userNextOffset.value = response.offset ?? 0
+    userHasMoreFromServer.value = response.hasMore ?? false
+
+    if (incomingRecords.length === 0) {
+      userHasMoreFromServer.value = false
+      return
+    }
+
+    const deduplicated = incomingRecords.filter(
+      (item) => !users.value.some((u) => u.userId === item.userId),
+    )
+
+    users.value = isInitialFetch ? deduplicated : [...users.value, ...deduplicated]
+    userLoadedCount.value = users.value.length
+
+    if (userLoadedCount.value >= userTotal.value) {
+      userHasMoreFromServer.value = false
+    }
+  } catch (error) {
+    console.error('获取用户搜索结果失败:', error)
+    userErrorMessage.value = '搜索请求失败，请稍后重试'
+  } finally {
+    userLoading.value = false
+    userLoadingMore.value = false
+  }
+}
+
+function reloadUserQuery() {
+  if (activeType.value !== 'user' || !queryKeyword.value) return
+  fetchUserResults(true)
+}
+
+function goToUserProfile(userId: number) {
+  const resolved = router.resolve(`/Person?userId=${userId}`)
+  window.open(resolved.href, '_blank')
 }
 
 function parseTagCursor(v: unknown): number | null {
@@ -550,6 +700,7 @@ watch(
     // 标签搜索通过 query type=tag 触发
     if (currentTypeRaw === 'tag' && currentKeyword) {
       resetArticleResultState()
+      resetUserResultState()
       queryKeyword.value = ''
       activeType.value = 'article'
       sortBy.value = currentSortBy
@@ -562,15 +713,32 @@ watch(
     }
 
     const currentType = normalizeType(currentTypeRaw)
-    queryKeyword.value = currentKeyword
-    activeType.value = currentType
-    sortBy.value = currentSortBy
-    errorMessage.value = ''
 
     // 切换到非标签模式时清空标签数据
     tagQuery.value = ''
     tagArticles.value = []
     tagNoMore.value = false
+
+    // 用户搜索
+    if (currentType === 'user') {
+      resetArticleResultState()
+      queryKeyword.value = currentKeyword
+      activeType.value = currentType
+      sortBy.value = DEFAULT_SORT_BY
+      errorMessage.value = ''
+      userErrorMessage.value = ''
+      fetchUserResults(true)
+      return
+    }
+
+    queryKeyword.value = currentKeyword
+    activeType.value = currentType
+    sortBy.value = currentSortBy
+    errorMessage.value = ''
+
+    // 清理用户搜索结果
+    users.value = []
+    userTotal.value = 0
 
     if (!currentKeyword || currentType !== 'article') {
       resetArticleResultState()
@@ -797,6 +965,17 @@ useIntersectionObserver(
   flex-direction: column;
 }
 
+/* 用户搜索结果：两列网格 */
+.user-result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.user-result-grid .load-more {
+  grid-column: 1 / -1;
+}
+
 .load-more {
   display: flex;
   align-items: center;
@@ -838,6 +1017,10 @@ useIntersectionObserver(
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
+  }
+
+  .user-result-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>
