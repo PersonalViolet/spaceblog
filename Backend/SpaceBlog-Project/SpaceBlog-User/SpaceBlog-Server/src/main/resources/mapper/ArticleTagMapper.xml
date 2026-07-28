@@ -122,4 +122,10 @@
         LIMIT #{limit}
     </select>
 
+    <!-- 删除文章的所有标签关联 -->
+    <delete id="deleteByArticleId">
+        DELETE FROM x_article_tag
+        WHERE article_id = #{articleId}
+    </delete>
+
 </mapper>

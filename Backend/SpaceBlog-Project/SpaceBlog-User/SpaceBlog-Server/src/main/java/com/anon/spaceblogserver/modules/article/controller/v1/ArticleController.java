@@ -111,6 +111,11 @@ public class ArticleController extends BaseController {
         return AjaxResult.success("ojbk");
     }
 
+    /**
+     * 文章游览量增加
+     * @param articleId 文章ID
+     * @return  AjaxResult.success()
+     */
     @PostMapping("/{articleId}/views")
     public AjaxResult incrementArticleViews(
             @PathVariable("articleId") Long articleId

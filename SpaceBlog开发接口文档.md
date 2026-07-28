@@ -884,30 +884,27 @@ login(loginForm).then((res: any) => {
 
 - **需要的权限**: 无
 
-- **请求参数(GET请求)**：
+- **请求参数(POST请求)**：
 
-| 请求参数 | 类型    | 是否必传 | 说明                               | 示例值 |
-| -------- | ------- | -------- | ---------------------------------- | ------ |
-| status   | Integer | 是       | status(1:所有人可见，0:仅自己可见) | 1      |
+| 请求参数  | 类型    | 是否必传 | 说明   | 示例值 |
+| --------- | ------- | -------- | ------ | ------ |
+| articleId | Integer | 是       | 文章ID | 1      |
 
 - **request示例**
 
 ```
-/1/4?status=1
+/1/views
 ```
 
 - **成功响应示例**：
 
 ```json
 {
-    "code": 200,
+	"code": 200,
     "msg": "OK",
-    "data": "ojbk"
+    "data": NULL
 }
 ```
-
-- **错误场景**：
-  - 400：参数缺失（如未传userId、articleId）
 
 ##### 3.4.6文章评论
 
@@ -1908,6 +1905,110 @@ GET /api/article/v2/1/4
 
 ---
 
+##### 3.4.10 更新 Markdown 文章（v2）
+
+- **接口描述**：作者编辑已有 Markdown 格式文章。支持更新标题、内容、摘要、标签、封面图和发布状态。文章内容以 Markdown 原文存储到 `x_article_content` 表，标签采用先删后建策略。仅文章作者可编辑。
+
+- **请求 URL**：`/{userId}/{articleId}`
+
+- **请求方法**：PUT
+
+- **请求头**：`Content-Type: multipart/form-data`
+
+- **是否需要认证**：是（必须携带有效的 JWT Token Cookie）
+
+- **需要的角色**：无
+
+- **需要的权限**：无（仅文章作者可修改自己的文章）
+
+- **请求参数**：
+
+| 参数名                         | 类型   | 是否必须 | 描述                             | 示例值                     |
+| ------------------------------ | ------ | -------- | -------------------------------- | -------------------------- |
+| userId                         | Long   | 是       | 文章作者的用户 ID（路径参数）    | 1                          |
+| articleId                      | Long   | 是       | 文章 ID（路径参数）              | 4                          |
+| articleMarkdownDraftDTOJSON    | String | 是       | ArticleMarkdownDraftDTO 的 JSON 字符串（form-data 字段） | —                          |
+| coverImage                     | File   | 否       | 封面图片文件，不传则保留原封面   | cover.jpg                  |
+
+- **ArticleMarkdownDraftDTO JSON 结构**：
+
+| 字段名      | 类型          | 是否必须 | 描述                             | 示例值                     |
+| ----------- | ------------- | -------- | -------------------------------- | -------------------------- |
+| title       | String        | 是       | 文章标题（最大 255 字符）        | "Spring Boot 实战指南"     |
+| contentMd   | String        | 是       | Markdown 原始内容（最大 5MB）    | "# 标题\n\n正文..."        |
+| summary     | String        | 否       | 文章概要（最大 500 字符）        | "本文介绍了..."            |
+| remark      | String        | 否       | 备注（仅作者可见）               | "待补充示意图"             |
+| isPublished | Boolean       | 否       | true=发布，false/null=保留原状态  | true                       |
+| tags        | List\<String> | 否       | 标签名称列表（最大 5 个）        | ["Java", "Spring"]         |
+
+- **请求示例**：
+
+```http
+PUT /api/article/v2/1/4
+Content-Type: multipart/form-data
+
+articleMarkdownDraftDTOJSON: {
+  "title": "Spring Boot 实战指南（修订版）",
+  "contentMd": "# Spring Boot 实战指南\n\n## 概述\n\n更新后的内容...",
+  "summary": "修订后的 Spring Boot 入门教程",
+  "isPublished": true,
+  "tags": ["Java", "Spring", "Boot"]
+}
+```
+
+- **成功响应**：
+
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": null
+}
+```
+
+- **错误响应**：
+
+```json
+{
+  "code": 400,
+  "msg": "标题不能为空"
+}
+```
+
+```json
+{
+  "code": 403,
+  "msg": "无权编辑该文章"
+}
+```
+
+```json
+{
+  "code": 404,
+  "msg": "文章不存在"
+}
+```
+
+| 状态码 | 场景说明                       |
+| ------ | ------------------------------ |
+| 200    | 更新成功                       |
+| 400    | 参数校验失败（标题/内容为空等）|
+| 401    | 用户未登录                     |
+| 403    | 当前用户非文章作者，无权编辑   |
+| 404    | 文章不存在                     |
+| 500    | 服务器内部错误                 |
+
+- **业务逻辑说明**：
+  - 仅文章作者可编辑自己的文章，通过 `user_create_by` 字段校验
+  - `isPublished = true` 时：若文章之前未发布，设置 `published_at` 为当前时间；若已发布，保留原有发布时间
+  - `isPublished = false/null` 时：保留文章原有状态不变
+  - `coverImage` 不传或为空时保留原封面图，传入新文件时上传到 OSS 并替换
+  - 标签采用**先删后建**策略：先删除文章的所有旧标签关联，再批量创建新标签关联
+  - 文章 `version` 字段每次编辑自动 +1
+  - `contentMd` 在 `x_article_content` 表中按 `article_id` 更新（一对一关系）
+
+---
+
 ##### v1 vs v2 对照
 
 | 特性         | v1（Block 存储）                        | v2（Markdown 存储）                           |
@@ -1920,6 +2021,7 @@ GET /api/article/v2/1/4
 | contentFormat| `"blocks"` 或 `"json"`                  | `"markdown"`                                  |
 | 评论/点赞等  | 完全复用，按 `article_id` 操作          | 完全复用，零改动                              |
 | 搜索         | 不索引文章正文，自然兼容                | 自然兼容                                      |
+| 编辑接口     | 暂无（通过状态更新接口间接修改）        | `PUT /api/article/v2/{userId}/{articleId}`    |
 
 #### 3.5搜索相关接口
 

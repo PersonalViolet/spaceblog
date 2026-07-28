@@ -97,3 +97,23 @@ export async function getMarkdownArticleDetail(
 ): Promise<ArticleMarkdownDetailVO> {
   return request.get(`${BASE}/${userId}/${articleId}`)
 }
+
+/**
+ * 更新 Markdown 格式的文章（v2 编辑接口）
+ * PUT /api/article/v2/{userId}/{articleId}
+ */
+export async function updateMarkdownArticle(
+  userId: number,
+  articleId: number,
+  dto: ArticleMarkdownDraftDTO,
+  coverImage?: File
+): Promise<void> {
+  const formData = new FormData()
+  formData.append('articleMarkdownDraftDTOJSON', JSON.stringify(dto))
+  if (coverImage) {
+    formData.append('coverImage', coverImage)
+  }
+  await request.put(`${BASE}/${userId}/${articleId}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}

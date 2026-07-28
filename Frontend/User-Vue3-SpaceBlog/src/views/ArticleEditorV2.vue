@@ -7,7 +7,7 @@
           <el-icon><ArrowLeft /></el-icon>
           返回
         </el-button>
-        <span class="header-title">Markdown 编辑器</span>
+        <span class="header-title">{{ isEditMode ? '编辑文章' : 'Markdown 编辑器' }}</span>
       </div>
       <div class="header-right">
         <el-button @click="handleSave(false)" :loading="saving">
@@ -20,7 +20,7 @@
     </header>
 
     <!-- 编辑区域 -->
-    <div class="editor-v2-body">
+    <div class="editor-v2-body" v-loading="loadingArticle">
       <!-- 标题 -->
       <el-input
         v-model="articleTitle"
@@ -277,7 +277,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount, shallowRef, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
@@ -295,6 +295,8 @@ import { openLogin } from '@/utils/authModal'
 import {
   uploadEditorImage,
   saveMarkdownArticle,
+  updateMarkdownArticle,
+  getMarkdownArticleDetail,
 } from '@/api/article/articleEditorV2Api'
 import ArticleTagInput from '@/components/ArticleTagInput.vue'
 import type { ArticleMarkdownDraftDTO } from '@/api/article/articleEditorV2Api'
@@ -304,6 +306,27 @@ import type { Editor } from '@tiptap/vue-3'
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
+
+// ==================== 编辑模式 ====================
+const editingArticleId = ref<number | null>(null)
+const editingUserId = ref<number | null>(null)
+const loadingArticle = ref(false)
+const isEditMode = computed(() => editingArticleId.value !== null)
+
+// 从路由 query 中获取编辑参数
+onMounted(() => {
+  const articleIdParam = route.query.articleId
+  const userIdParam = route.query.userId
+  if (articleIdParam && userIdParam) {
+    const articleId = Number(articleIdParam)
+    const userId = Number(userIdParam)
+    if (!isNaN(articleId) && !isNaN(userId)) {
+      editingArticleId.value = articleId
+      editingUserId.value = userId
+      loadExistingArticle(userId, articleId)
+    }
+  }
+})
 
 // ==================== 图片上传 ref ====================
 const imageInputRef = ref<HTMLInputElement | null>(null)
@@ -509,6 +532,47 @@ function removeCover() {
   }
 }
 
+// ==================== 加载已有文章（编辑模式） ====================
+async function loadExistingArticle(userId: number, articleId: number) {
+  loadingArticle.value = true
+  try {
+    const detail = await getMarkdownArticleDetail(userId, articleId)
+
+    articleTitle.value = detail.article.title || ''
+    articleSummary.value = detail.article.summary || ''
+    articleTags.value = detail.tagVOs?.map((t) => t.displayName) || []
+
+    // 封面图：加载已有 URL 作为预览
+    if (detail.article.coverAssetUrl) {
+      coverPreviewUrl.value = detail.article.coverAssetUrl
+    }
+
+    // Markdown → HTML，然后设置编辑器内容
+    if (detail.contentMd) {
+      const htmlContent = mdParser.render(detail.contentMd)
+      // 需要等编辑器初始化完成后再设置内容
+      if (editor.value) {
+        editor.value.commands.setContent(htmlContent)
+      } else {
+        // 编辑器尚未初始化，延迟设置
+        const timer = setInterval(() => {
+          if (editor.value) {
+            editor.value.commands.setContent(htmlContent)
+            clearInterval(timer)
+          }
+        }, 100)
+      }
+    }
+  } catch (e: any) {
+    console.error('加载文章失败', e)
+    ElMessage.error(e?.message || '加载文章失败')
+    editingArticleId.value = null
+    editingUserId.value = null
+  } finally {
+    loadingArticle.value = false
+  }
+}
+
 // ==================== 保存/发布 ====================
 async function handleSave(isPublish: boolean) {
   // 登录检查
@@ -544,9 +608,21 @@ async function handleSave(isPublish: boolean) {
       tags: articleTags.value.length > 0 ? articleTags.value : undefined,
     }
 
-    await saveMarkdownArticle(dto, coverImage.value || undefined)
+    if (isEditMode.value && editingArticleId.value && editingUserId.value) {
+      // 编辑模式：更新已有文章
+      await updateMarkdownArticle(
+        editingUserId.value,
+        editingArticleId.value,
+        dto,
+        coverImage.value || undefined
+      )
+      ElMessage.success(isPublish ? '发布成功' : '草稿已保存')
+    } else {
+      // 新建模式：创建文章
+      await saveMarkdownArticle(dto, coverImage.value || undefined)
+      ElMessage.success(isPublish ? '发布成功' : '草稿已保存')
+    }
 
-    ElMessage.success(isPublish ? '发布成功' : '草稿已保存')
     router.push('/Person')
   } catch (e: any) {
     console.error('保存失败', e)

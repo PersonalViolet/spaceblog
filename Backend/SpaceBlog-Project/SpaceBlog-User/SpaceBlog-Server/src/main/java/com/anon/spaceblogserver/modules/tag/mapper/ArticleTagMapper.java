@@ -45,4 +45,11 @@ public interface ArticleTagMapper {
 
     @Select("select tag_id, display_name from x_article_tag where article_id = #{targetId}")
     List<TagVO> selectArticleTagRelationsByArticleId(@Param("targetId") Long targetId);
+
+    /**
+     * 删除指定文章的所有标签关联关系（编辑文章时先删后建）。
+     * @param articleId 文章 ID
+     * @return 删除的关联数量
+     */
+    int deleteByArticleId(@Param("articleId") Long articleId);
 }

@@ -161,6 +161,15 @@ public interface ArticleService {
      * @return Markdown 文章详情 VO
      */
     ArticleMarkdownDetailVO getMarkdownArticleByArticleId(Long userId, Long articleId);
+
+    /**
+     * 更新 Markdown 格式的文章（v2 编辑接口使用）
+     *
+     * @param dto        请求体
+     * @param coverImage 封面图片（可为 null，为 null 时不更新封面）
+     * @param articleId  文章 ID
+     */
+    void updateMarkdownArticle(ArticleMarkdownDraftDTO dto, MultipartFile coverImage, Long articleId);
 }
 
 

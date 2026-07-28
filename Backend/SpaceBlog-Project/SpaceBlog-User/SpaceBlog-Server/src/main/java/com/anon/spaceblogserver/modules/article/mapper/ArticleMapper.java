@@ -89,6 +89,20 @@ public interface ArticleMapper {
      * @return 文章内容实体，可能为 null
      */
     ArticleContent selectArticleContentByArticleId(@Param("articleId") Long articleId);
+
+    /**
+     * 更新文章元数据（v2 编辑接口使用）
+     * @param article 文章实体
+     * @return 影响行数
+     */
+    int updateArticle(Article article);
+
+    /**
+     * 更新文章 Markdown 内容（v2 编辑接口使用）
+     * @param articleContent 文章内容实体
+     * @return 影响行数
+     */
+    int updateArticleContent(ArticleContent articleContent);
 }
 
 

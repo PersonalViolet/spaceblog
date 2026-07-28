@@ -428,6 +428,32 @@
         FROM x_article_content
         WHERE article_id = #{articleId}
     </select>
+
+    <!-- 更新文章元数据（v2 编辑接口使用） -->
+    <update id="updateArticle"
+            parameterType="com.anon.spaceblogserver.modules.article.POJO.Entity.Article">
+        UPDATE x_article
+        SET title           = #{title},
+            summary         = #{summary},
+            cover_asset_id  = #{coverAssetId},
+            cover_asset_url = #{coverAssetUrl},
+            status          = #{status},
+            published_at    = #{publishedAt},
+            version         = #{version},
+            remark          = #{remark},
+            user_update_by  = #{userUpdateBy},
+            update_time     = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新文章 Markdown 内容（v2 编辑接口使用） -->
+    <update id="updateArticleContent"
+            parameterType="com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleContent">
+        UPDATE x_article_content
+        SET content_md  = #{contentMd},
+            update_time = #{updateTime}
+        WHERE article_id = #{articleId}
+    </update>
 </mapper>
 
 

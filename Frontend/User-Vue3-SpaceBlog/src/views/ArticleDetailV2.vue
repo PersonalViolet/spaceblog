@@ -348,7 +348,9 @@ async function handleStatusChange(status: string) {
 }
 
 function goToEdit(event?: MouseEvent) {
-  navigate(`/editor-v2`, event)
+  if (!article.value) return
+  const userId = route.params.userId
+  navigate(`/editor-v2?articleId=${article.value.id}&userId=${userId}`, event)
 }
 
 function goToAuthorProfile(event?: MouseEvent) {

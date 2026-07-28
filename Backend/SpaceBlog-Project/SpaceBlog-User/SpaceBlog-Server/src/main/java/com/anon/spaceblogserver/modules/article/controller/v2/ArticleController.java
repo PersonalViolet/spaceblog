@@ -85,6 +85,31 @@ public class ArticleController extends BaseController {
     }
 
     /**
+     * 更新 Markdown 格式的文章（v2 编辑接口）
+     *
+     * <p>请求格式：{@code multipart/form-data}
+     *
+     * @param articleMarkdownDraftDTOJson JSON 序列化的 {@link ArticleMarkdownDraftDTO}
+     * @param coverImage                  封面图片（可选，不传则保留原封面）
+     * @param userId                      文章作者的用户 ID
+     * @param articleId                   文章 ID
+     * @return 操作结果
+     */
+    @PutMapping(value = "/{userId}/{articleId}", consumes = "multipart/form-data")
+    public AjaxResult updateMarkdownArticle(
+            @RequestPart("articleMarkdownDraftDTOJSON") String articleMarkdownDraftDTOJson,
+            @RequestPart(value = "coverImage", required = false) MultipartFile coverImage,
+            @PathVariable("userId") Long userId,
+            @PathVariable("articleId") Long articleId) {
+
+        ArticleMarkdownDraftDTO dto = JSON.parseObject(
+                articleMarkdownDraftDTOJson, ArticleMarkdownDraftDTO.class);
+        log.info("进入请求 PUT /api/article/v2/{}/{} -> {}", userId, articleId, dto);
+        articleService.updateMarkdownArticle(dto, coverImage, articleId);
+        return AjaxResult.success();
+    }
+
+    /**
      * 编辑器内上传图片（v2 专用）
      *
      * <p>上传图片到 OSS，返回图片 URL 和对应的 Markdown 图片语法，
