@@ -352,7 +352,7 @@ function goToEdit() {
 
 function goToAuthorProfile() {
   if (authorInfo.value) {
-    router.push(`/Person`)
+    router.push(`/Person?userId=${authorInfo.value.userId}`)
   }
 }
 

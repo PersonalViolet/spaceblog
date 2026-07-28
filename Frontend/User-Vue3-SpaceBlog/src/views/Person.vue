@@ -20,8 +20,8 @@
         </div>
         <div class="base-info">
           <div v-if="!isEditing">
-            <h2 class="username" 
-              @click="isSelf && startEdit()" 
+            <h2 class="username"
+              @click="isSelf && startEdit()"
               :title="isSelf ? '点击修改用户名' : ''"
               :style="{ cursor: isSelf ? 'pointer' : 'default' }"
             >
@@ -59,8 +59,8 @@
           </div>
         </div>
         <div v-if="!isEditing">
-          <p class="intro" 
-            @click="isSelf && startEdit()" 
+          <p class="intro"
+            @click="isSelf && startEdit()"
             :title="isSelf ? '点击修改简介' : ''"
             :style="{ cursor: isSelf ? 'pointer' : 'default' }"
           >
@@ -202,9 +202,6 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getUserInfoItem,
   getSessionUserInfoItem,
-  setUserInfoItem,
-  removeSessionUserInfoItem,
-  removeUserInfoItem,
   updateUserInfoItem,
   type UserInfoItem
 } from '@/utils/Storage'
@@ -216,7 +213,6 @@ import {
 import {
   type PageResult
 } from '@/api/PageResult'
-import { formatDate } from '@/utils/format-date'
 import ArticlePreviewCard from '@/components/ArticlePreviewCard.vue'
 import type { ArticlePreviewItem } from '@/components/ArticlePreviewCard.vue'
 
@@ -239,11 +235,11 @@ const isSelf = computed(() => {
   const localUser = currentLocalUser.value
   // If not logged in, cannot be "self" in the context of editing
   if (!localUser || !localUser.id) return false
-  
+
   const queryId = Number(route.query.userId)
   // If no query ID, it is the default "My Profile" page
   if (!queryId) return true
-  
+
   // If query ID exists, check if it matches logged in user
   return queryId === localUser.id
 })
@@ -311,7 +307,7 @@ function handleFileChange(event: Event) {
   const target = event.target as HTMLInputElement
   if (target.files && target.files.length > 0) {
     const file = target.files[0]
-    
+
     // 添加类型检查确保file不为undefined
     if (!file) {
       ElMessage.warning('请选择有效的文件')
@@ -322,7 +318,7 @@ function handleFileChange(event: Event) {
       ElMessage.warning('请选择 jpg/png/gif 格式的图片')
       return
     }
-    
+
     // 验证文件大小 (10MB)
     if (file.size > 10 * 1024 * 1024) {
       ElMessage.warning('图片大小不能超过 10MB')
@@ -330,14 +326,14 @@ function handleFileChange(event: Event) {
     }
 
     avatarFile.value = file
-    
+
     // 生成预览
     const reader = new FileReader()
     reader.onload = (e) => {
       previewAvatarUrl.value = e.target?.result as string
     }
     reader.readAsDataURL(file)
-    
+
     // 如果没有在编辑模式，自动进入编辑模式
     if (!isEditing.value) {
       startEdit()
@@ -392,18 +388,18 @@ async function saveChanges() {
   isSubmitting.value = true
   try {
     const formData = new FormData()
-    
+
     // 构造 DTO 对象
     const userProfileDTO: UserProfileDTO = {
       userId: userInfo.value.id,
       username: editForm.username,
       intro: editForm.intro
     }
-    
+
     // 将 DTO 对象转换为 JSON 字符串并作为 userProfileDTOJSON 字段添加
     // 后端 @RequestPart("userProfileDTOJSON") String userProfileDTOJSON 接收字符串
     formData.append('userProfileDTOJSON', JSON.stringify(userProfileDTO))
-    
+
     // 添加头像文件
     if (avatarFile.value) {
       formData.append('avatar', avatarFile.value)
@@ -413,7 +409,7 @@ async function saveChanges() {
     // 如果完全没变，其实后端更新也没问题，或者前端拦截
     const isProfileChanged = editForm.username !== userInfo.value.username || editForm.intro !== (userInfo.value.intro || '')
     const isAvatarChanged = !!avatarFile.value
-    
+
     if (!isProfileChanged && !isAvatarChanged) {
       ElMessage.info('未检测到修改')
       isEditing.value = false
@@ -422,9 +418,9 @@ async function saveChanges() {
     }
 
     await updateUserProfile(userInfo.value.id, formData)
-    
+
     ElMessage.success('修改成功')
-    
+
     // 更新本地数据
     const userInfoItem: UserInfoItem = getSessionUserInfoItem() || getUserInfoItem()
     userInfoItem.username = editForm.username
@@ -438,7 +434,7 @@ async function saveChanges() {
     }
     // 更新 store 用户名
     userStore.updateUsername(editForm.username)
-    
+
     // 清理状态
     isEditing.value = false
     avatarFile.value = null
@@ -451,7 +447,7 @@ async function saveChanges() {
 
 
     await loadUserInfo()
-    
+
   } catch (error: any) {
     console.error('更新用户信息失败:', error)
     ElMessage.error(error.message || '更新失败，请稍后重试')
@@ -577,13 +573,13 @@ function handleArticleClick(article: Article) {
 // 获取用户信息
 async function loadUserInfo() {
   const queryUserId = Number(route.query.userId)
-  
+
   // Case 1: Viewing specific user (could be self or others)
   if (queryUserId) {
     try {
       const UserProfileVO = await getUserProfile(queryUserId)
       updateUserInfoState(UserProfileVO)
-      
+
       // If viewing self via query param, sync to store
       if (currentLocalUser.value && currentLocalUser.value.id === queryUserId) {
         syncToStore(UserProfileVO)
@@ -597,7 +593,7 @@ async function loadUserInfo() {
 
   // Case 2: Viewing self (default)
   const parsedUserInfo = getSessionUserInfoItem() || getUserInfoItem()
-  
+
   if (parsedUserInfo && parsedUserInfo.id) {
     try {
       const UserProfileVO = await getUserProfile(parsedUserInfo.id)
@@ -635,7 +631,7 @@ function syncToStore(data: UserProfileVO) {
 // 从存储中获取用户信息并解析（备选方案）
 function loadUserInfoFromStorage() {
   const parsedUserInfo = getSessionUserInfoItem() || getUserInfoItem()
-  
+
   if (parsedUserInfo) {
     try {
       userInfo.value = {
@@ -659,12 +655,6 @@ function loadUserInfoFromStorage() {
 // Watch for route query changes to reload data
 watch(() => route.query.userId, (newId: any) => {
   loadUserInfo()
-  // Article fetch relies on userInfo.id, so we need to wait for userInfo to update or pass ID directly
-  // Actually loadUserInfo updates userInfo.value.id, so we can call fetchArticles after it.
-  // But since loadUserInfo is async, we should probably call fetchArticles inside or after it.
-  // Simpler: just call both. fetchArticles reads userInfo.value.id.
-  // We need to make sure userInfo is updated before fetching articles.
-  // Let's chain them in the watch.
 })
 
 watch(() => userInfo.value.id, (newId: number) => {
