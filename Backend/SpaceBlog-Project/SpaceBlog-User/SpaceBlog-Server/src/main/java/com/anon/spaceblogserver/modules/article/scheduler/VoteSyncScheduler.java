@@ -16,8 +16,15 @@ public class VoteSyncScheduler {
 
     @Scheduled(fixedRate = 5 * 60 * 1000) // 每五分钟执行一次
     public void syncVote() {
-        log.info("开始执行点赞同步任务...");
+        log.info("开始执行评论点赞同步任务...");
         Boolean result = articleService.syncVote();
-        log.info("点赞同步任务执行完成。");
+        log.info("评论点赞同步任务执行完成。");
+    }
+
+    @Scheduled(fixedRate = 5 * 60 * 1000) // 每五分钟执行一次
+    public void syncLikeAndStar() {
+        log.info("开始执行文章点赞/收藏同步任务...");
+        Boolean result = articleService.syncLikeAndStar();
+        log.info("文章点赞/收藏同步任务执行完成。");
     }
 }

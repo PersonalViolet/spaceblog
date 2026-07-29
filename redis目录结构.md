@@ -115,3 +115,27 @@ Redis Set数据结构；
 Redis Set数据结构；
 
 存储的值：{commentId}
+
+## likes
+
+### users
+
+#### :{userId}
+
+Redis Hash数据结构；
+
+field=articleId，value=1 表示已点赞 / 0 表示已取消
+
+HSET articles:likes:users:1001 12345 1
+
+## stars
+
+### users
+
+#### :{userId}
+
+Redis Hash数据结构；
+
+field=articleId，value=1 表示已收藏 / 0 表示已取消
+
+HSET articles:stars:users:1001 12345 1

@@ -91,7 +91,8 @@
                 · 更新于 {{ formatTime(article.updateTime ?? '') }}
               </span>
               <span>· {{ article.views }} 阅读</span>
-              <span>· {{ article.likes }} 赞</span>
+              <span>· {{ displayLikes }} 赞</span>
+              <span>· {{ displayStars }} 收藏</span>
             </div>
 
             <!-- 移动端目录（可折叠） -->
@@ -146,16 +147,41 @@
               ref="articleBodyRef"
             />
 
-            <!-- 点赞 -->
+            <!-- 点赞 & 收藏 -->
             <div class="article-like-bar">
               <el-button
                 :type="liked ? 'primary' : 'default'"
                 size="large"
                 round
+                :loading="likeLoading"
                 @click="toggleLike"
               >
-                <el-icon><Star /></el-icon>
+                <!-- 大拇指 SVG 图标 -->
+                <svg
+                  class="thumbs-up-icon"
+                  :class="{ filled: liked }"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3m7-2V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14Z"/>
+                </svg>
                 赞 {{ displayLikes }}
+              </el-button>
+              <el-button
+                :type="starred ? 'warning' : 'default'"
+                size="large"
+                round
+                :loading="starLoading"
+                @click="toggleStar"
+              >
+                <el-icon><Star /></el-icon>
+                收藏 {{ displayStars }}
               </el-button>
             </div>
           </article>
@@ -201,9 +227,8 @@ import hljs from 'highlight.js'
 import 'highlight.js/styles/github.css'
 
 import { getMarkdownArticleDetail } from '@/api/article/articleEditorV2Api'
-import { updateArticleStatus } from '@/api/article/userArticleApi'
+import { updateArticleStatus, incrementArticleViews, toggleArticleLike, toggleArticleStar, getArticleLikeStatus, getArticleStarStatus } from '@/api/article/userArticleApi'
 import { getUserProfile } from '@/api/user/UserProfileApi'
-import { incrementArticleViews } from '@/api/article/userArticleApi'
 import { useUserStore } from '@/stores/user'
 import Comment from '@/components/Comment.vue'
 import type { ArticleMarkdownDetailVO, TagVO, Article } from '@/api/article/articleEditorV2Api'
@@ -238,6 +263,9 @@ const isOwner = ref(false)
 const tagVOs = ref<TagVO[]>([])
 const authorInfo = ref<UserProfileVO | null>(null)
 const liked = ref(false)
+const starred = ref(false)
+const likeLoading = ref(false)
+const starLoading = ref(false)
 const articleBodyRef = ref<HTMLElement | null>(null)
 const tocExpanded = ref(false) // 移动端目录展开/折叠
 
@@ -248,8 +276,11 @@ const renderedMarkdown = computed(() => {
 })
 
 const displayLikes = computed(() => {
-  const base = article.value?.likes || 0
-  return liked.value ? base + 1 : base
+  return article.value?.likes || 0
+})
+
+const displayStars = computed(() => {
+  return article.value?.stars || 0
 })
 
 const statusLabel = computed(() => {
@@ -318,6 +349,10 @@ async function loadArticle() {
 
     // 增量浏览量
     incrementArticleViews(articleId).catch(() => {})
+
+    // 获取点赞/收藏状态
+    getArticleLikeStatus(articleId).then((s: boolean) => { liked.value = s }).catch(() => {})
+    getArticleStarStatus(articleId).then((s: boolean) => { starred.value = s }).catch(() => {})
   } catch (e: any) {
     console.error('加载文章失败', e)
     if (e?.response?.status === 403) {
@@ -330,8 +365,42 @@ async function loadArticle() {
 }
 
 // ==================== 操作 ====================
-function toggleLike() {
-  liked.value = !liked.value
+async function toggleLike() {
+  if (!article.value || likeLoading.value) return
+  likeLoading.value = true
+  try {
+    // 已点赞则取消(isLike=false)，未点赞则点赞(isLike=true)
+    const newLikeState = !liked.value
+    const result = await toggleArticleLike(article.value.id, newLikeState)
+    liked.value = result
+    // 更新文章点赞数（乐观更新）
+    if (article.value.likes !== undefined) {
+      article.value.likes += result ? 1 : -1
+    }
+  } catch {
+    // 拦截器已处理错误提示
+  } finally {
+    likeLoading.value = false
+  }
+}
+
+async function toggleStar() {
+  if (!article.value || starLoading.value) return
+  starLoading.value = true
+  try {
+    // 已收藏则取消(isLike=false)，未收藏则收藏(isLike=true)
+    const newStarState = !starred.value
+    const result = await toggleArticleStar(article.value.id, newStarState)
+    starred.value = result
+    // 更新文章收藏数（乐观更新）
+    if (article.value.stars !== undefined) {
+      article.value.stars += result ? 1 : -1
+    }
+  } catch {
+    // 拦截器已处理错误提示
+  } finally {
+    starLoading.value = false
+  }
 }
 
 async function handleStatusChange(status: string) {
@@ -636,12 +705,23 @@ watch(() => route.params.articleId, () => {
   margin: 24px 0;
 }
 
-/* 点赞栏 */
+/* 点赞 & 收藏栏 */
 .article-like-bar {
-  text-align: center;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
   margin-top: 40px;
   padding-top: 24px;
   border-top: 1px solid #f0f0f0;
+}
+
+/* 大拇指图标 */
+.thumbs-up-icon {
+  transition: all 0.2s;
+}
+.thumbs-up-icon.filled {
+  fill: currentColor;
+  stroke: none;
 }
 
 /* 评论区 */

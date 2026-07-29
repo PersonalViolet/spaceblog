@@ -19,17 +19,16 @@ import com.anon.spaceblogserver.modules.article.POJO.DTO.*;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleComment;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleCommentVote;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleView;
-import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleBlockVO;
-import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleCommentVO;
-import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleDetailVO;
-import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleMarkdownDetailVO;
-import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleWithUsernameVO;
-import com.anon.spaceblogserver.modules.article.POJO.VO.CommentListVO;
+import com.anon.spaceblogserver.modules.article.POJO.VO.*;
 import com.anon.spaceblogserver.modules.article.constants.*;
 import com.anon.spaceblogserver.modules.article.mapper.ArticleCommentMapper;
 import com.anon.spaceblogserver.modules.article.mapper.ArticleCommentVoteMapper;
 import com.anon.spaceblogserver.modules.article.mapper.ArticleMapper;
+import com.anon.spaceblogserver.modules.article.mapper.ArticleLikesMapper;
+import com.anon.spaceblogserver.modules.article.mapper.ArticleStarsMapper;
 import com.anon.spaceblogserver.modules.article.mapper.ArticleViewsMapper;
+import com.anon.common.POJO.Entity.ArticleLikes;
+import com.anon.common.POJO.Entity.ArticleStars;
 import com.anon.spaceblogserver.modules.article.mq.message.ArticleCreateData;
 import com.anon.spaceblogserver.modules.article.service.ArticleService;
 import com.anon.spaceblogserver.modules.file.api.FileWriteApi;
@@ -77,6 +76,8 @@ public class ArticleServiceImpl implements ArticleService {
     private final ArticleCommentMapper articleCommentMapper;
     private final ArticleViewsMapper articleViewsMapper;
     private final ArticleCommentVoteMapper articleCommentVoteMapper;
+    private final ArticleLikesMapper articleLikesMapper;
+    private final ArticleStarsMapper articleStarsMapper;
     private final FileWriteApi fileWriteApi;
     private final UserReadApi userReadApi;
     private final StringRedisTemplate stringRedisTemplate;
@@ -90,6 +91,8 @@ public class ArticleServiceImpl implements ArticleService {
                               ArticleCommentMapper articleCommentMapper,
                               ArticleViewsMapper articleViewsMapper,
                               ArticleCommentVoteMapper articleCommentVoteMapper,
+                              ArticleLikesMapper articleLikesMapper,
+                              ArticleStarsMapper articleStarsMapper,
                               FileWriteApi fileWriteApi,
                               UserReadApi userReadApi,
                               StringRedisTemplate stringRedisTemplate,
@@ -102,6 +105,8 @@ public class ArticleServiceImpl implements ArticleService {
         this.articleCommentMapper = articleCommentMapper;
         this.articleViewsMapper = articleViewsMapper;
         this.articleCommentVoteMapper = articleCommentVoteMapper;
+        this.articleLikesMapper = articleLikesMapper;
+        this.articleStarsMapper = articleStarsMapper;
         this.fileWriteApi = fileWriteApi;
         this.userReadApi = userReadApi;
         this.stringRedisTemplate = stringRedisTemplate;
@@ -511,7 +516,14 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 3. 查询
         List<ArticleCommentVO> comments = articleCommentMapper.selectRootComments(articleId, likeCount, lastCreateTime, id, limit);
-
+        Long currentUserId = userReadApi.getCurrentUserId();
+        if (currentUserId != null) {
+            for (ArticleCommentVO comment : comments) {
+                // 查询用户对评论的点赞状态
+                Integer vote = getUserCommentVoteStatus(currentUserId, comment.getId());
+                comment.setCurrentUserVote(vote);
+            }
+        }
         // 4. 构建返回结果
         CommentListVO vo = new CommentListVO();
         vo.setComments(comments);
@@ -550,6 +562,14 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 3. 查询
         List<ArticleCommentVO> comments = articleCommentMapper.selectRootCommentsByTime(articleId, lastCreateTime, id, limit);
+        Long currentUserId = userReadApi.getCurrentUserId();
+        if (currentUserId != null) {
+            for (ArticleCommentVO comment : comments) {
+                // 查询用户对评论的点赞状态
+                Integer vote = getUserCommentVoteStatus(currentUserId, comment.getId());
+                comment.setCurrentUserVote(vote);
+            }
+        }
 
         // 4. 构建返回结果
         CommentListVO vo = new CommentListVO();
@@ -625,7 +645,14 @@ public class ArticleServiceImpl implements ArticleService {
                 queryDTO.getLastId(),
                 queryDTO.getLimit()
         );
-
+        Long currentUserId = userReadApi.getCurrentUserId();
+        if (currentUserId != null) {
+            for (ArticleCommentVO comment : comments) {
+                // 查询用户对评论的点赞状态
+                Integer vote = getUserCommentVoteStatus(currentUserId, comment.getId());
+                comment.setCurrentUserVote(vote);
+            }
+        }
         // 5. 构建返回结果
         CommentListVO vo = new CommentListVO();
         vo.setComments(comments);
@@ -781,11 +808,10 @@ public class ArticleServiceImpl implements ArticleService {
         } else if (setOperations.isMember(statelessKey, commentId.toString())) {
             return ArticleCommentVoteConstants.STATELESS;
         } else {
-            //TODO 以后增加一个层级的缓存，先查Redis，再查数据库，减少数据库压力
-            Object vote = stringRedisTemplate.opsForHash().get(RedisKeyConstants.ARTICLES_COMMENTS_SHOWSTATUS_USERS_DATA_KEY + userId.toString(), commentId.toString());
-            if (vote != null){
-                return (Integer) vote;
-            }
+//            Object vote = stringRedisTemplate.opsForHash().get(RedisKeyConstants.ARTICLES_COMMENTS_SHOWSTATUS_USERS_DATA_KEY + userId.toString(), commentId.toString());
+//            if (vote != null){
+//                return (Integer) vote;
+//            }
             log.info("用户 {} 的评论 {} 的投票状态未缓存，正在查询数据库", userId, commentId);
             return articleCommentVoteMapper.selectCommentVoteStatusByUserIdAndCommentId(userId, commentId);
         }
@@ -854,7 +880,6 @@ public class ArticleServiceImpl implements ArticleService {
     @Transactional
     @Override
     public Boolean syncVote() {
-        //TODO 发散思维，该段逻辑似乎在收藏、投币等功能有相似之处，该段之所以有点复杂是因为有三种状态————点赞、点踩、无状态，且三者之间是互斥的，但前面的收藏、投币功能没有这个问题，并且好像只有两个状态，日后可以抽象出一个通用方法来处理这类功能，减少代码重复度
         Set<String> userLikesKeys = stringRedisTemplate.keys(RedisKeyConstants.ARTICLES_COMMENTS_LIKES_USERS_KEY + "*");
         Set<String> userDislikesKeys = stringRedisTemplate.keys(RedisKeyConstants.ARTICLES_COMMENTS_DISLIKES_USERS_KEY + "*");
         Set<String> userStatelessKeys = stringRedisTemplate.keys(RedisKeyConstants.ARTICLES_COMMENTS_STATELESS_USERS_KEY + "*");
@@ -1356,6 +1381,282 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         log.info("Markdown 文章更新完成，articleId={}, userId={}", articleId, userId);
+    }
+
+    // ==================== 文章点赞 ====================
+
+    @Override
+    public int toggleArticleLike(Long userId, Long articleId, Boolean isLike) {
+        // 1. 参数校验
+        if (userId == null || articleId == null || isLike == null) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "参数不完整");
+        }
+
+        // 2. 校验文章是否存在
+        Article article = articleMapper.selectArticleById(articleId);
+        if (article == null) {
+            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
+        }
+
+        // 3. 执行原子设置（Redis Lua 脚本，Hash 结构）
+        String userLikeKey = RedisKeyConstants.ARTICLES_LIKES_USERS_KEY + userId;
+        int isLikeInt = Boolean.TRUE.equals(isLike) ? 1 : 0;
+
+        DefaultRedisScript<Long> setScript = new DefaultRedisScript<>();
+        setScript.setScriptSource(new ResourceScriptSource(
+                new ClassPathResource(RedisLuaConstants.ARTICLE_LIKE_TOGGLE_LUA_SCRIPT_PATH)));
+        setScript.setResultType(Long.class);
+
+        Long result = stringRedisTemplate.execute(setScript,
+                List.of(userLikeKey), articleId.toString(), String.valueOf(isLikeInt));
+
+        if (result == null) {
+            throw new ClientException(HttpStatus.ERROR, "操作失败，请稍后重试");
+        }
+
+        log.info("用户 {} 对文章 {} 的点赞状态设置为: {}", userId, articleId, result == 1 ? "已点赞" : "已取消");
+
+        // 4. 触发延迟同步任务
+        delayHandleArticleLikesAndStars();
+
+        return result.intValue();
+    }
+
+    @Override
+    public boolean getArticleLikeStatus(Long userId, Long articleId) {
+        if (userId == null || articleId == null) {
+            return false;
+        }
+        String userLikeKey = RedisKeyConstants.ARTICLES_LIKES_USERS_KEY + userId;
+        Object fieldValue = stringRedisTemplate.opsForHash().get(userLikeKey, articleId.toString());
+        // 若 Redis Hash 中不存在该字段，查询数据库确认
+        if (fieldValue == null) {
+            Boolean dbStatus = articleLikesMapper.selectStatusByArticleIdAndUserId(articleId, userId);
+            return Boolean.TRUE.equals(dbStatus);
+        }
+        return "1".equals(fieldValue.toString());
+    }
+
+    // ==================== 文章收藏 ====================
+
+    @Override
+    public int toggleArticleStar(Long userId, Long articleId, Boolean isStar) {
+        // 1. 参数校验
+        if (userId == null || articleId == null || isStar == null) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "参数不完整");
+        }
+
+        // 2. 校验文章是否存在
+        Article article = articleMapper.selectArticleById(articleId);
+        if (article == null) {
+            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
+        }
+
+        // 3. 执行原子设置（Redis Lua 脚本，Hash 结构）
+        String userStarKey = RedisKeyConstants.ARTICLES_STARS_USERS_KEY + userId;
+        int isLikeInt = Boolean.TRUE.equals(isStar) ? 1 : 0;
+
+        DefaultRedisScript<Long> setScript = new DefaultRedisScript<>();
+        setScript.setScriptSource(new ResourceScriptSource(
+                new ClassPathResource(RedisLuaConstants.ARTICLE_LIKE_TOGGLE_LUA_SCRIPT_PATH)));
+        setScript.setResultType(Long.class);
+
+        Long result = stringRedisTemplate.execute(setScript,
+                List.of(userStarKey), articleId.toString(), String.valueOf(isLikeInt));
+
+        if (result == null) {
+            throw new ClientException(HttpStatus.ERROR, "操作失败，请稍后重试");
+        }
+
+        log.info("用户 {} 对文章 {} 的收藏状态设置为: {}", userId, articleId, result == 1 ? "已收藏" : "已取消");
+
+        // 4. 触发延迟同步任务
+        delayHandleArticleLikesAndStars();
+
+        return result.intValue();
+    }
+
+    @Override
+    public boolean getArticleStarStatus(Long userId, Long articleId) {
+        if (userId == null || articleId == null) {
+            return false;
+        }
+        String userStarKey = RedisKeyConstants.ARTICLES_STARS_USERS_KEY + userId;
+        Object fieldValue = stringRedisTemplate.opsForHash().get(userStarKey, articleId.toString());
+        // 若 Redis Hash 中不存在该字段，查询数据库确认
+        if (fieldValue == null) {
+            Boolean dbStatus = articleStarsMapper.selectStatusByArticleIdAndUserId(articleId, userId);
+            return Boolean.TRUE.equals(dbStatus);
+        }
+        return "1".equals(fieldValue.toString());
+    }
+
+    // ==================== 点赞/收藏数据同步 ====================
+
+    @Override
+    public Boolean syncLikeAndStar() {
+        log.info("开始同步文章点赞和收藏数据...");
+        // ---- 点赞同步（Hash 结构）----
+        Set<Long> allLikesArticleIds = new HashSet<>();
+        List<ArticleLikeCountVO> articleLikesCountVO = new ArrayList<>();
+        Set<String> userLikeKeys = stringRedisTemplate.keys(RedisKeyConstants.ARTICLES_LIKES_USERS_KEY + "*");
+        if (userLikeKeys != null && !userLikeKeys.isEmpty()) {
+            List<ArticleLikes> likesList = new ArrayList<>();
+            for (String key : userLikeKeys) {
+                String userIdStr = key.replace(RedisKeyConstants.ARTICLES_LIKES_USERS_KEY, "");
+                Long userId = Long.parseLong(userIdStr);
+                // 读取 Hash 中所有字段及状态值
+                Map<Object, Object> entries = stringRedisTemplate.opsForHash().entries(key);
+                if (entries != null && !entries.isEmpty()) {
+                    for (Map.Entry<Object, Object> entry : entries.entrySet()) {
+                        Long articleIdLong = Long.parseLong(entry.getKey().toString());
+                        int status = Integer.parseInt(entry.getValue().toString());
+                        allLikesArticleIds.add(articleIdLong);
+                        ArticleLikes like = new ArticleLikes();
+                        like.setArticleId(articleIdLong);
+                        like.setUserId(userId);
+                        like.setStatus(status); // 1=点赞, 0=取消
+                        likesList.add(like);
+                    }
+                }
+            }
+
+            if (!likesList.isEmpty()) {
+                int inserted = articleLikesMapper.batchInsertOrUpdate(likesList);
+                log.info("点赞数据同步完成，处理 {} 条记录", inserted);
+            }
+
+            // 汇总后一次性查询，避免循环覆盖
+            if (!allLikesArticleIds.isEmpty()) {
+                articleLikesCountVO = articleLikesMapper.selectLikeCountByArticleIds(allLikesArticleIds);
+            }
+        }
+
+        // ---- 收藏同步（Hash 结构）----
+        Set<Long> allStarsArticleIds = new HashSet<>();
+        List<ArticleStarCountVO> articleStarsCountVO = new ArrayList<>();
+        Set<String> userStarKeys = stringRedisTemplate.keys(RedisKeyConstants.ARTICLES_STARS_USERS_KEY + "*");
+        if (userStarKeys != null && !userStarKeys.isEmpty()) {
+            List<ArticleStars> starsList = new ArrayList<>();
+            for (String key : userStarKeys) {
+                String userIdStr = key.replace(RedisKeyConstants.ARTICLES_STARS_USERS_KEY, "");
+                Long userId = Long.parseLong(userIdStr);
+                // 读取 Hash 中所有字段及状态值
+                Map<Object, Object> entries = stringRedisTemplate.opsForHash().entries(key);
+                if (entries != null && !entries.isEmpty()) {
+                    for (Map.Entry<Object, Object> entry : entries.entrySet()) {
+                        Long articleIdLong = Long.parseLong(entry.getKey().toString());
+                        int status = Integer.parseInt(entry.getValue().toString());
+                        allStarsArticleIds.add(articleIdLong);
+                        ArticleStars star = new ArticleStars();
+                        star.setArticleId(articleIdLong);
+                        star.setUserId(userId);
+                        star.setStatus(status); // 1=收藏, 0=取消
+                        starsList.add(star);
+                    }
+                }
+            }
+
+            if (!starsList.isEmpty()) {
+                int inserted = articleStarsMapper.batchInsertOrUpdate(starsList);
+                log.info("收藏数据同步完成");
+            }
+
+            // 汇总后一次性查询，避免循环覆盖
+            if (!allStarsArticleIds.isEmpty()) {
+                articleStarsCountVO = articleStarsMapper.selectStarCountByArticleIds(allStarsArticleIds);
+            }
+
+        }
+
+        // ---- 更新文章计数（合并 Likes + Stars 后批量更新）----
+        if (!articleStarsCountVO.isEmpty() || !articleLikesCountVO.isEmpty()) {
+            List<ArticleLikeCountVO> finalArticleLikesCountVO = articleLikesCountVO;
+            List<ArticleStarCountVO> finalArticleStarsCountVO = articleStarsCountVO;
+            transactionTemplate.execute(new TransactionCallbackWithoutResult() {
+                @Override
+                protected void doInTransactionWithoutResult(TransactionStatus status) {
+                    try {
+                        // 以 articleId 为 key，合并 Likes 和 Stars 数据
+                        Map<Long, UpdateArticleLikesAndStarsDTO> mergeMap = new LinkedHashMap<>();
+
+                        // 填入点赞计数
+                        for (ArticleLikeCountVO likeVO : finalArticleLikesCountVO) {
+                            UpdateArticleLikesAndStarsDTO dto = mergeMap.computeIfAbsent(
+                                    likeVO.getArticleId(),
+                                    k -> new UpdateArticleLikesAndStarsDTO());
+                            dto.setArticleId(likeVO.getArticleId());
+                            dto.setLikes(likeVO.getLikeCount());
+                        }
+
+                        // 填入收藏计数（同一 articleId 合并到已有 DTO）
+                        for (ArticleStarCountVO starVO : finalArticleStarsCountVO) {
+                            UpdateArticleLikesAndStarsDTO dto = mergeMap.computeIfAbsent(
+                                    starVO.getArticleId(),
+                                    k -> new UpdateArticleLikesAndStarsDTO());
+                            dto.setArticleId(starVO.getArticleId());
+                            dto.setStars(starVO.getStarCount());
+                        }
+
+                        List<UpdateArticleLikesAndStarsDTO> updateArticleLikesAndStarsDTOList =
+                                new ArrayList<>(mergeMap.values());
+
+                        if (!updateArticleLikesAndStarsDTOList.isEmpty()) {
+                            int updated = articleMapper.batchUpdateArticleLikesAndStars(
+                                    updateArticleLikesAndStarsDTOList);
+                            log.info("批量更新文章点赞/收藏数: {} 条", updated);
+                        }
+                    } catch (Exception e) {
+                        status.setRollbackOnly();
+                        log.error("更新文章点赞/收藏计数失败", e);
+                        throw e;
+                    }
+                }
+            });
+        }
+
+        // ---- 清理 Redis 中的点赞/收藏 Hash ----
+        if (userLikeKeys != null) {
+            for (String key : userLikeKeys) {
+                stringRedisTemplate.delete(key);
+            }
+        }
+        if (userStarKeys != null) {
+            for (String key : userStarKeys) {
+                stringRedisTemplate.delete(key);
+            }
+        }
+
+        log.info("文章点赞和收藏数据同步完成");
+        return true;
+    }
+
+    /**
+     * 触发延迟任务，处理文章点赞/收藏数据同步
+     */
+    private void delayHandleArticleLikesAndStars() {
+        RLock lock = redisson.getLock(RedisKeyConstants.ARTICLES_LIKES_LOCK_KEY);
+        boolean isLock = false;
+        try {
+            isLock = lock.tryLock(0, EXPIRED_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        if (!isLock) {
+            // 已有线程获取锁，直接返回
+            return;
+        }
+        scheduler.schedule(() -> {
+            try {
+                log.info("进入文章点赞/收藏延迟同步逻辑");
+                syncLikeAndStar();
+            } finally {
+                if (lock.isHeldByCurrentThread()) {
+                    lock.unlock();
+                }
+            }
+        }, DELAY_SECONDS, TimeUnit.SECONDS);
     }
 
     /**

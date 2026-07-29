@@ -1,5 +1,6 @@
 package com.anon.spaceblogserver.modules.article.mapper;
 
+import com.anon.spaceblogserver.modules.article.POJO.DTO.UpdateArticleLikesAndStarsDTO;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.Article;
 import com.anon.common.POJO.Entity.ArticleAsset;
 import com.anon.common.POJO.Entity.ArticleBlock;
@@ -103,6 +104,27 @@ public interface ArticleMapper {
      * @return 影响行数
      */
     int updateArticleContent(ArticleContent articleContent);
+
+    /**
+     * 批量更新文章点赞数（增量更新）
+     * @param articleLikesMap 文章ID → 点赞增量
+     * @return 影响行数
+     */
+    int batchUpdateArticleLikes(@Param("articleLikesMap") Map<Long, Long> articleLikesMap);
+
+    /**
+     * 批量更新文章收藏数（增量更新）
+     * @param articleStarsMap 文章ID → 收藏增量
+     * @return 影响行数
+     */
+    int batchUpdateArticleStars(@Param("articleStarsMap") Map<Long, Long> articleStarsMap);
+
+    /**
+     * 批量更新文章的点赞数和收藏数（绝对值更新，非增量）
+     * @param list DTO 列表，包含 articleId、likes、stars 的最终值
+     * @return 影响行数
+     */
+    int batchUpdateArticleLikesAndStars(@Param("list") List<UpdateArticleLikesAndStarsDTO> list);
 }
 
 

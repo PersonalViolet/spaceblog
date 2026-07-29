@@ -170,6 +170,50 @@ public interface ArticleService {
      * @param articleId  文章 ID
      */
     void updateMarkdownArticle(ArticleMarkdownDraftDTO dto, MultipartFile coverImage, Long articleId);
+
+    // ==================== 文章点赞 ====================
+
+    /**
+     * 设置文章点赞状态（点赞/取消点赞）
+     * @param userId    用户ID
+     * @param articleId 文章ID
+     * @param isLike    true=点赞, false=取消点赞
+     * @return 1=已点赞, 0=已取消
+     */
+    int toggleArticleLike(Long userId, Long articleId, Boolean isLike);
+
+    /**
+     * 获取用户对文章的点赞状态
+     * @param userId    用户ID
+     * @param articleId 文章ID
+     * @return true=已点赞, false=未点赞
+     */
+    boolean getArticleLikeStatus(Long userId, Long articleId);
+
+    // ==================== 文章收藏 ====================
+
+    /**
+     * 设置文章收藏状态（收藏/取消收藏）
+     * @param userId    用户ID
+     * @param articleId 文章ID
+     * @param isStar    true=收藏, false=取消收藏
+     * @return 1=已收藏, 0=已取消
+     */
+    int toggleArticleStar(Long userId, Long articleId, Boolean isStar);
+
+    /**
+     * 获取用户对文章的收藏状态
+     * @param userId    用户ID
+     * @param articleId 文章ID
+     * @return true=已收藏, false=未收藏
+     */
+    boolean getArticleStarStatus(Long userId, Long articleId);
+
+    /**
+     * 同步文章点赞和收藏数据（Redis → MySQL）
+     * @return 是否成功
+     */
+    Boolean syncLikeAndStar();
 }
 
 

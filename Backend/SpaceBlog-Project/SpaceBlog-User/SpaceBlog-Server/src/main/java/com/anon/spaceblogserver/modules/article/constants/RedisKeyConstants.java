@@ -16,6 +16,14 @@ public class RedisKeyConstants {
     public static final String ARTICLES_COMMENTS_SHOWSTATUS_USERS_DATA_KEY = "articles:comments:showstatus:users:data:";
     public static final String ARTICLES_COMMENTS_SHOWSTATUS_USERS_TS_KEY = "articles:comments:showstatus:users:ts:";
 
+    // Article Likes (文章点赞)
+    public static final String ARTICLES_LIKES_USERS_KEY = "articles:likes:users:";
+    public static final String ARTICLES_LIKES_LOCK_KEY = "articles:likes:lock:";
+
+    // Article Stars (文章收藏)
+    public static final String ARTICLES_STARS_USERS_KEY = "articles:stars:users:";
+    public static final String ARTICLES_STARS_LOCK_KEY = "articles:stars:lock:";
+
     // TTL
     public static final int ARTICLES_COMMENTS_COMMENTID_KEY_TTL = 24 * 3600;  //1天
 

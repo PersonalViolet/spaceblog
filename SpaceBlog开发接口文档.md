@@ -1641,7 +1641,7 @@ comments: [
   }
   ```
 
-###### 3.4.6.6获取评论状态
+###### 3.4.6.6获取评论状态（未完成）
 
 - **接口描述**：点赞/拉踩评论
 - **实现细节**：**Redis + 原子操作 + 异步落库**，涉及到的MySQL表：x_article_comments，x_article_comments_votes，涉及到的Redis表：articles:comments:likes:delta、articles:comments:likes:users:{userId}、articles:comments:dislikes:delta、articles:comments:dislikes:users:{userId}
@@ -1681,6 +1681,192 @@ comments: [
 - [(1 封私信) SQL里的WITH RECURSIVE 语句 - 知乎](https://zhuanlan.zhihu.com/p/700786743)
 - [26-进阶SQL-递归查询（with recursive） - 马铃薯1 - 博客园](https://www.cnblogs.com/REN-Murphy/p/17895024.html)
 - [分页优化之——游标分页-CSDN博客](https://blog.csdn.net/PhilipJ0303/article/details/146342326)
+
+##### 3.4.7 文章点赞
+
+- **接口描述**：设置文章点赞状态。传 `isLike=true` 则点赞，传 `isLike=false` 则取消点赞。使用 Redis 原子操作 + 异步落库。
+
+- **实现细节**：**Redis Lua 原子操作 + 异步落库**。Redis 使用 Hash 结构缓存用户对文章的点赞状态。涉及到的 MySQL 表：`x_article_likes`、`x_article`；涉及到的 Redis key：`articles:likes:users:{userId}`（Hash，field=articleId，value=1 表示已点赞 / 0 表示已取消）。
+
+- **请求 URL**：`/{articleId}/like`
+
+- **请求方法**：PUT
+
+- **请求头**：
+  - 无
+
+- **是否需要认证**：是
+
+- **需要的角色**: 无
+
+- **需要的权限**: 无
+
+- **请求参数(PUT请求)**：
+
+| 请求参数  | 类型    | 是否必传 | 说明                             | 示例值 |
+| --------- | ------- | -------- | -------------------------------- | ------ |
+| articleId | Integer | 是       | 文章ID（路径参数）               | 1      |
+| isLike    | Boolean | 是       | true=点赞，false=取消点赞        | true   |
+
+- **request示例**
+
+```
+/1/like?isLike=true
+```
+
+取消点赞：
+
+```
+/1/like?isLike=false
+```
+
+- **成功响应示例**：
+
+```json
+{
+    "code": 200,
+    "msg": "OK",
+    "data": true
+}
+```
+
+> `data` 为 `true` 表示已点赞，`false` 表示已取消点赞。
+
+##### 3.4.8 获取文章点赞状态
+
+- **接口描述**：获取当前登录用户对指定文章的点赞状态。
+
+- **实现细节**：先查询 Redis Hash `articles:likes:users:{userId}` 中对应 articleId 字段的值，若值为 "1" 则已点赞，若不存在则查询数据库确认。
+
+- **请求 URL**：`/{articleId}/like-status`
+
+- **请求方法**：GET
+
+- **请求头**：
+  - 无
+
+- **是否需要认证**：是
+
+- **需要的角色**: 无
+
+- **需要的权限**: 无
+
+- **请求参数**：
+
+| 请求参数  | 类型    | 是否必传 | 说明   | 示例值 |
+| --------- | ------- | -------- | ------ | ------ |
+| articleId | Integer | 是       | 文章ID | 1      |
+
+- **request示例**
+
+```
+/1/like-status
+```
+
+- **成功响应示例**：
+
+```json
+{
+    "code": 200,
+    "msg": "OK",
+    "data": true
+}
+```
+
+> `data` 为 `true` 表示已点赞，`false` 表示未点赞。
+
+##### 3.4.9 文章收藏
+
+- **接口描述**：设置文章收藏状态。传 `isLike=true` 则收藏，传 `isLike=false` 则取消收藏。使用 Redis 原子操作 + 异步落库。
+
+- **实现细节**：**Redis Lua 原子操作 + 异步落库**。Redis 使用 Hash 结构缓存用户对文章的收藏状态。涉及到的 MySQL 表：`x_article_stars`、`x_article`；涉及到的 Redis key：`articles:stars:users:{userId}`（Hash，field=articleId，value=1 表示已收藏 / 0 表示已取消）。
+
+- **请求 URL**：`/{articleId}/star`
+
+- **请求方法**：PUT
+
+- **请求头**：
+  - 无
+
+- **是否需要认证**：是
+
+- **需要的角色**: 无
+
+- **需要的权限**: 无
+
+- **请求参数(PUT请求)**：
+
+| 请求参数  | 类型    | 是否必传 | 说明                             | 示例值 |
+| --------- | ------- | -------- | -------------------------------- | ------ |
+| articleId | Integer | 是       | 文章ID（路径参数）               | 1      |
+| isStar    | Boolean | 是       | true=收藏，false=取消收藏        | true   |
+
+- **request示例**
+
+```
+/1/star?isStar=true
+```
+
+取消收藏：
+
+```
+/1/star?isStar=false
+```
+
+- **成功响应示例**：
+
+```json
+{
+    "code": 200,
+    "msg": "OK",
+    "data": true
+}
+```
+
+> `data` 为 `true` 表示已收藏，`false` 表示已取消收藏。
+
+##### 3.4.10 获取文章收藏状态
+
+- **接口描述**：获取当前登录用户对指定文章的收藏状态。
+
+- **实现细节**：先查询 Redis Hash `articles:stars:users:{userId}` 中对应 articleId 字段的值，若值为 "1" 则已收藏，若不存在则查询数据库确认。
+
+- **请求 URL**：`/{articleId}/star-status`
+
+- **请求方法**：GET
+
+- **请求头**：
+  - 无
+
+- **是否需要认证**：是
+
+- **需要的角色**: 无
+
+- **需要的权限**: 无
+
+- **请求参数**：
+
+| 请求参数  | 类型    | 是否必传 | 说明   | 示例值 |
+| --------- | ------- | -------- | ------ | ------ |
+| articleId | Integer | 是       | 文章ID | 1      |
+
+- **request示例**
+
+```
+/1/star-status
+```
+
+- **成功响应示例**：
+
+```json
+{
+    "code": 200,
+    "msg": "OK",
+    "data": true
+}
+```
+
+> `data` 为 `true` 表示已收藏，`false` 表示未收藏。
 
 ##### 
 

@@ -454,6 +454,55 @@
             update_time = #{updateTime}
         WHERE article_id = #{articleId}
     </update>
+
+    <!-- 批量更新文章点赞数（增量更新） -->
+    <update id="batchUpdateArticleLikes" parameterType="map">
+        UPDATE x_article
+        SET likes = CASE id
+        <foreach collection="articleLikesMap" item="increment" index="articleId">
+            WHEN #{articleId} THEN likes + #{increment}
+        </foreach>
+        END
+        WHERE id IN
+        <foreach collection="articleLikesMap" item="increment" index="articleId" open="(" close=")" separator=",">
+            #{articleId}
+        </foreach>
+    </update>
+
+    <!-- 批量更新文章收藏数（增量更新） -->
+    <update id="batchUpdateArticleStars" parameterType="map">
+        UPDATE x_article
+        SET stars = CASE id
+        <foreach collection="articleStarsMap" item="increment" index="articleId">
+            WHEN #{articleId} THEN stars + #{increment}
+        </foreach>
+        END
+        WHERE id IN
+        <foreach collection="articleStarsMap" item="increment" index="articleId" open="(" close=")" separator=",">
+            #{articleId}
+        </foreach>
+    </update>
+
+    <!-- 批量更新文章点赞数和收藏数（绝对值更新；null 字段不覆盖原值） -->
+    <update id="batchUpdateArticleLikesAndStars">
+        UPDATE x_article
+        <trim prefix="SET" suffixOverrides=",">
+            <trim prefix="likes = CASE id" suffix="END,">
+                <foreach collection="list" item="item">
+                    WHEN #{item.articleId} THEN COALESCE(#{item.likes}, likes)
+                </foreach>
+            </trim>
+            <trim prefix="stars = CASE id" suffix="END,">
+                <foreach collection="list" item="item">
+                    WHEN #{item.articleId} THEN COALESCE(#{item.stars}, stars)
+                </foreach>
+            </trim>
+        </trim>
+        WHERE id IN
+        <foreach collection="list" item="item" open="(" close=")" separator=",">
+            #{item.articleId}
+        </foreach>
+    </update>
 </mapper>
 
 

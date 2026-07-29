@@ -234,6 +234,94 @@ public class ArticleController extends BaseController {
         log.info("返回结果 /api/article/v1/{}/vote -> OK", commentId);
         return AjaxResult.success();
     }
+
+    // ==================== 文章点赞 ====================
+
+    /**
+     * 设置文章点赞状态（点赞/取消点赞）
+     */
+    @PutMapping("/{articleId}/like")
+    public AjaxResult toggleArticleLike(
+            @PathVariable("articleId") Long articleId,
+            @RequestParam("isLike") Boolean isLike
+    ) {
+        log.info("进入请求 /api/article/v1/{}/like?isLike={} -> 设置文章点赞状态", articleId, isLike);
+
+        Long userId = userReadApi.getCurrentUserId();
+        if (userId == null) {
+            return AjaxResult.error(HttpStatus.UNAUTHORIZED, "用户未登录或获取用户ID失败");
+        }
+
+        int result = articleService.toggleArticleLike(userId, articleId, isLike);
+        boolean liked = result == 1;
+
+        log.info("返回结果 /api/article/v1/{}/like -> {}", articleId, liked ? "已点赞" : "已取消点赞");
+        return AjaxResult.success(liked);
+    }
+
+    /**
+     * 获取用户对文章的点赞状态
+     */
+    @GetMapping("/{articleId}/like-status")
+    public AjaxResult getArticleLikeStatus(
+            @PathVariable("articleId") Long articleId
+    ) {
+        log.info("进入请求 /api/article/v1/{}/like-status -> 获取文章点赞状态", articleId);
+
+        Long userId = userReadApi.getCurrentUserId();
+        if (userId == null) {
+            return AjaxResult.error(HttpStatus.UNAUTHORIZED, "用户未登录或获取用户ID失败");
+        }
+
+        boolean liked = articleService.getArticleLikeStatus(userId, articleId);
+
+        log.info("返回结果 /api/article/v1/{}/like-status -> {}", articleId, liked);
+        return AjaxResult.success(liked);
+    }
+
+    // ==================== 文章收藏 ====================
+
+    /**
+     * 设置文章收藏状态（收藏/取消收藏）
+     */
+    @PutMapping("/{articleId}/star")
+    public AjaxResult toggleArticleStar(
+            @PathVariable("articleId") Long articleId,
+            @RequestParam("isStar") Boolean isStar
+    ) {
+        log.info("进入请求 /api/article/v1/{}/star?isStar={} -> 设置文章收藏状态", articleId, isStar);
+
+        Long userId = userReadApi.getCurrentUserId();
+        if (userId == null) {
+            return AjaxResult.error(HttpStatus.UNAUTHORIZED, "用户未登录或获取用户ID失败");
+        }
+
+        int result = articleService.toggleArticleStar(userId, articleId, isStar);
+        boolean starred = result == 1;
+
+        log.info("返回结果 /api/article/v1/{}/star -> {}", articleId, starred ? "已收藏" : "已取消收藏");
+        return AjaxResult.success(starred);
+    }
+
+    /**
+     * 获取用户对文章的收藏状态
+     */
+    @GetMapping("/{articleId}/star-status")
+    public AjaxResult getArticleStarStatus(
+            @PathVariable("articleId") Long articleId
+    ) {
+        log.info("进入请求 /api/article/v1/{}/star-status -> 获取文章收藏状态", articleId);
+
+        Long userId = userReadApi.getCurrentUserId();
+        if (userId == null) {
+            return AjaxResult.error(HttpStatus.UNAUTHORIZED, "用户未登录或获取用户ID失败");
+        }
+
+        boolean starred = articleService.getArticleStarStatus(userId, articleId);
+
+        log.info("返回结果 /api/article/v1/{}/star-status -> {}", articleId, starred);
+        return AjaxResult.success(starred);
+    }
 }
 
 
