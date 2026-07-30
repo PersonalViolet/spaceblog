@@ -1239,6 +1239,13 @@ public class ArticleServiceImpl implements ArticleService {
             }
         }
 
+        // 8. 更新x_user_profiles表中的文章数
+        int i = userProfileMapper.updateArticleCount(userId, 1);
+        if (i <= 0) {
+            log.error("更新用户文章数失败，用户userId={}, 文章变化量i={}", userId, i);
+            throw new ClientException(HttpStatus.ERROR, "更新用户文章数失败");
+        }
+        log.info("更新用户文章数成功，用户userId={}, 文章变化量i={}", userId, i);
     }
 
     @Override

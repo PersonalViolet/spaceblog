@@ -5,6 +5,7 @@ import com.anon.spaceblogserver.modules.user.POJO.entity.UserProfile;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
@@ -93,4 +94,13 @@ public interface UserProfileMapper {
      * @return 影响行数
      */
     int batchUpdateLikeAndStarCount(@Param("list") List<UserLikeStarCountDTO> list);
+
+    /**
+     * 更新用户资料的文章数
+     * @param userId 用户ID
+     * @param i      文章数变化量
+     * @return 影响行数
+     */
+    @Update("UPDATE x_user_profiles SET article_count = article_count + #{i} WHERE user_id = #{userId}")
+    int updateArticleCount(@Param("userId") Long userId, @Param("i") int i);
 }
