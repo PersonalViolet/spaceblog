@@ -14,6 +14,7 @@ import com.anon.spaceblogserver.modules.article.POJO.DTO.CommentPostDTO;
 import com.anon.spaceblogserver.modules.article.POJO.DTO.CommentReplyQueryDTO;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleComment;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleDetailVO;
+import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleWithUsernameVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.CommentListVO;
 import com.anon.spaceblogserver.modules.article.service.ArticleService;
 import com.anon.framework.security.entity.MyUserDetails;
@@ -47,7 +48,7 @@ public class ArticleController extends BaseController {
     @PostMapping(value = "/draft", consumes = "multipart/form-data")
     public AjaxResult saveDraft(@RequestPart("articleDraftDTOJSON") String articleDraftDTO, MultipartHttpServletRequest request) {
         //前端应在发送请求前更改文件的字段名为对应ClientId属性
-        //TODO 1.校验ClientId 是否全部命中 对应的表单名称 ,若不是,抛出异常； 2.通过MultipartHttpServletRequest类获取文件,想办法将ClientId和文件类型联系起来,因为后续需要封装AssetId回articleBlock ； 3.上传文件到OSS,返回url后插入Article_asset数据库表,填写每个articleBlock的AssetId字段
+        // 1.校验ClientId 是否全部命中 对应的表单名称 ,若不是,抛出异常； 2.通过MultipartHttpServletRequest类获取文件,想办法将ClientId和文件类型联系起来,因为后续需要封装AssetId回articleBlock ； 3.上传文件到OSS,返回url后插入Article_asset数据库表,填写每个articleBlock的AssetId字段
         ArticleDraftDTO dto = JSON.parseObject(articleDraftDTO, ArticleDraftDTO.class);
         log.info("进入请求 /api/article/v1/draft -> {}", dto);
         articleService.saveArticle(dto, request);
@@ -73,7 +74,7 @@ public class ArticleController extends BaseController {
         String orderBy = queryDTO.getSortBy();
 
         // 调用服务层方法
-        PageResult<Article> pageResult = articleService.getArticlesByUserId(
+        PageResult<ArticleWithUsernameVO> pageResult = articleService.getArticlesByUserId(
                 userId,
                 queryDTO.getPage(),
                 queryDTO.getPageSize(),

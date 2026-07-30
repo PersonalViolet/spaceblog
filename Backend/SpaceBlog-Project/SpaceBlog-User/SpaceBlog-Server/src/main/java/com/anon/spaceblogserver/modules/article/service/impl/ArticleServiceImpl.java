@@ -60,6 +60,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 
+import org.springframework.beans.BeanUtils;
+
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.Executors;
@@ -301,7 +303,7 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public PageResult<Article> getArticlesByUserId(Long userId, Integer page, Integer pageSize, String orderBy) {
+    public PageResult<ArticleWithUsernameVO> getArticlesByUserId(Long userId, Integer page, Integer pageSize, String orderBy) {
         // 验证参数
         if (userId == null) {
             throw new ClientException(HttpStatus.BAD_REQUEST, "用户ID不能为空");
@@ -316,10 +318,10 @@ public class ArticleServiceImpl implements ArticleService {
         if (pageSize == null || pageSize < 1) {
             pageSize = 5;
         }
-        
+
         // 构建排序条件
         String orderClause = validateAndBuildOrderBy(orderBy);
-        
+
         // 使用PageHelper进行分页查询
         PageHelper.startPage(page, pageSize, orderClause);
         List<Article> articles = new ArrayList<>();
@@ -329,11 +331,21 @@ public class ArticleServiceImpl implements ArticleService {
             articles = articleMapper.selectPublicArticlesByUserId(userId);
         }
 
+        // 获取用户名
+        String username = userReadApi.getUsernameByUserId(userId);
+
+        // 转换为 ArticleWithUsernameVO 列表，封装 username
+        List<ArticleWithUsernameVO> voList = articles.stream().map(article -> {
+            ArticleWithUsernameVO vo = new ArticleWithUsernameVO();
+            BeanUtils.copyProperties(article, vo);
+            vo.setUsername(username);
+            return vo;
+        }).collect(Collectors.toList());
 
         // 获取分页结果
         PageInfo<Article> pageInfo = new PageInfo<Article>(articles);
-        
-        return new PageResult<Article>(pageInfo.getTotal(), pageInfo.getList());
+
+        return new PageResult<ArticleWithUsernameVO>(pageInfo.getTotal(), voList);
     }
 
     @Override

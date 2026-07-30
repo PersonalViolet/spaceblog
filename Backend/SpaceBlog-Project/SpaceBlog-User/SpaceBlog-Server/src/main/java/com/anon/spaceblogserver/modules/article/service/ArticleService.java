@@ -42,7 +42,7 @@ public interface ArticleService {
      * @param orderBy 排序条件
      * @return 分页文章结果
      */
-    PageResult<Article> getArticlesByUserId(Long userId, Integer page, Integer pageSize, String orderBy);
+    PageResult<ArticleWithUsernameVO> getArticlesByUserId(Long userId, Integer page, Integer pageSize, String orderBy);
 
     ArticleDetailVO getArticleByArticleId(Long userId, Long articleId);
 
