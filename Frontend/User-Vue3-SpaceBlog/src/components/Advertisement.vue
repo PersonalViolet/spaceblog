@@ -11,35 +11,37 @@
       <el-icon><ArrowLeft /></el-icon>
     </button>
 
-    <!-- 广告卡片 -->
+    <!-- 广告卡片（带切换动画） -->
     <div class="ad-card-wrapper">
-      <div class="ad-card">
-        <!-- 广告图片 -->
-        <div v-if="currentAd.imageUrl" class="ad-image-wrapper">
-          <img
-            :src="currentAd.imageUrl"
-            :alt="currentAd.title"
-            class="ad-image"
-            @error="handleImageError"
-          />
-        </div>
+      <Transition :name="'ad-slide-' + direction" mode="out-in">
+        <div class="ad-card" :key="currentAd.id">
+          <!-- 广告图片 -->
+          <div v-if="currentAd.imageUrl" class="ad-image-wrapper">
+            <img
+              :src="currentAd.imageUrl"
+              :alt="currentAd.title"
+              class="ad-image"
+              @error="handleImageError"
+            />
+          </div>
 
-        <!-- 广告文字内容 -->
-        <div class="ad-body">
-          <h4 v-if="currentAd.title" class="ad-title">{{ currentAd.title }}</h4>
-          <p v-if="currentAd.content" class="ad-content">{{ currentAd.content }}</p>
+          <!-- 广告文字内容 -->
+          <div class="ad-body">
+            <h4 v-if="currentAd.title" class="ad-title">{{ currentAd.title }}</h4>
+            <p v-if="currentAd.content" class="ad-content">{{ currentAd.content }}</p>
 
-          <!-- 操作按钮 -->
-          <el-button
-            v-if="currentAd.linkUrl"
-            type="primary"
-            class="ad-link-button"
-            @click="handleClick"
-          >
-            {{ currentAd.linkText || '了解更多' }}
-          </el-button>
+            <!-- 操作按钮 -->
+            <el-button
+              v-if="currentAd.linkUrl"
+              type="primary"
+              class="ad-link-button"
+              @click="handleClick"
+            >
+              {{ currentAd.linkText || '了解更多' }}
+            </el-button>
+          </div>
         </div>
-      </div>
+      </Transition>
 
       <!-- 指示器圆点 -->
       <div v-if="ads.length > 1" class="ad-dots">
@@ -81,12 +83,15 @@ const props = withDefaults(defineProps<{
 const ads = ref<AdvertisementVO[]>([])
 const currentIndex = ref(0)
 const loading = ref(true)
+/** 切换方向：left=向左滑出（点右箭头/下一页），right=向右滑出（点左箭头/上一页） */
+const direction = ref<'left' | 'right'>('left')
 
 const currentAd = computed(() => ads.value[currentIndex.value] ?? null)
 
 /** 切换到上一个广告 */
 function prev() {
   if (currentIndex.value > 0) {
+    direction.value = 'right'
     currentIndex.value--
   }
 }
@@ -94,13 +99,15 @@ function prev() {
 /** 切换到下一个广告 */
 function next() {
   if (currentIndex.value < ads.value.length - 1) {
+    direction.value = 'left'
     currentIndex.value++
   }
 }
 
 /** 跳转到指定广告 */
 function goTo(index: number) {
-  if (index >= 0 && index < ads.value.length) {
+  if (index >= 0 && index < ads.value.length && index !== currentIndex.value) {
+    direction.value = index > currentIndex.value ? 'left' : 'right'
     currentIndex.value = index
   }
 }
@@ -195,6 +202,8 @@ watch(() => props.location, () => {
 .ad-card-wrapper {
   flex: 1;
   min-width: 0;
+  /* 防止切换动画时卡片滑出容器 */
+  overflow: hidden;
 }
 
 /* ===== 卡片 ===== */
@@ -280,5 +289,39 @@ watch(() => props.location, () => {
 
 .ad-dot:hover:not(.active) {
   background: #909399;
+}
+
+/* ===== 卡片切换动画 ===== */
+
+/* 向左滑动（下一张） */
+.ad-slide-left-enter-active,
+.ad-slide-left-leave-active {
+  transition: all 0.3s ease;
+}
+
+.ad-slide-left-enter-from {
+  opacity: 0;
+  transform: translateX(40px);
+}
+
+.ad-slide-left-leave-to {
+  opacity: 0;
+  transform: translateX(-40px);
+}
+
+/* 向右滑动（上一张） */
+.ad-slide-right-enter-active,
+.ad-slide-right-leave-active {
+  transition: all 0.3s ease;
+}
+
+.ad-slide-right-enter-from {
+  opacity: 0;
+  transform: translateX(-40px);
+}
+
+.ad-slide-right-leave-to {
+  opacity: 0;
+  transform: translateX(40px);
 }
 </style>
