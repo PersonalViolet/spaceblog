@@ -1732,4 +1732,145 @@ public class ArticleServiceImpl implements ArticleService {
                 RabbitMQConstant.ARTICLE_SAVE_QUEUE_KEY,
                 articleCreateEvent);
     }
+
+    // ==================== Feed 流 ====================
+
+    private static final String FEED_TYPE_LATEST = "latest";
+    private static final String FEED_TYPE_RECOMMENDED = "recommended";
+
+    /**
+     * 获取文章 Feed 流（最新/推荐），使用游标分页
+     * <p>
+     * 游标校验：最新模式需 lastPublishedAt 和 lastId 同时有值或同时为空；
+     * 推荐模式需 lastScore 和 lastId 同时有值或同时为空。
+     * 查询 limit+1 条记录，若存在第 limit+1 条则用其字段作为返回的游标。
+     */
+    @Override
+    public ArticleCursorPageVO<ArticleFeedVO> getArticleFeed(ArticleFeedQueryDTO queryDTO) {
+        if (queryDTO == null) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "请求参数不能为空");
+        }
+
+        String feedType = queryDTO.getFeedType();
+        if (feedType == null || feedType.isBlank()) {
+            feedType = FEED_TYPE_LATEST;
+        }
+        int limit = normalizeLimit(queryDTO.getLimit());
+
+        if (FEED_TYPE_LATEST.equals(feedType)) {
+            return getLatestFeed(queryDTO, limit);
+        } else if (FEED_TYPE_RECOMMENDED.equals(feedType)) {
+            return getRecommendedFeed(queryDTO, limit);
+        } else {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "不支持的 feedType: " + feedType + "，可选值: latest, recommended");
+        }
+    }
+
+    /**
+     * 获取最新文章 Feed（按发布时间倒序）
+     */
+    private ArticleCursorPageVO<ArticleFeedVO> getLatestFeed(ArticleFeedQueryDTO queryDTO, int limit) {
+        // 游标全有或全无校验
+        if ((queryDTO.getLastPublishedAt() == null) != (queryDTO.getLastId() == null)) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "lastPublishedAt 和 lastId 必须同时提供或同时为空");
+        }
+
+        Instant lastPublishedAt = null;
+        if (queryDTO.getLastPublishedAt() != null) {
+            lastPublishedAt = Instant.ofEpochMilli(queryDTO.getLastPublishedAt());
+        }
+
+        // 多取一条，用于判断是否有下一页
+        List<ArticleFeedVO> records = articleMapper.selectLatestArticlesCursor(
+                lastPublishedAt, queryDTO.getLastId(), limit + 1);
+
+        return buildLatestCursorPage(records, limit);
+    }
+
+    /**
+     * 获取推荐文章 Feed（按推荐评分倒序）
+     */
+    private ArticleCursorPageVO<ArticleFeedVO> getRecommendedFeed(ArticleFeedQueryDTO queryDTO, int limit) {
+        // 游标全有或全无校验
+        if ((queryDTO.getLastScore() == null) != (queryDTO.getLastId() == null)) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "lastScore 和 lastId 必须同时提供或同时为空");
+        }
+
+        // 多取一条，用于判断是否有下一页
+        List<ArticleFeedVO> records = articleMapper.selectRecommendedArticlesCursor(
+                queryDTO.getLastScore(), queryDTO.getLastId(), limit + 1);
+
+        return buildRecommendedCursorPage(records, limit);
+    }
+
+    /**
+     * 构建最新模式游标分页结果
+     * records 可能包含 limit+1 条，多出来的一条用于提取下一页游标
+     */
+    private ArticleCursorPageVO<ArticleFeedVO> buildLatestCursorPage(List<ArticleFeedVO> records, int limit) {
+        ArticleCursorPageVO<ArticleFeedVO> page = new ArticleCursorPageVO<>();
+
+        if (records == null || records.isEmpty()) {
+            page.setRecords(new ArrayList<>());
+            return page;
+        }
+
+        boolean hasMore = records.size() > limit;
+        if (hasMore) {
+            records = records.subList(0, limit);
+        }
+
+        page.setRecords(records);
+
+        if (hasMore) {
+            ArticleFeedVO last = records.get(records.size() - 1);
+            if (last.getPublishedAt() != null) {
+                page.setLastPublishedAt(last.getPublishedAt().toEpochMilli());
+            }
+            page.setLastId(last.getId());
+        }
+
+        return page;
+    }
+
+    /**
+     * 构建推荐模式游标分页结果
+     */
+    private ArticleCursorPageVO<ArticleFeedVO> buildRecommendedCursorPage(List<ArticleFeedVO> records, int limit) {
+        ArticleCursorPageVO<ArticleFeedVO> page = new ArticleCursorPageVO<>();
+
+        if (records == null || records.isEmpty()) {
+            page.setRecords(new ArrayList<>());
+            return page;
+        }
+
+        boolean hasMore = records.size() > limit;
+        if (hasMore) {
+            records = records.subList(0, limit);
+        }
+
+        page.setRecords(records);
+
+        if (hasMore) {
+            ArticleFeedVO last = records.get(records.size() - 1);
+            // 重新计算最后一条的推荐评分作为下一页游标
+            long lastScore = (last.getLikes() != null ? last.getLikes() : 0) * 2
+                    + (last.getStars() != null ? last.getStars() : 0) * 3
+                    + (long) ((last.getViews() != null ? last.getViews() : 0) * 0.5);
+            page.setLastScore(lastScore);
+            page.setLastId(last.getId());
+        }
+
+        return page;
+    }
+
+    /**
+     * 标准化 limit 参数
+     */
+    private int normalizeLimit(Integer limit) {
+        if (limit == null || limit < 1) {
+            return 10;
+        }
+        return Math.min(limit, 50); // 上限 50，防止一次拉取过多
+    }
 }

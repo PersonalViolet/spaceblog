@@ -523,6 +523,130 @@
           )
         GROUP BY a.user_create_by
     </select>
+
+    <!-- ==================== Feed 游标分页 ==================== -->
+
+    <!-- ArticleFeedVO ResultMap（文章 + 作者 Profile 信息） -->
+    <resultMap id="ArticleFeedVOResultMap" type="com.anon.spaceblogserver.modules.article.POJO.VO.ArticleFeedVO">
+        <!-- 文章基础字段 -->
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="summary" property="summary"/>
+        <result column="cover_asset_id" property="coverAssetId"/>
+        <result column="cover_asset_url" property="coverAssetUrl"/>
+        <result column="likes" property="likes"/>
+        <result column="stars" property="stars"/>
+        <result column="views" property="views"/>
+        <result column="is_show" property="isShow"/>
+        <result column="status" property="status"/>
+        <result column="content_format" property="contentFormat"/>
+        <result column="content_json" property="contentJson"/>
+        <result column="version" property="version"/>
+        <result column="published_at" property="publishedAt"/>
+        <result column="remark" property="remark"/>
+        <result column="admin_create_by" property="adminCreateBy"/>
+        <result column="user_create_by" property="userCreateBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="admin_update_by" property="adminUpdateBy"/>
+        <result column="user_update_by" property="userUpdateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <!-- 作者 Profile 信息 -->
+        <result column="username" property="username"/>
+        <result column="avatar_url" property="authorAvatarUrl"/>
+        <result column="intro" property="authorIntro"/>
+        <result column="article_count" property="authorArticleCount"/>
+        <result column="star_count" property="authorStarCount"/>
+        <result column="like_count" property="authorLikeCount"/>
+    </resultMap>
+
+    <!-- 游标分页：按发布时间倒序（最新） -->
+    <select id="selectLatestArticlesCursor" resultMap="ArticleFeedVOResultMap">
+        SELECT
+            a.id,
+            a.title,
+            a.summary,
+            a.cover_asset_id,
+            a.cover_asset_url,
+            a.likes,
+            a.stars,
+            a.views,
+            a.is_show,
+            a.status,
+            a.content_format,
+            a.content_json,
+            a.version,
+            a.published_at,
+            a.remark,
+            a.admin_create_by,
+            a.user_create_by,
+            a.create_time,
+            a.admin_update_by,
+            a.user_update_by,
+            a.update_time,
+            up.username,
+            up.avatar_url,
+            up.intro,
+            up.article_count,
+            up.star_count,
+            up.like_count
+        FROM x_article a
+        LEFT JOIN x_user_profiles up ON a.user_create_by = up.user_id
+        WHERE a.status = 1
+          AND a.is_show = 1
+        <if test="lastPublishedAt != null and lastId != null">
+            AND (
+                a.published_at &lt; #{lastPublishedAt}
+                OR (a.published_at = #{lastPublishedAt} AND a.id &lt; #{lastId})
+            )
+        </if>
+        ORDER BY a.published_at DESC, a.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 游标分页：按推荐评分倒序（推荐） -->
+    <select id="selectRecommendedArticlesCursor" resultMap="ArticleFeedVOResultMap">
+        SELECT
+            a.id,
+            a.title,
+            a.summary,
+            a.cover_asset_id,
+            a.cover_asset_url,
+            a.likes,
+            a.stars,
+            a.views,
+            a.is_show,
+            a.status,
+            a.content_format,
+            a.content_json,
+            a.version,
+            a.published_at,
+            a.remark,
+            a.admin_create_by,
+            a.user_create_by,
+            a.create_time,
+            a.admin_update_by,
+            a.user_update_by,
+            a.update_time,
+            up.username,
+            up.avatar_url,
+            up.intro,
+            up.article_count,
+            up.star_count,
+            up.like_count,
+            (COALESCE(a.likes, 0) * 2 + COALESCE(a.stars, 0) * 3 + COALESCE(a.views, 0) * 0.5) AS score
+        FROM x_article a
+        LEFT JOIN x_user_profiles up ON a.user_create_by = up.user_id
+        WHERE a.status = 1
+          AND a.is_show = 1
+        <if test="lastScore != null and lastId != null">
+            AND (
+                (COALESCE(a.likes, 0) * 2 + COALESCE(a.stars, 0) * 3 + COALESCE(a.views, 0) * 0.5) &lt; #{lastScore}
+                OR ((COALESCE(a.likes, 0) * 2 + COALESCE(a.stars, 0) * 3 + COALESCE(a.views, 0) * 0.5) = #{lastScore} AND a.id &lt; #{lastId})
+            )
+        </if>
+        ORDER BY score DESC, a.id DESC
+        LIMIT #{limit}
+    </select>
 </mapper>
 
 

@@ -11,6 +11,9 @@ import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleComment;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleView;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleDetailVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleMarkdownDetailVO;
+import com.anon.spaceblogserver.modules.article.POJO.DTO.ArticleFeedQueryDTO;
+import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleCursorPageVO;
+import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleFeedVO;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
@@ -214,6 +217,16 @@ public interface ArticleService {
      * @return 是否成功
      */
     Boolean syncLikeAndStar();
+
+    // ==================== Feed 流 ====================
+
+    /**
+     * 获取文章 Feed 流（最新/推荐），使用游标分页
+     *
+     * @param queryDTO 查询参数（feedType、游标、limit）
+     * @return 游标分页结果（包含文章列表和下一页游标）
+     */
+    ArticleCursorPageVO<ArticleFeedVO> getArticleFeed(ArticleFeedQueryDTO queryDTO);
 }
 
 

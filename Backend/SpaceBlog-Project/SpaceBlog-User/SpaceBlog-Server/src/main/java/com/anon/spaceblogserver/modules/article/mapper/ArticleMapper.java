@@ -7,6 +7,7 @@ import com.anon.common.POJO.Entity.ArticleAsset;
 import com.anon.common.POJO.Entity.ArticleBlock;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleContent;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleBlockVO;
+import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleFeedVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleWithUsernameVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -134,6 +135,34 @@ public interface ArticleMapper {
      * @return 按用户聚合的点赞/收藏数列表
      */
     List<UserLikeStarCountDTO> sumLikesAndStarsGroupByUserForArticles(@Param("articleIds") Set<Long> articleIds);
+
+    // ==================== Feed 游标分页 ====================
+
+    /**
+     * 游标分页查询已发布文章（按发布时间倒序）
+     * 用于首页"最新"Feed 流，JOIN x_user_profiles 获取作者信息
+     *
+     * @param lastPublishedAt 游标：上页最后一条的发布时间
+     * @param lastId          游标：上页最后一条的 ID
+     * @param limit           每页数量
+     * @return 包含作者信息的文章列表
+     */
+    List<ArticleFeedVO> selectLatestArticlesCursor(@Param("lastPublishedAt") Instant lastPublishedAt,
+                                                    @Param("lastId") Long lastId,
+                                                    @Param("limit") Integer limit);
+
+    /**
+     * 游标分页查询已发布文章（按推荐评分倒序）
+     * 推荐评分公式：likes*2 + stars*3 + views*0.5
+     *
+     * @param lastScore 游标：上页最后一条的推荐评分
+     * @param lastId    游标：上页最后一条的 ID
+     * @param limit     每页数量
+     * @return 包含作者信息的文章列表
+     */
+    List<ArticleFeedVO> selectRecommendedArticlesCursor(@Param("lastScore") Long lastScore,
+                                                          @Param("lastId") Long lastId,
+                                                          @Param("limit") Integer limit);
 }
 
 

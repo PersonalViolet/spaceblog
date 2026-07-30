@@ -1868,6 +1868,101 @@ comments: [
 
 > `data` 为 `true` 表示已收藏，`false` 表示未收藏。
 
+##### 3.4.11 获取文章 Feed 流（最新/推荐）
+
+- **接口描述**：获取首页文章 Feed 流，支持"最新"和"推荐"两种排序模式，使用**游标分页**（cursor-based pagination）。返回的文章数据中额外包含作者 Profile 信息（头像、简介、文章数、获赞数、收藏数等）。
+
+- **实现细节**：
+  - **最新模式（latest）**：按发布时间 `published_at` 倒序排列，游标为 `(publishedAt, id)`
+  - **推荐模式（recommended）**：按推荐评分倒序排列，推荐评分公式为 `likes * 2 + stars * 3 + views * 0.5`，收藏权重最大（3）、点赞次之（2）、浏览量最小（0.5）。游标为 `(score, id)`
+  - 游标有效性校验：游标字段必须全有（翻页）或全无（首页），不允许只传部分
+  - 每次查询 `limit + 1` 条记录，若存在第 `limit + 1` 条则提取其字段作为下一页游标返回
+  - 每页上限 50 条，默认 10 条
+
+- **涉及到的 MySQL 表**：`x_article`（文章）、`x_user_profiles`（用户资料）
+
+- **请求 URL**：`/feed`
+
+- **请求方法**：GET
+
+- **请求头**：
+  - 无
+
+- **是否需要认证**：否
+
+- **需要的角色**：无
+
+- **需要的权限**：无
+
+- **请求参数**：
+
+| 请求参数        | 类型    | 是否必传 | 说明                                                       | 示例值       |
+| --------------- | ------- | -------- | ---------------------------------------------------------- | ------------ |
+| feedType        | String  | 否       | Feed 类型："latest"（最新，默认）或 "recommended"（推荐）   | latest       |
+| limit           | Integer | 否       | 每页数量，默认 10，上限 50                                  | 10           |
+| lastPublishedAt | Long    | 否       | 上一页最后一条的发布时间戳（毫秒），latest 模式首次不传      | 1712345678000 |
+| lastScore       | Long    | 否       | 上一页最后一条的推荐评分，recommended 模式首次不传           | 150          |
+| lastId          | Long    | 否       | 上一页最后一条的文章 ID（两种模式都需配合各自的游标一起传）  | 42           |
+
+- **成功响应举例**：
+
+```json
+{
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+        "lastPublishedAt": 1712300000000,
+        "lastScore": null,
+        "lastId": 35,
+        "records": [
+            {
+                "id": 35,
+                "title": "我的第一篇文章",
+                "summary": "这是一篇关于 Spring Boot 的入门教程",
+                "coverAssetUrl": "https://oss.example.com/covers/abc.jpg",
+                "coverAssetId": 10,
+                "likes": 128,
+                "stars": 56,
+                "views": 2300,
+                "isShow": 1,
+                "status": 1,
+                "contentFormat": "markdown",
+                "version": 3,
+                "publishedAt": "2025-04-05T12:00:00Z",
+                "createTime": "2025-04-05T12:00:00Z",
+                "updateTime": "2025-04-06T08:30:00Z",
+                "userCreateBy": "7",
+                "username": "zhangsan",
+                "authorAvatarUrl": "https://oss.example.com/avatars/zhangsan.jpg",
+                "authorIntro": "Java 后端开发工程师",
+                "authorArticleCount": 15,
+                "authorStarCount": 230,
+                "authorLikeCount": 520
+            }
+        ]
+    }
+}
+```
+
+> **游标分页说明**：
+> - `lastPublishedAt`/`lastScore` 和 `lastId` 为下一页的游标，传给下次请求即可获取下一页数据
+> - 当返回的 `lastId` 为 `null` 时，表示已到最后一页，没有更多数据
+> - 首次请求不传游标参数，从第一页开始
+
+##### 3.4.12 获取文章 Feed 流（最新/推荐）——推荐算法说明
+
+推荐评分公式：
+```
+score = likes × 2 + stars × 3 + views × 0.5
+```
+
+权重设计理念：
+- **stars（收藏）= 权重 3**：收藏代表用户主动保存，是最强的内容认可信号
+- **likes（点赞）= 权重 2**：点赞代表内容质量获得读者认可，是中等强度信号
+- **views（浏览量）= 权重 0.5**：浏览量提供热度信号，但因可能被标题党等影响，权重最低
+
+> 这是一个简单的热度推荐算法，未来可扩展为协同过滤、内容特征相似度匹配等更复杂的推荐策略。
+
 ##### 
 
 ##### 统一Url前缀 -> `/api/article/v2`

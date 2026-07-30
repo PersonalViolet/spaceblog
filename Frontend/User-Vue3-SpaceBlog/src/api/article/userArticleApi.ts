@@ -7,6 +7,57 @@ export interface ArticleQueryDTO {
   sortBy?: string
 }
 
+// ==================== Feed 流类型 ====================
+
+/** Feed 查询参数 */
+export interface ArticleFeedQueryDTO {
+  feedType?: string     // "latest" | "recommended"，默认 "latest"
+  lastPublishedAt?: number | null  // 游标-发布时间戳（latest 模式）
+  lastScore?: number | null        // 游标-推荐评分（recommended 模式）
+  lastId?: number | null           // 游标-文章 ID（通用）
+  limit?: number                   // 每页数量，默认 10
+}
+
+/** 文章 Feed 流 VO（包含作者 Profile 信息） */
+export interface ArticleFeedVO {
+  // 文章字段
+  id: number
+  title: string
+  summary?: string
+  publishedAt?: string
+  views?: number
+  likes?: number
+  stars?: number
+  coverAssetUrl?: string
+  coverAssetId?: number
+  isShow?: number
+  status?: number
+  contentFormat?: string
+  version?: number
+  remark?: string
+  adminCreateBy?: number
+  userCreateBy?: number
+  createTime?: string
+  adminUpdateBy?: number
+  userUpdateBy?: number
+  updateTime?: string
+  // 作者 Profile 信息
+  username?: string
+  authorAvatarUrl?: string
+  authorIntro?: string
+  authorArticleCount?: number
+  authorStarCount?: number
+  authorLikeCount?: number
+}
+
+/** Feed 游标分页结果 */
+export interface ArticleCursorPageVO<T> {
+  lastPublishedAt?: number | null  // 下一页游标（latest 模式）
+  lastScore?: number | null        // 下一页游标（recommended 模式）
+  lastId?: number | null           // 下一页游标（通用）
+  records: T[]
+}
+
 
 export interface Article {
   id: number
@@ -29,6 +80,7 @@ export interface Article {
   adminUpdateBy?: number
   userUpdateBy?: number
   updateTime?: string
+  username?: string
 }
 
 
@@ -156,6 +208,21 @@ export function getArticleStarStatus(articleId: number): Promise<boolean> {
   return request({
     url: ApiPrefixConstant.ARTICLE + VersionConstant.V1 + `/${articleId}/star-status`,
     method: 'get',
+  })
+}
+
+// ==================== Feed 流 API ====================
+
+/**
+ * 获取文章 Feed 流（最新/推荐），使用游标分页
+ * @param params 查询参数（feedType、游标、limit）
+ * @returns 游标分页结果
+ */
+export function getArticleFeed(params: ArticleFeedQueryDTO = {}): Promise<ArticleCursorPageVO<ArticleFeedVO>> {
+  return request({
+    url: ApiPrefixConstant.ARTICLE + VersionConstant.V1 + '/feed',
+    method: 'get',
+    params
   })
 }
 

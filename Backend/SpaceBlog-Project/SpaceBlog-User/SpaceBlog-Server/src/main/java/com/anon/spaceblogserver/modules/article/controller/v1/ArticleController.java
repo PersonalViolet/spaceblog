@@ -9,11 +9,14 @@ import com.anon.common.constant.VersionConstant;
 import com.anon.common.core.controller.BaseController;
 import com.anon.common.core.domain.AjaxResult;
 import com.anon.common.core.domain.PageResult;
+import com.anon.spaceblogserver.modules.article.POJO.DTO.ArticleFeedQueryDTO;
 import com.anon.spaceblogserver.modules.article.POJO.DTO.ArticlesQueryDTO;
 import com.anon.spaceblogserver.modules.article.POJO.DTO.CommentPostDTO;
 import com.anon.spaceblogserver.modules.article.POJO.DTO.CommentReplyQueryDTO;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleComment;
+import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleCursorPageVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleDetailVO;
+import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleFeedVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleWithUsernameVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.CommentListVO;
 import com.anon.spaceblogserver.modules.article.service.ArticleService;
@@ -234,6 +237,26 @@ public class ArticleController extends BaseController {
 
         log.info("返回结果 /api/article/v1/{}/vote -> OK", commentId);
         return AjaxResult.success();
+    }
+
+    // ==================== 文章 Feed 流 ====================
+
+    /**
+     * 获取文章 Feed 流（最新/推荐），使用游标分页
+     */
+    @GetMapping("/feed")
+    public AjaxResult getArticleFeed(ArticleFeedQueryDTO queryDTO) {
+        log.info("进入请求 /api/article/v1/feed -> feedType={}, limit={}, lastPublishedAt={}, lastScore={}, lastId={}",
+                queryDTO.getFeedType(), queryDTO.getLimit(),
+                queryDTO.getLastPublishedAt(), queryDTO.getLastScore(), queryDTO.getLastId());
+
+        ArticleCursorPageVO<ArticleFeedVO> result = articleService.getArticleFeed(queryDTO);
+
+        log.info("返回结果 /api/article/v1/feed -> size={}, nextPublishedAt={}, nextScore={}, nextId={}",
+                result.getRecords() != null ? result.getRecords().size() : 0,
+                result.getLastPublishedAt(), result.getLastScore(), result.getLastId());
+
+        return AjaxResult.success(result);
     }
 
     // ==================== 文章点赞 ====================
