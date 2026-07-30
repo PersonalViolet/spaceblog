@@ -503,6 +503,26 @@
             #{item.articleId}
         </foreach>
     </update>
+
+    <!-- 根据受影响的文章 ID 集合，按文章作者聚合其所有文章的点赞数和收藏数 -->
+    <select id="sumLikesAndStarsGroupByUserForArticles"
+            resultType="com.anon.spaceblogserver.modules.article.POJO.DTO.UserLikeStarCountDTO">
+        SELECT
+            CAST(a.user_create_by AS UNSIGNED) AS userId,
+            SUM(a.likes) AS likeCount,
+            SUM(a.stars) AS starCount
+        FROM x_article a
+        WHERE a.user_create_by IS NOT NULL
+          AND a.user_create_by IN (
+            SELECT DISTINCT t.user_create_by
+            FROM x_article t
+            WHERE t.id IN
+            <foreach collection="articleIds" item="id" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+          )
+        GROUP BY a.user_create_by
+    </select>
 </mapper>
 
 

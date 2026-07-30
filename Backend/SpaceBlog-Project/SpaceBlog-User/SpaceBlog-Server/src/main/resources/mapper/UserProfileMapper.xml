@@ -142,4 +142,25 @@
         WHERE user_id = #{userId}
     </update>
 
+    <!-- 批量更新用户资料的点赞数和收藏数（绝对值覆盖） -->
+    <update id="batchUpdateLikeAndStarCount">
+        UPDATE x_user_profiles
+        <trim prefix="SET" suffixOverrides=",">
+            <trim prefix="like_count = CASE user_id" suffix="END,">
+                <foreach collection="list" item="item">
+                    WHEN #{item.userId} THEN #{item.likeCount}
+                </foreach>
+            </trim>
+            <trim prefix="star_count = CASE user_id" suffix="END,">
+                <foreach collection="list" item="item">
+                    WHEN #{item.userId} THEN #{item.starCount}
+                </foreach>
+            </trim>
+        </trim>
+        WHERE user_id IN
+        <foreach collection="list" item="item" open="(" close=")" separator=",">
+            #{item.userId}
+        </foreach>
+    </update>
+
 </mapper>

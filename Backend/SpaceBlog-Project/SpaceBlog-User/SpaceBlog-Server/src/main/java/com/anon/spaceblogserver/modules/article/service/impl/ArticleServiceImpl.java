@@ -37,6 +37,7 @@ import com.anon.spaceblogserver.modules.tag.constants.TagTargetTypeConstant;
 import com.anon.spaceblogserver.modules.tag.mapper.ArticleTagMapper;
 import com.anon.spaceblogserver.modules.tag.service.TagService;
 import com.anon.spaceblogserver.modules.user.api.UserReadApi;
+import com.anon.spaceblogserver.modules.user.mapper.UserProfileMapper;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import lombok.extern.slf4j.Slf4j;
@@ -86,6 +87,7 @@ public class ArticleServiceImpl implements ArticleService {
     private final RabbitTemplate rabbitTemplate;
     private final TagService tagService;
     private final ArticleTagMapper articleTagMapper;
+    private final UserProfileMapper userProfileMapper;
 
     public ArticleServiceImpl(ArticleMapper articleMapper,
                               ArticleCommentMapper articleCommentMapper,
@@ -100,7 +102,8 @@ public class ArticleServiceImpl implements ArticleService {
                               PlatformTransactionManager transactionManager,
                               RabbitTemplate rabbitTemplate,
                               TagService tagService,
-                              ArticleTagMapper articleTagMapper) {
+                              ArticleTagMapper articleTagMapper,
+                              UserProfileMapper userProfileMapper) {
         this.articleMapper = articleMapper;
         this.articleCommentMapper = articleCommentMapper;
         this.articleViewsMapper = articleViewsMapper;
@@ -115,6 +118,7 @@ public class ArticleServiceImpl implements ArticleService {
         this.rabbitTemplate = rabbitTemplate;
         this.tagService = tagService;
         this.articleTagMapper = articleTagMapper;
+        this.userProfileMapper = userProfileMapper;
 
     }
 
@@ -1493,6 +1497,10 @@ public class ArticleServiceImpl implements ArticleService {
 
     // ==================== 点赞/收藏数据同步 ====================
 
+    /**
+     * 同步文章点赞和收藏数据到数据库，同时更新x_user_profiles中的点赞数和收藏数
+     * @return  是否同步成功
+     */
     @Override
     public Boolean syncLikeAndStar() {
         log.info("开始同步文章点赞和收藏数据...");
@@ -1605,6 +1613,17 @@ public class ArticleServiceImpl implements ArticleService {
                             int updated = articleMapper.batchUpdateArticleLikesAndStars(
                                     updateArticleLikesAndStarsDTOList);
                             log.info("批量更新文章点赞/收藏数: {} 条", updated);
+
+                            // ---- 同步更新 x_user_profiles 的点赞/收藏统计 ----
+                            Set<Long> affectedArticleIds = updateArticleLikesAndStarsDTOList.stream()
+                                    .map(UpdateArticleLikesAndStarsDTO::getArticleId)
+                                    .collect(Collectors.toSet());
+                            List<UserLikeStarCountDTO> userCounts = articleMapper
+                                    .sumLikesAndStarsGroupByUserForArticles(affectedArticleIds);
+                            if (userCounts != null && !userCounts.isEmpty()) {
+                                int profileUpdated = userProfileMapper.batchUpdateLikeAndStarCount(userCounts);
+                                log.info("批量更新用户资料点赞/收藏数: {} 位用户", profileUpdated);
+                            }
                         }
                     } catch (Exception e) {
                         status.setRollbackOnly();

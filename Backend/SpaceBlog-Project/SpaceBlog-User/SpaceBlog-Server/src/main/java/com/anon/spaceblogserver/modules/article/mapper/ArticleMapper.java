@@ -1,6 +1,7 @@
 package com.anon.spaceblogserver.modules.article.mapper;
 
 import com.anon.spaceblogserver.modules.article.POJO.DTO.UpdateArticleLikesAndStarsDTO;
+import com.anon.spaceblogserver.modules.article.POJO.DTO.UserLikeStarCountDTO;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.Article;
 import com.anon.common.POJO.Entity.ArticleAsset;
 import com.anon.common.POJO.Entity.ArticleBlock;
@@ -125,6 +126,14 @@ public interface ArticleMapper {
      * @return 影响行数
      */
     int batchUpdateArticleLikesAndStars(@Param("list") List<UpdateArticleLikesAndStarsDTO> list);
+
+    /**
+     * 根据受影响的文章 ID 集合，按文章作者（user_create_by）聚合其所有文章的点赞数和收藏数
+     * <p>用于同步更新 x_user_profiles 表中的 like_count 和 star_count 统计字段</p>
+     * @param articleIds 本次同步涉及的文章 ID 集合
+     * @return 按用户聚合的点赞/收藏数列表
+     */
+    List<UserLikeStarCountDTO> sumLikesAndStarsGroupByUserForArticles(@Param("articleIds") Set<Long> articleIds);
 }
 
 

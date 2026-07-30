@@ -1,5 +1,6 @@
 package com.anon.spaceblogserver.modules.user.mapper;
 
+import com.anon.spaceblogserver.modules.article.POJO.DTO.UserLikeStarCountDTO;
 import com.anon.spaceblogserver.modules.user.POJO.entity.UserProfile;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -85,4 +86,11 @@ public interface UserProfileMapper {
      */
     Long countUsersByUsernameExcludeId(@Param("keyword") String keyword,
                                        @Param("excludeUserId") Long excludeUserId);
+
+    /**
+     * 批量更新用户资料的点赞数和收藏数（绝对值覆盖）
+     * @param list DTO 列表，包含 userId、likeCount、starCount
+     * @return 影响行数
+     */
+    int batchUpdateLikeAndStarCount(@Param("list") List<UserLikeStarCountDTO> list);
 }
