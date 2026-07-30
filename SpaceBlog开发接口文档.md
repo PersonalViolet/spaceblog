@@ -2763,4 +2763,85 @@ articleMarkdownDraftDTOJSON: {
   400：不支持的 `targetType`
   400：游标参数不完整（createTime/likes 模式参数未成对传递）
 
+#### 3.7广告相关接口
+
+##### 统一Url前缀 -> `/api/advertisement/v1`
+
+##### [3.7.1] 获取广告列表
+
+- **接口描述**：获取启用的广告列表，可按广告位置（location）筛选。只返回 `status=1`（启用状态）的广告，按创建时间降序排列。
+
+  - 涉及表结构：`x_advertisement`（广告表）
+
+- **请求 URL**：`/list`
+
+- **请求方法**：GET
+
+- **请求头**：无
+
+- **是否需要认证**：否
+
+- **需要的角色**：无
+
+- **需要的权限**：无
+
+- **请求参数（Query Parameters）**
+
+  | 参数名   | 类型   | 是否必传 | 说明                                       | 示例值   |
+  | -------- | ------ | -------- | ------------------------------------------ | -------- |
+  | location | String | 否       | 广告位置，用于筛选特定位置的广告。不传则返回所有位置的启用广告 | `home_sidebar` |
+
+- **响应示例**
+
+  成功响应（有数据）：
+
+  ```json
+  {
+    "code": 200,
+    "msg": "操作成功",
+    "data": [
+      {
+        "id": 1,
+        "title": "Spring Boot 实战课程",
+        "content": "从零开始学 Spring Boot，涵盖核心原理与项目实战，限时优惠中！",
+        "imageUrl": "https://example.com/ad-spring-boot.jpg",
+        "location": "home_sidebar",
+        "linkUrl": "https://example.com/course/spring-boot",
+        "linkText": "立即学习"
+      },
+      {
+        "id": 2,
+        "title": "云服务器特惠",
+        "content": "2核4G云服务器低至99元/年，新用户专享。",
+        "imageUrl": "https://example.com/ad-cloud-server.jpg",
+        "location": "home_sidebar",
+        "linkUrl": "https://example.com/promo/cloud",
+        "linkText": "了解详情"
+      }
+    ]
+  }
+  ```
+
+  成功响应（无数据）：
+
+  ```json
+  {
+    "code": 200,
+    "msg": "操作成功",
+    "data": []
+  }
+  ```
+
+  **响应字段说明**
+
+  | 字段名          | 类型   | 说明                   |
+  | --------------- | ------ | ---------------------- |
+  | data[].id       | Long   | 广告ID                 |
+  | data[].title    | String | 广告标题               |
+  | data[].content  | String | 广告内容               |
+  | data[].imageUrl | String | 广告图片URL            |
+  | data[].location | String | 广告位置               |
+  | data[].linkUrl  | String | 广告链接URL            |
+  | data[].linkText | String | 显示在广告上的按钮文字 |
+
 ## 四、后台系统核心接口详情

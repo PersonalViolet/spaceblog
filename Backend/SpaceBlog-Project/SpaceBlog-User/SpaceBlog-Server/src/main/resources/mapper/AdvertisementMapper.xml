@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.spaceblogserver.modules.advertisement.mapper.AdvertisementMapper">
+
+    <resultMap id="AdvertisementResultMap"
+               type="com.anon.spaceblogserver.modules.advertisement.POJO.Entity.Advertisement">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="image_url" property="imageUrl"/>
+        <result column="location" property="location"/>
+        <result column="status" property="status"/>
+        <result column="link_url" property="linkUrl"/>
+        <result column="link_text" property="linkText"/>
+        <result column="admin_create_by" property="adminCreateBy"/>
+        <result column="user_create_by" property="userCreateBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="admin_update_by" property="adminUpdateBy"/>
+        <result column="user_update_by" property="userUpdateBy"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="selectEnabled" resultMap="AdvertisementResultMap">
+        SELECT
+            id,
+            title,
+            content,
+            image_url,
+            location,
+            status,
+            link_url,
+            link_text,
+            admin_create_by,
+            user_create_by,
+            create_time,
+            admin_update_by,
+            user_update_by,
+            update_time
+        FROM x_advertisement
+        WHERE status = 1
+        <if test="location != null and location != ''">
+            AND location = #{location}
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+</mapper>

@@ -1,5 +1,7 @@
 <template>
-  <div class="home-container">
+  <div class="home-layout">
+    <!-- 左侧主内容区 -->
+    <div class="home-main">
     <!-- Tab 切换 -->
     <div class="feed-tabs">
       <button
@@ -71,6 +73,12 @@
       <span v-if="loading">加载中...</span>
       <span v-else-if="noMore">— 没有更多了 —</span>
     </div>
+    </div>
+
+    <!-- 右侧边栏 -->
+    <aside class="home-sidebar">
+      <Advertisement location="home_sidebar" />
+    </aside>
   </div>
 </template>
 
@@ -83,6 +91,7 @@ import {
   type ArticleFeedQueryDTO,
   type ArticleCursorPageVO,
 } from '@/api/article/userArticleApi'
+import Advertisement from '@/components/Advertisement.vue'
 
 const router = useRouter()
 
@@ -211,10 +220,24 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.home-container {
-  max-width: 720px;
+/* ==================== 整体布局 ==================== */
+
+.home-layout {
+  display: flex;
+  gap: 32px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 20px 16px;
+}
+
+.home-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-sidebar {
+  flex-shrink: 0;
+  width: 300px;
 }
 
 /* ==================== Tab ==================== */
@@ -386,8 +409,19 @@ onUnmounted(() => {
 
 /* ==================== 响应式 ==================== */
 
+@media (max-width: 860px) {
+  .home-layout {
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .home-sidebar {
+    width: 100%;
+  }
+}
+
 @media (max-width: 600px) {
-  .home-container {
+  .home-layout {
     padding: 12px;
   }
 

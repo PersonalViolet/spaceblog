@@ -22,4 +22,6 @@ export class ApiPrefixConstant {
     public static readonly SEARCH = '/api/search';
     // Tag模块接口
     public static readonly TAG = '/api/tag';
+    // Advertisement模块接口
+    public static readonly ADVERTISEMENT = '/api/advertisement';
 }

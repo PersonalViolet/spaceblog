@@ -25,4 +25,7 @@ public class ApiPrefixConstant {
 
     //标签模块
     public static final String TAG = "/api/tag";
+
+    //广告模块
+    public static final String ADVERTISEMENT = "/api/advertisement";
 }
