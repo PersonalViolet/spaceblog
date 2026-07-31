@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.system.mapper.XUserMapper">
+    
+    <resultMap type="XUser" id="XUserResult">
+        <result property="id"    column="id"    />
+        <result property="account"    column="account"    />
+        <result property="password"    column="password"    />
+        <result property="status"    column="status"    />
+        <result property="email"    column="email"    />
+        <result property="registerKey"    column="registerKey"    />
+        <result property="version"    column="version"    />
+        <result property="adminCreateBy"    column="admin_create_by"    />
+        <result property="userCreateBy"    column="user_create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="adminUpdateBy"    column="admin_update_by"    />
+        <result property="userUpdateBy"    column="user_update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectXUserVo">
+        select id, account, password, status, email, registerKey, version, admin_create_by, user_create_by, create_time, admin_update_by, user_update_by, update_time, remark from x_user
+    </sql>
+
+    <select id="selectXUserList" parameterType="XUser" resultMap="XUserResult">
+        <include refid="selectXUserVo"/>
+        <where>  
+            <if test="account != null  and account != ''"> and account = #{account}</if>
+            <if test="status != null "> and status = #{status}</if>
+            <if test="email != null  and email != ''"> and email = #{email}</if>
+            <if test="registerKey != null  and registerKey != ''"> and registerKey = #{registerKey}</if>
+            <if test="createTime != null "> and create_time = #{createTime}</if>
+            <if test="updateTime != null "> and update_time = #{updateTime}</if>
+        </where>
+    </select>
+    
+    <select id="selectXUserById" parameterType="Long" resultMap="XUserResult">
+        <include refid="selectXUserVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertXUser" parameterType="XUser" useGeneratedKeys="true" keyProperty="id">
+        insert into x_user
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="account != null">account,</if>
+            <if test="password != null">password,</if>
+            <if test="status != null">status,</if>
+            <if test="email != null">email,</if>
+            <if test="registerKey != null">registerKey,</if>
+            <if test="version != null">version,</if>
+            <if test="adminCreateBy != null">admin_create_by,</if>
+            <if test="userCreateBy != null">user_create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="adminUpdateBy != null">admin_update_by,</if>
+            <if test="userUpdateBy != null">user_update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="account != null">#{account},</if>
+            <if test="password != null">#{password},</if>
+            <if test="status != null">#{status},</if>
+            <if test="email != null">#{email},</if>
+            <if test="registerKey != null">#{registerKey},</if>
+            <if test="version != null">#{version},</if>
+            <if test="adminCreateBy != null">#{adminCreateBy},</if>
+            <if test="userCreateBy != null">#{userCreateBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="adminUpdateBy != null">#{adminUpdateBy},</if>
+            <if test="userUpdateBy != null">#{userUpdateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateXUser" parameterType="XUser">
+        update x_user
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="account != null">account = #{account},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="registerKey != null">registerKey = #{registerKey},</if>
+            <if test="version != null">version = #{version},</if>
+            <if test="adminCreateBy != null">admin_create_by = #{adminCreateBy},</if>
+            <if test="userCreateBy != null">user_create_by = #{userCreateBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="adminUpdateBy != null">admin_update_by = #{adminUpdateBy},</if>
+            <if test="userUpdateBy != null">user_update_by = #{userUpdateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteXUserById" parameterType="Long">
+        delete from x_user where id = #{id}
+    </delete>
+
+    <delete id="deleteXUserByIds" parameterType="String">
+        delete from x_user where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>
