@@ -1,4 +1,7 @@
 #读取外部配置文件application-dev.yml
+server:
+  # 服务器的HTTP端口，默认为8080
+  port: 8081
 spring:
   profiles:
     active: dev  # 激活开发环境配置

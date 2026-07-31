@@ -7,7 +7,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
   const apiPrefix = env.VITE_APP_BASE_API || '/dev-api'
-  const apiTarget = env.VITE_APP_API_TARGET || 'http://localhost:8080'
+  const apiTarget = env.VITE_APP_API_TARGET || 'http://localhost:8081'
   return {
     plugins: [
       vue(),
