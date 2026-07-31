@@ -22,6 +22,7 @@ export interface CommentVO {
   createTime: string;
   updateTime: string;
   userProfileVO?: UserProfileVO;
+  targetUserProfileVO?: UserProfileVO;
   currentUserVote?: number | null; // 1 点赞 | -1 拉踩 | 0 或 null 无状态
 }
 

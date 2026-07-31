@@ -133,6 +133,15 @@
             <result column="star_count" property="starCount"/>
             <result column="like_count" property="likeCount"/>
         </association>
+        <association property="targetUserProfileVO" javaType="com.anon.spaceblogserver.modules.user.POJO.VO.UserProfileVO">
+            <result column="target_user_id" property="userId"/>
+            <result column="target_username" property="username"/>
+            <result column="target_avatar_url" property="avatarUrl"/>
+            <result column="target_intro" property="intro"/>
+            <result column="target_article_count" property="articleCount"/>
+            <result column="target_star_count" property="starCount"/>
+            <result column="target_like_count" property="likeCount"/>
+        </association>
     </resultMap>
 
     <select id="selectRootComments" resultMap="ArticleCommentVOResultMap">
@@ -187,9 +196,18 @@
             up.intro,
             up.article_count,
             up.star_count,
-            up.like_count
+            up.like_count,
+            parent_c.user_id AS target_user_id,
+            tup.username AS target_username,
+            tup.avatar_url AS target_avatar_url,
+            tup.intro AS target_intro,
+            tup.article_count AS target_article_count,
+            tup.star_count AS target_star_count,
+            tup.like_count AS target_like_count
         FROM x_article_comments c
         LEFT JOIN x_user_profiles up ON c.user_id = up.user_id
+        LEFT JOIN x_article_comments parent_c ON c.parent_id = parent_c.id
+        LEFT JOIN x_user_profiles tup ON parent_c.user_id = tup.user_id
         WHERE c.article_id = #{articleId} AND c.status = 1
         <choose>
             <!-- 情况1：查询三级及以下评论（扁平化展示） -->

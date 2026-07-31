@@ -19,6 +19,11 @@ public class ArticleCommentVO extends ArticleComment {
     private UserProfileVO userProfileVO;
 
     /**
+     * 被回复者的用户信息（通过parentId关联获取）
+     */
+    private UserProfileVO targetUserProfileVO;
+
+    /**
      * 当前用户对该评论的点赞状态：0-未点赞，1-点赞，-1-点踩
      */
     private Integer currentUserVote;

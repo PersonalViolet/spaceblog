@@ -16,7 +16,13 @@
       <div class="comment-main">
         <!-- User Info & Time -->
         <div class="comment-user-info">
-          <span class="username">{{ comment.userProfileVO?.username || '用户' + comment.userId }}</span>
+          <div class="user-info-left">
+            <span class="username">{{ comment.userProfileVO?.username || '用户' + comment.userId }}</span>
+            <span v-if="isLevel3Plus && comment.targetUserProfileVO" class="reply-to">
+              回复
+              <span class="target-username" @click.stop="goToTargetUser">@{{ comment.targetUserProfileVO.username || '用户' + comment.targetUserProfileVO.userId }}</span>
+            </span>
+          </div>
           <span class="time">{{ formatDate(comment.createTime) }}</span>
         </div>
         
@@ -104,6 +110,7 @@ import { isRef, isReactive } from 'vue'
 import { getUserProfile } from '@/api/user/UserProfileApi'
 import { useUserStore } from '@/stores/user'
 import { openLogin } from '@/utils/authModal'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
 
 
 defineOptions({
@@ -122,6 +129,7 @@ const emit = defineEmits<{
 const insertOrCleanComment = inject<(node: CommentVO, commentId?: number, isClean?: boolean, isPost?: boolean) => boolean>('insertOrCleanComment')
 const toggleLevel2ShowReplyInput = inject<() => void>('toggleLevel2ShowReplyInput')   // TODO: 临时解决，以后优化
 const userStore = useUserStore()
+const { navigate } = useSmartNavigate()
 // State
 const showComments = ref(true)
 const showReplyInput = ref(false)
@@ -158,6 +166,20 @@ const hasRepliesToLoad = computed(() => {
   if (props.comment.parentId !== undefined && props.comment.rootId !== undefined &&props.comment.parentId !== props.comment.rootId) return false; // 三级评论不显示查看更多回复
   return (props.comment.replyCount > 0 && (!props.comment.children || props.comment.children.length === 0))
 })
+
+// 判断是否为三级及以上评论（扁平化展示）
+const isLevel3Plus = computed(() => {
+  return props.comment.parentId !== null && props.comment.rootId !== null && props.comment.parentId !== props.comment.rootId
+})
+
+// 点击被回复者用户名，跳转到其个人主页
+function goToTargetUser(event: MouseEvent) {
+  if (!props.comment.targetUserProfileVO?.userId) return
+  navigate({
+    path: '/Person',
+    query: { userId: props.comment.targetUserProfileVO.userId }
+  }, event)
+}
 
 // Actions
 function toggleReplyBox() {
@@ -337,10 +359,33 @@ async function fetchReplies() {
   margin-bottom: 6px;
 }
 
+.user-info-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .username {
   font-size: 14px;
   font-weight: 600;
   color: #333;
+}
+
+.reply-to {
+  font-size: 13px;
+  color: #999;
+}
+
+.target-username {
+  color: #409eff;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.target-username:hover {
+  color: #337ecc;
+  text-decoration: underline;
 }
 
 .time {

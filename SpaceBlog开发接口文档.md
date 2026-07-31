@@ -1427,6 +1427,17 @@ login(loginForm).then((res: any) => {
           "articleCount": 0,
           "starCount": 0,
           "likeCount": 5
+        },
+        "targetUserProfileVO": {
+          "userId": null,
+          "username": "千早爱音",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 5
         }
       },
       {
@@ -1447,6 +1458,17 @@ login(loginForm).then((res: any) => {
         "userProfileVO": {
           "userId": null,
           "username": "千早爱音a123",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 5
+        },
+        "targetUserProfileVO": {
+          "userId": null,
+          "username": "千早爱音",
           "account": null,
           "email": null,
           "intro": "😙😙😙😙",
@@ -1481,6 +1503,17 @@ login(loginForm).then((res: any) => {
           "articleCount": 0,
           "starCount": 0,
           "likeCount": 5
+        },
+        "targetUserProfileVO": {
+          "userId": null,
+          "username": "千早爱音",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 5
         }
       },
       {
@@ -1508,6 +1541,17 @@ login(loginForm).then((res: any) => {
           "articleCount": 0,
           "starCount": 0,
           "likeCount": 0
+        },
+        "targetUserProfileVO": {
+          "userId": null,
+          "username": "千早爱音",
+          "account": null,
+          "email": null,
+          "intro": "😙😙😙😙",
+          "avatarUrl": "https://anon-soyorin.oss-cn-beijing.aliyuncs.com/dkd-upload//User/3/Avatar696b965babac59b8cdbc1971.png",
+          "articleCount": 0,
+          "starCount": 0,
+          "likeCount": 5
         }
       }
     ]
