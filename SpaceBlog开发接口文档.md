@@ -1400,6 +1400,7 @@ login(loginForm).then((res: any) => {
     "likeCount": 0,
     "createTime": "2026-01-30T11:38:08Z",
     "id": 6,
+    "hasMore": true,
     "comments": [
       {
         "id": 9,

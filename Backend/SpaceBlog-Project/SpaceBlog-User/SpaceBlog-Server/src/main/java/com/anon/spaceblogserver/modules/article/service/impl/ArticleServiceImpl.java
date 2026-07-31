@@ -651,7 +651,8 @@ public class ArticleServiceImpl implements ArticleService {
              queryRootId = null;
         }
 
-        // 4. 查询
+        // 4. 查询（多取一条用于判断是否还有更多回复）
+        Integer originalLimit = queryDTO.getLimit();
         List<ArticleCommentVO> comments = articleCommentMapper.selectRepliesByHot(
                 articleId,
                 queryRootId,
@@ -659,8 +660,17 @@ public class ArticleServiceImpl implements ArticleService {
                 queryDTO.getLastLikeCount(),
                 lastCreateTime,
                 queryDTO.getLastId(),
-                queryDTO.getLimit()
+                originalLimit + 1
         );
+
+        // 5. 判断是否还有更多回复
+        boolean hasMore = false;
+        if (comments != null && comments.size() > originalLimit) {
+            hasMore = true;
+            // 移除多余的一条数据（它只用于判断 hasMore）
+            comments = comments.subList(0, originalLimit);
+        }
+
         Long currentUserId = userReadApi.getCurrentUserId();
         if (currentUserId != null) {
             for (ArticleCommentVO comment : comments) {
@@ -669,9 +679,10 @@ public class ArticleServiceImpl implements ArticleService {
                 comment.setCurrentUserVote(vote);
             }
         }
-        // 5. 构建返回结果
+        // 6. 构建返回结果
         CommentListVO vo = new CommentListVO();
         vo.setComments(comments);
+        vo.setHasMore(hasMore);
 
         if (comments != null && !comments.isEmpty()) {
             // 获取最后一条数据作为新的 cursor

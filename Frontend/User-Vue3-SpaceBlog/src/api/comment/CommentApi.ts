@@ -69,6 +69,7 @@ export interface CommentReplyResult {
   createTime: string | null;
   id: number | null;
   comments: CommentVO[];
+  hasMore: boolean;
 }
 
 export type CommentVoteType = 1 | 0 | -1

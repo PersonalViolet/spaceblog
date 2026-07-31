@@ -30,4 +30,9 @@ public class CommentListVO {
      * 评论列表
      */
     private List<ArticleCommentVO> comments;
+
+    /**
+     * 是否还有更多回复
+     */
+    private Boolean hasMore;
 }

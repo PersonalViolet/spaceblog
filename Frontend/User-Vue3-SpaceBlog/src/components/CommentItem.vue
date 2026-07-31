@@ -297,10 +297,8 @@ async function fetchReplies() {
           createTime: createTimeTimestamp,
           likeCount: res.likeCount || (res.likeCount === 0 ? 0 : undefined)
         }
-        hasMoreReplies.value = true
-      } else {
-        hasMoreReplies.value = false
       }
+      hasMoreReplies.value = res.hasMore
     } else {
       hasMoreReplies.value = false
     }
