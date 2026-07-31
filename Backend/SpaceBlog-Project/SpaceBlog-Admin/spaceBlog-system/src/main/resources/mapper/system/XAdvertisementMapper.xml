@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.system.mapper.XAdvertisementMapper">
+    
+    <resultMap type="XAdvertisement" id="XAdvertisementResult">
+        <result property="id"    column="id"    />
+        <result property="title"    column="title"    />
+        <result property="content"    column="content"    />
+        <result property="imageUrl"    column="image_url"    />
+        <result property="location"    column="location"    />
+        <result property="status"    column="status"    />
+        <result property="linkUrl"    column="link_url"    />
+        <result property="linkText"    column="link_text"    />
+        <result property="adminCreateBy"    column="admin_create_by"    />
+        <result property="userCreateBy"    column="user_create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="adminUpdateBy"    column="admin_update_by"    />
+        <result property="userUpdateBy"    column="user_update_by"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectXAdvertisementVo">
+        select id, title, content, image_url, location, status, link_url, link_text, admin_create_by, user_create_by, create_time, admin_update_by, user_update_by, update_time from x_advertisement
+    </sql>
+
+    <select id="selectXAdvertisementList" parameterType="XAdvertisement" resultMap="XAdvertisementResult">
+        <include refid="selectXAdvertisementVo"/>
+        <where>  
+            <if test="title != null  and title != ''"> and title like concat('%', #{title}, '%')</if>
+            <if test="location != null  and location != ''"> and location = #{location}</if>
+            <if test="status != null "> and status = #{status}</if>
+            <if test="linkUrl != null  and linkUrl != ''"> and link_url = #{linkUrl}</if>
+        </where>
+    </select>
+    
+    <select id="selectXAdvertisementById" parameterType="Long" resultMap="XAdvertisementResult">
+        <include refid="selectXAdvertisementVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertXAdvertisement" parameterType="XAdvertisement" useGeneratedKeys="true" keyProperty="id">
+        insert into x_advertisement
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">title,</if>
+            <if test="content != null and content != ''">content,</if>
+            <if test="imageUrl != null">image_url,</if>
+            <if test="location != null and location != ''">location,</if>
+            <if test="status != null">status,</if>
+            <if test="linkUrl != null">link_url,</if>
+            <if test="linkText != null">link_text,</if>
+            <if test="adminCreateBy != null">admin_create_by,</if>
+            <if test="userCreateBy != null">user_create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="adminUpdateBy != null">admin_update_by,</if>
+            <if test="userUpdateBy != null">user_update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">#{title},</if>
+            <if test="content != null and content != ''">#{content},</if>
+            <if test="imageUrl != null">#{imageUrl},</if>
+            <if test="location != null and location != ''">#{location},</if>
+            <if test="status != null">#{status},</if>
+            <if test="linkUrl != null">#{linkUrl},</if>
+            <if test="linkText != null">#{linkText},</if>
+            <if test="adminCreateBy != null">#{adminCreateBy},</if>
+            <if test="userCreateBy != null">#{userCreateBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="adminUpdateBy != null">#{adminUpdateBy},</if>
+            <if test="userUpdateBy != null">#{userUpdateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateXAdvertisement" parameterType="XAdvertisement">
+        update x_advertisement
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="content != null and content != ''">content = #{content},</if>
+            <if test="imageUrl != null">image_url = #{imageUrl},</if>
+            <if test="location != null and location != ''">location = #{location},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="linkUrl != null">link_url = #{linkUrl},</if>
+            <if test="linkText != null">link_text = #{linkText},</if>
+            <if test="adminCreateBy != null">admin_create_by = #{adminCreateBy},</if>
+            <if test="userCreateBy != null">user_create_by = #{userCreateBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="adminUpdateBy != null">admin_update_by = #{adminUpdateBy},</if>
+            <if test="userUpdateBy != null">user_update_by = #{userUpdateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteXAdvertisementById" parameterType="Long">
+        delete from x_advertisement where id = #{id}
+    </delete>
+
+    <delete id="deleteXAdvertisementByIds" parameterType="String">
+        delete from x_advertisement where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>
