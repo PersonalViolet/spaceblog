@@ -96,32 +96,32 @@
       </div>
 
       <!-- 账号安全 (仅自己可见) -->
-      <template v-if="isSelf">
-        <el-divider />
-        <div class="section">
-          <div class="section-header">
-            <span class="section-title">账号安全</span>
-          </div>
-          <div class="security-list">
-            <div class="security-item">
-              <div class="security-info">
-                <span class="security-label">登录密码</span>
-                <span class="security-desc">建议定期修改密码，保障账号安全</span>
-              </div>
-              <el-button type="primary" text>修改</el-button>
-            </div>
-            <div class="security-item">
-              <div class="security-info">
-                <span class="security-label">邮箱绑定</span>
-                <span class="security-desc">
-                  {{ userInfo.email ? '已绑定邮箱，可用于找回密码' : '未绑定邮箱，建议尽快绑定' }}
-                </span>
-              </div>
-              <el-button type="primary" text>管理</el-button>
-            </div>
-          </div>
-        </div>
-      </template>
+<!--      <template v-if="isSelf">-->
+<!--        <el-divider />-->
+<!--        <div class="section">-->
+<!--          <div class="section-header">-->
+<!--            <span class="section-title">账号安全</span>-->
+<!--          </div>-->
+<!--          <div class="security-list">-->
+<!--            <div class="security-item">-->
+<!--              <div class="security-info">-->
+<!--                <span class="security-label">登录密码</span>-->
+<!--                <span class="security-desc">建议定期修改密码，保障账号安全</span>-->
+<!--              </div>-->
+<!--              <el-button type="primary" text>修改</el-button>-->
+<!--            </div>-->
+<!--            <div class="security-item">-->
+<!--              <div class="security-info">-->
+<!--                <span class="security-label">邮箱绑定</span>-->
+<!--                <span class="security-desc">-->
+<!--                  {{ userInfo.email ? '已绑定邮箱，可用于找回密码' : '未绑定邮箱，建议尽快绑定' }}-->
+<!--                </span>-->
+<!--              </div>-->
+<!--              <el-button type="primary" text>管理</el-button>-->
+<!--            </div>-->
+<!--          </div>-->
+<!--        </div>-->
+<!--      </template>-->
 
       <!-- 文章列表 -->
       <el-divider />
