@@ -52,7 +52,7 @@ spring:
     # 国际化资源文件路径
     basename: i18n/messages
   profiles:
-    active: druid
+    active: druid,oss
   # 文件上传
   servlet:
     multipart:
@@ -142,3 +142,11 @@ xss:
   excludes: /system/notice
   # 匹配链接
   urlPatterns: /system/*,/monitor/*,/tool/*
+
+# 阿里云 OSS 配置（实际值由 application-oss.yml 提供，该文件已加入 .gitignore）
+aliyun-oss:
+  bucketName: ${admin-oss.bucketName:}
+  endpoint: ${admin-oss.endpoint:}
+  accessKey: ${admin-oss.accessKey:}
+  accessKeySecret: ${admin-oss.accessKeySecret:}
+  domain: ${admin-oss.domain:}

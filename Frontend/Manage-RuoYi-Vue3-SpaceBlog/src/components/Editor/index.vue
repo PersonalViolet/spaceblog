@@ -31,6 +31,7 @@ import axios from 'axios'
 import { QuillEditor } from "@vueup/vue-quill"
 import "@vueup/vue-quill/dist/vue-quill.snow.css"
 import { getToken } from "@/utils/auth"
+import { isExternal } from "@/utils/validate"
 
 const { proxy } = getCurrentInstance()
 
@@ -157,8 +158,9 @@ function handleUploadSuccess(res, file) {
     let quill = toRaw(quillEditorRef.value).getQuill()
     // 获取光标位置
     let length = quill.selection.savedRange.index
-    // 插入图片，res.url为服务器返回的图片链接地址
-    quill.insertEmbed(length, "image", import.meta.env.VITE_APP_BASE_API + res.fileName)
+    // 插入图片，res.fileName 为服务器返回的完整图片链接（OSS 外链或相对路径）
+    let imgUrl = isExternal(res.fileName) ? res.fileName : import.meta.env.VITE_APP_BASE_API + res.fileName
+    quill.insertEmbed(length, "image", imgUrl)
     // 调整光标到最后
     quill.setSelection(length + 1)
   } else {

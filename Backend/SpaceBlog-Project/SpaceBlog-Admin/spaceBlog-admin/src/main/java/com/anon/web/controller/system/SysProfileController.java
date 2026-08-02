@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import com.anon.common.annotation.Log;
-import com.anon.common.config.RuoYiConfig;
 import com.anon.common.core.controller.BaseController;
 import com.anon.common.core.domain.AjaxResult;
 import com.anon.common.core.domain.entity.SysUser;
@@ -20,9 +19,8 @@ import com.anon.common.enums.BusinessType;
 import com.anon.common.utils.DateUtils;
 import com.anon.common.utils.SecurityUtils;
 import com.anon.common.utils.StringUtils;
-import com.anon.common.utils.file.FileUploadUtils;
-import com.anon.common.utils.file.FileUtils;
 import com.anon.common.utils.file.MimeTypeUtils;
+import com.anon.common.utils.file.OssFileUploadUtils;
 import com.anon.framework.web.service.TokenService;
 import com.anon.system.service.ISysUserService;
 
@@ -127,13 +125,15 @@ public class SysProfileController extends BaseController
         if (!file.isEmpty())
         {
             LoginUser loginUser = getLoginUser();
-            String avatar = FileUploadUtils.upload(RuoYiConfig.getAvatarPath(), file, MimeTypeUtils.IMAGE_EXTENSION, true);
+            // 上传头像到阿里云 OSS，返回完整访问 URL
+            String avatar = OssFileUploadUtils.upload(file, MimeTypeUtils.IMAGE_EXTENSION);
             if (userService.updateUserAvatar(loginUser.getUserId(), avatar))
             {
                 String oldAvatar = loginUser.getUser().getAvatar();
+                // 删除旧的 OSS 头像对象
                 if (StringUtils.isNotEmpty(oldAvatar))
                 {
-                    FileUtils.deleteFile(RuoYiConfig.getProfile() + FileUtils.stripPrefix(oldAvatar));
+                    OssFileUploadUtils.deleteObjectByUrl(oldAvatar);
                 }
                 AjaxResult ajax = AjaxResult.success();
                 ajax.put("imgUrl", avatar);

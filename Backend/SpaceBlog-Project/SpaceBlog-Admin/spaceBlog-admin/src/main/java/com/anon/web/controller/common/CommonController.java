@@ -6,7 +6,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,9 +15,9 @@ import org.springframework.web.multipart.MultipartFile;
 import com.anon.common.config.RuoYiConfig;
 import com.anon.common.core.domain.AjaxResult;
 import com.anon.common.utils.StringUtils;
-import com.anon.common.utils.file.FileUploadUtils;
 import com.anon.common.utils.file.FileUtils;
-import com.anon.framework.config.ServerConfig;
+import com.anon.common.utils.file.MimeTypeUtils;
+import com.anon.common.utils.file.OssFileUploadUtils;
 
 /**
  * 通用请求处理
@@ -30,9 +29,6 @@ import com.anon.framework.config.ServerConfig;
 public class CommonController
 {
     private static final Logger log = LoggerFactory.getLogger(CommonController.class);
-
-    @Autowired
-    private ServerConfig serverConfig;
 
     private static final String FILE_DELIMETER = ",";
 
@@ -76,13 +72,10 @@ public class CommonController
     {
         try
         {
-            // 上传文件路径
-            String filePath = RuoYiConfig.getUploadPath();
-            // 上传并返回新文件名称
-            String fileName = FileUploadUtils.upload(filePath, file);
-            String url = serverConfig.getUrl() + fileName;
+            // 上传文件到阿里云 OSS，返回完整访问 URL
+            String fileName = OssFileUploadUtils.upload(file, MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION);
             AjaxResult ajax = AjaxResult.success();
-            ajax.put("url", url);
+            ajax.put("url", fileName);
             ajax.put("fileName", fileName);
             ajax.put("newFileName", FileUtils.getName(fileName));
             ajax.put("originalFilename", file.getOriginalFilename());
@@ -102,18 +95,15 @@ public class CommonController
     {
         try
         {
-            // 上传文件路径
-            String filePath = RuoYiConfig.getUploadPath();
             List<String> urls = new ArrayList<String>();
             List<String> fileNames = new ArrayList<String>();
             List<String> newFileNames = new ArrayList<String>();
             List<String> originalFilenames = new ArrayList<String>();
             for (MultipartFile file : files)
             {
-                // 上传并返回新文件名称
-                String fileName = FileUploadUtils.upload(filePath, file);
-                String url = serverConfig.getUrl() + fileName;
-                urls.add(url);
+                // 上传文件到阿里云 OSS，返回完整访问 URL
+                String fileName = OssFileUploadUtils.upload(file, MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION);
+                urls.add(fileName);
                 fileNames.add(fileName);
                 newFileNames.add(FileUtils.getName(fileName));
                 originalFilenames.add(file.getOriginalFilename());
