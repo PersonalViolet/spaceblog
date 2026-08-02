@@ -1,28 +1,41 @@
 package com.anon.system.service.impl;
 
 import java.util.List;
+import org.apache.commons.lang3.StringUtils;
 import com.anon.common.utils.DateUtils;
+import com.anon.common.utils.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.anon.system.mapper.XArticleMapper;
+import com.anon.system.mapper.XArticleAssetsMapper;
+import com.anon.system.mapper.XArticleContentMapper;
 import com.anon.system.domain.XArticle;
+import com.anon.system.domain.XArticleAssets;
+import com.anon.system.domain.XArticleContent;
 import com.anon.system.service.IXArticleService;
 
 /**
  * 文章管理Service业务层处理
- * 
+ *
  * @author byteknight
  * @date 2026-08-02
  */
 @Service
-public class XArticleServiceImpl implements IXArticleService 
+public class XArticleServiceImpl implements IXArticleService
 {
     @Autowired
     private XArticleMapper xArticleMapper;
 
+    @Autowired
+    private XArticleAssetsMapper xArticleAssetsMapper;
+
+    @Autowired
+    private XArticleContentMapper xArticleContentMapper;
+
     /**
      * 查询文章管理
-     * 
+     *
      * @param id 文章管理主键
      * @return 文章管理
      */
@@ -34,7 +47,7 @@ public class XArticleServiceImpl implements IXArticleService
 
     /**
      * 查询文章管理列表
-     * 
+     *
      * @param xArticle 文章管理
      * @return 文章管理
      */
@@ -46,33 +59,115 @@ public class XArticleServiceImpl implements IXArticleService
 
     /**
      * 新增文章管理
-     * 
+     *
      * @param xArticle 文章管理
      * @return 结果
      */
     @Override
+    @Transactional
     public int insertXArticle(XArticle xArticle)
     {
+        xArticle.setAdminCreateBy(SecurityUtils.getUserId());
+        // 内容格式默认 markdown
+        if (StringUtils.isBlank(xArticle.getContentFormat()))
+        {
+            xArticle.setContentFormat("markdown");
+        }
+        // 发布文章时记录发表时间
+        if (xArticle.getStatus() != null && xArticle.getStatus() == 1L)
+        {
+            xArticle.setPublishedAt(DateUtils.getNowDate());
+        }
+        // 封面图同步 x_article_assets：存在则复用，否则新建
+        if (StringUtils.isNotBlank(xArticle.getCoverAssetUrl()))
+        {
+            xArticle.setCoverAssetId(String.valueOf(upsertAsset(xArticle.getCoverAssetUrl())));
+        }
         xArticle.setCreateTime(DateUtils.getNowDate());
-        return xArticleMapper.insertXArticle(xArticle);
+        int rows = xArticleMapper.insertXArticle(xArticle);
+        // 正文落库到 x_article_content
+        if (StringUtils.isNotBlank(xArticle.getContentMd()) && StringUtils.isNotBlank(xArticle.getId()))
+        {
+            XArticleContent content = new XArticleContent();
+            content.setArticleId(Long.valueOf(xArticle.getId()));
+            content.setContentMd(xArticle.getContentMd());
+            content.setCreateTime(DateUtils.getNowDate());
+            xArticleContentMapper.insertXArticleContent(content);
+        }
+        return rows;
     }
 
     /**
      * 修改文章管理
-     * 
+     *
      * @param xArticle 文章管理
      * @return 结果
      */
     @Override
+    @Transactional
     public int updateXArticle(XArticle xArticle)
     {
+        xArticle.setAdminUpdateBy(SecurityUtils.getUserId());
+        // 文章状态由非发布改为发布时，更新发表时间；原本已是发布则保持不变
+        if (xArticle.getStatus() != null && xArticle.getStatus() == 1L && StringUtils.isNotBlank(xArticle.getId()))
+        {
+            XArticle origin = xArticleMapper.selectXArticleById(xArticle.getId());
+            if (origin == null || origin.getStatus() == null || origin.getStatus() != 1L)
+            {
+                xArticle.setPublishedAt(DateUtils.getNowDate());
+            }
+        }
+        // 封面图同步 x_article_assets：存在则复用，否则新建
+        if (StringUtils.isNotBlank(xArticle.getCoverAssetUrl()))
+        {
+            xArticle.setCoverAssetId(String.valueOf(upsertAsset(xArticle.getCoverAssetUrl())));
+        }
+        else
+        {
+            // 封面图被清空时避免空串落库
+            xArticle.setCoverAssetUrl(null);
+        }
         xArticle.setUpdateTime(DateUtils.getNowDate());
-        return xArticleMapper.updateXArticle(xArticle);
+        int rows = xArticleMapper.updateXArticle(xArticle);
+        // 正文 upsert 到 x_article_content（article_id 一对一）
+        if (StringUtils.isNotBlank(xArticle.getContentMd()) && StringUtils.isNotBlank(xArticle.getId()))
+        {
+            Long articleId = Long.valueOf(xArticle.getId());
+            if (xArticleContentMapper.selectXArticleContentByArticleId(articleId) != null)
+            {
+                XArticleContent content = new XArticleContent();
+                content.setArticleId(articleId);
+                content.setContentMd(xArticle.getContentMd());
+                content.setUpdateTime(DateUtils.getNowDate());
+                xArticleContentMapper.updateXArticleContentByArticleId(content);
+            }
+            else
+            {
+                XArticleContent content = new XArticleContent();
+                content.setArticleId(articleId);
+                content.setContentMd(xArticle.getContentMd());
+                content.setCreateTime(DateUtils.getNowDate());
+                xArticleContentMapper.insertXArticleContent(content);
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * 按文章ID查询正文内容
+     *
+     * @param articleId 关联文章ID
+     * @return 文章内容
+     */
+    @Override
+    public XArticleContent selectXArticleContentByArticleId(Long articleId)
+    {
+        return xArticleContentMapper.selectXArticleContentByArticleId(articleId);
     }
 
     /**
      * 批量删除文章管理
-     * 
+     *
      * @param ids 需要删除的文章管理主键
      * @return 结果
      */
@@ -84,7 +179,7 @@ public class XArticleServiceImpl implements IXArticleService
 
     /**
      * 删除文章管理信息
-     * 
+     *
      * @param id 文章管理主键
      * @return 结果
      */
@@ -92,5 +187,28 @@ public class XArticleServiceImpl implements IXArticleService
     public int deleteXArticleById(String id)
     {
         return xArticleMapper.deleteXArticleById(id);
+    }
+
+    /**
+     * 封面图同步 x_article_assets：按 URL 查，存在则复用 id，否则新建并返回 id
+     *
+     * @param url 图片 URL
+     * @return 资产 id
+     */
+    private Long upsertAsset(String url)
+    {
+        XArticleAssets assets = xArticleAssetsMapper.selectXArticleAssetsByUrl(url);
+        if (assets != null)
+        {
+            return assets.getId();
+        }
+        XArticleAssets newAssets = new XArticleAssets();
+        // 后台操作记录 admin_user_id；user_id 同时填充以兼容非空约束
+        newAssets.setAdminUserId(SecurityUtils.getUserId());
+        newAssets.setUserId(SecurityUtils.getUserId());
+        newAssets.setUrl(url);
+        newAssets.setCreateTime(DateUtils.getNowDate());
+        xArticleAssetsMapper.insertXArticleAssets(newAssets);
+        return newAssets.getId();
     }
 }

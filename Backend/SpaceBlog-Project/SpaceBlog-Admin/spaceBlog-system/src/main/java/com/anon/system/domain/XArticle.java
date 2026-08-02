@@ -62,6 +62,9 @@ public class XArticle extends BaseEntity
     /** 备用：存放编辑器导出的 JSON（可选,暂时无用） */
     private String contentJson;
 
+    /** 正文 Markdown 内容（瞬态，落库到 x_article_content 表） */
+    private String contentMd;
+
     /** 乐观锁 */
     private Long version;
 
@@ -196,17 +199,27 @@ public class XArticle extends BaseEntity
         return contentFormat;
     }
 
-    public void setContentJson(String contentJson) 
+    public void setContentJson(String contentJson)
     {
         this.contentJson = contentJson;
     }
 
-    public String getContentJson() 
+    public String getContentJson()
     {
         return contentJson;
     }
 
-    public void setVersion(Long version) 
+    public void setContentMd(String contentMd)
+    {
+        this.contentMd = contentMd;
+    }
+
+    public String getContentMd()
+    {
+        return contentMd;
+    }
+
+    public void setVersion(Long version)
     {
         this.version = version;
     }
@@ -281,6 +294,7 @@ public class XArticle extends BaseEntity
             .append("status", getStatus())
             .append("contentFormat", getContentFormat())
             .append("contentJson", getContentJson())
+            .append("contentMd", getContentMd())
             .append("version", getVersion())
             .append("publishedAt", getPublishedAt())
             .append("remark", getRemark())

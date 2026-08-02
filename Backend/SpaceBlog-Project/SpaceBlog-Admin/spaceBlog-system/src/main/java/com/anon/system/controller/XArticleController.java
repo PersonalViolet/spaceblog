@@ -70,6 +70,16 @@ public class XArticleController extends BaseController
     }
 
     /**
+     * 获取文章正文内容（x_article_content.content_md）
+     */
+    @PreAuthorize("@ss.hasPermi('system:article:query')")
+    @GetMapping(value = "/content/{articleId}")
+    public AjaxResult getContent(@PathVariable("articleId") Long articleId)
+    {
+        return success(xArticleService.selectXArticleContentByArticleId(articleId));
+    }
+
+    /**
      * 新增文章管理
      */
     @PreAuthorize("@ss.hasPermi('system:article:add')")

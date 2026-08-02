@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.system.mapper.XArticleContentMapper">
+
+    <resultMap type="XArticleContent" id="XArticleContentResult">
+        <result property="id"    column="id"    />
+        <result property="articleId"    column="article_id"    />
+        <result property="contentMd"    column="content_md"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectXArticleContentVo">
+        select id, article_id, content_md, create_time, update_time from x_article_content
+    </sql>
+
+    <select id="selectXArticleContentByArticleId" parameterType="Long" resultMap="XArticleContentResult">
+        <include refid="selectXArticleContentVo"/>
+        where article_id = #{articleId}
+    </select>
+
+    <insert id="insertXArticleContent" parameterType="XArticleContent" useGeneratedKeys="true" keyProperty="id">
+        insert into x_article_content
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="articleId != null">article_id,</if>
+            <if test="contentMd != null">content_md,</if>
+            <if test="createTime != null">create_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="articleId != null">#{articleId},</if>
+            <if test="contentMd != null">#{contentMd},</if>
+            <if test="createTime != null">#{createTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateXArticleContentByArticleId" parameterType="XArticleContent">
+        update x_article_content
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="contentMd != null">content_md = #{contentMd},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where article_id = #{articleId}
+    </update>
+</mapper>

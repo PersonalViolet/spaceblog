@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="68px">
+    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="100px">
       <el-form-item label="标题" prop="title">
         <el-input
           v-model="queryParams.title"
@@ -39,61 +39,64 @@
           end-placeholder="结束日期"
         ></el-date-picker>
       </el-form-item>
-      <el-form-item label="后台创建人ID" prop="adminCreateBy">
-        <el-input
-          v-model="queryParams.adminCreateBy"
-          placeholder="请输入后台创建人ID"
-          clearable
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="用户创建人ID" prop="userCreateBy">
-        <el-input
-          v-model="queryParams.userCreateBy"
-          placeholder="请输入用户创建人ID"
-          clearable
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="创建时间" style="width: 308px">
-        <el-date-picker
-          v-model="daterangeCreateTime"
-          value-format="YYYY-MM-DD"
-          type="daterange"
-          range-separator="-"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item label="后台更新人ID" prop="adminUpdateBy">
-        <el-input
-          v-model="queryParams.adminUpdateBy"
-          placeholder="请输入后台更新人ID"
-          clearable
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="用户更新人ID" prop="userUpdateBy">
-        <el-input
-          v-model="queryParams.userUpdateBy"
-          placeholder="请输入用户更新人ID"
-          clearable
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="更新时间" style="width: 308px">
-        <el-date-picker
-          v-model="daterangeUpdateTime"
-          value-format="YYYY-MM-DD"
-          type="daterange"
-          range-separator="-"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-        ></el-date-picker>
-      </el-form-item>
+      <template v-if="advanced">
+        <el-form-item label="后台创建人ID" prop="adminCreateBy">
+          <el-input
+            v-model="queryParams.adminCreateBy"
+            placeholder="请输入后台创建人ID"
+            clearable
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item label="用户创建人ID" prop="userCreateBy">
+          <el-input
+            v-model="queryParams.userCreateBy"
+            placeholder="请输入用户创建人ID"
+            clearable
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item label="创建时间" style="width: 308px">
+          <el-date-picker
+            v-model="daterangeCreateTime"
+            value-format="YYYY-MM-DD"
+            type="daterange"
+            range-separator="-"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item label="后台更新人ID" prop="adminUpdateBy">
+          <el-input
+            v-model="queryParams.adminUpdateBy"
+            placeholder="请输入后台更新人ID"
+            clearable
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item label="用户更新人ID" prop="userUpdateBy">
+          <el-input
+            v-model="queryParams.userUpdateBy"
+            placeholder="请输入用户更新人ID"
+            clearable
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item label="更新时间" style="width: 308px">
+          <el-date-picker
+            v-model="daterangeUpdateTime"
+            value-format="YYYY-MM-DD"
+            type="daterange"
+            range-separator="-"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+          ></el-date-picker>
+        </el-form-item>
+      </template>
       <el-form-item>
         <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
         <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+        <el-button type="primary" plain icon="ArrowDown" @click="toggleAdvanced">{{ advanced ? '收起' : '展开' }}</el-button>
       </el-form-item>
     </el-form>
 
@@ -116,16 +119,6 @@
           @click="handleUpdate"
           v-hasPermi="['system:article:edit']"
         >修改</el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['system:article:remove']"
-        >删除</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -183,10 +176,10 @@
           <span>{{ parseTime(scope.row.updateTime, '{y}-{m}-{d}') }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="150">
         <template #default="scope">
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:article:edit']">修改</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['system:article:remove']">删除</el-button>
+          <el-button link type="primary" icon="View" @click="handleViewContent(scope.row)" v-hasPermi="['system:article:query']">查看内容</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -209,7 +202,10 @@
           <el-input v-model="form.summary" type="textarea" placeholder="请输入内容" />
         </el-form-item>
         <el-form-item label="封面图 URL" prop="coverAssetUrl">
-          <image-upload v-model="form.coverAssetUrl"/>
+          <image-upload v-model="form.coverAssetUrl" :limit="1"/>
+        </el-form-item>
+        <el-form-item label="正文" prop="contentMd">
+          <el-input v-model="form.contentMd" type="textarea" :rows="12" placeholder="请输入正文（Markdown）" />
         </el-form-item>
         <el-form-item label="是否显示" prop="isShow">
           <el-radio-group v-model="form.isShow">
@@ -240,11 +236,18 @@
         </div>
       </template>
     </el-dialog>
+
+    <!-- 查看文章内容对话框 -->
+    <el-dialog v-model="contentOpen" :title="contentTitle" width="700px" append-to-body>
+      <el-scrollbar max-height="500px">
+        <pre class="content-preview">{{ contentText || '（暂无正文）' }}</pre>
+      </el-scrollbar>
+    </el-dialog>
   </div>
 </template>
 
 <script setup name="Article">
-import { listArticle, getArticle, delArticle, addArticle, updateArticle } from "@/api/system/article"
+import { listArticle, getArticle, getArticleContent, addArticle, updateArticle } from "@/api/system/article"
 
 const { proxy } = getCurrentInstance()
 const { x_article_status, x_atricle_is_show } = proxy.useDict('x_article_status', 'x_atricle_is_show')
@@ -253,11 +256,14 @@ const articleList = ref([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
+const advanced = ref(false)
 const ids = ref([])
 const single = ref(true)
-const multiple = ref(true)
 const total = ref(0)
 const title = ref("")
+const contentOpen = ref(false)
+const contentTitle = ref("")
+const contentText = ref("")
 const daterangePublishedAt = ref([])
 const daterangeCreateTime = ref([])
 const daterangeUpdateTime = ref([])
@@ -340,8 +346,9 @@ function reset() {
     views: null,
     isShow: null,
     status: null,
-    contentFormat: null,
+    contentFormat: 'markdown',
     contentJson: null,
+    contentMd: null,
     version: null,
     publishedAt: null,
     remark: null,
@@ -374,7 +381,6 @@ function resetQuery() {
 function handleSelectionChange(selection) {
   ids.value = selection.map(item => item.id)
   single.value = selection.length != 1
-  multiple.value = !selection.length
 }
 
 /** 新增按钮操作 */
@@ -390,6 +396,11 @@ function handleUpdate(row) {
   const _id = row.id || ids.value
   getArticle(_id).then(response => {
     form.value = response.data
+    // 回填正文内容（x_article_content.content_md）
+    return getArticleContent(_id)
+  }).then(res => {
+    form.value.contentMd = res.data ? res.data.contentMd : null
+  }).finally(() => {
     open.value = true
     title.value = "修改文章管理"
   })
@@ -416,15 +427,18 @@ function submitForm() {
   })
 }
 
-/** 删除按钮操作 */
-function handleDelete(row) {
-  const _ids = row.id || ids.value
-  proxy.$modal.confirm('是否确认删除文章管理编号为"' + _ids + '"的数据项？').then(function() {
-    return delArticle(_ids)
-  }).then(() => {
-    getList()
-    proxy.$modal.msgSuccess("删除成功")
-  }).catch(() => {})
+/** 查看内容按钮操作 */
+function handleViewContent(row) {
+  contentTitle.value = "文章内容：" + row.title
+  getArticleContent(row.id).then(res => {
+    contentText.value = res.data ? res.data.contentMd : ''
+    contentOpen.value = true
+  })
+}
+
+/** 搜索展开/收起 */
+function toggleAdvanced() {
+  advanced.value = !advanced.value
 }
 
 /** 导出按钮操作 */
@@ -436,3 +450,17 @@ function handleExport() {
 
 getList()
 </script>
+
+<style scoped>
+.content-preview {
+  margin: 0;
+  padding: 12px;
+  background-color: #f5f7fa;
+  border-radius: 4px;
+  font-family: Consolas, Monaco, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+</style>

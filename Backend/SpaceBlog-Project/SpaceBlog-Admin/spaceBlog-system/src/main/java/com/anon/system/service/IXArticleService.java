@@ -2,6 +2,7 @@ package com.anon.system.service;
 
 import java.util.List;
 import com.anon.system.domain.XArticle;
+import com.anon.system.domain.XArticleContent;
 
 /**
  * 文章管理Service接口
@@ -44,8 +45,16 @@ public interface IXArticleService
     public int updateXArticle(XArticle xArticle);
 
     /**
+     * 按文章ID查询正文内容
+     *
+     * @param articleId 关联文章ID
+     * @return 文章内容
+     */
+    public XArticleContent selectXArticleContentByArticleId(Long articleId);
+
+    /**
      * 批量删除文章管理
-     * 
+     *
      * @param ids 需要删除的文章管理主键集合
      * @return 结果
      */

@@ -17,6 +17,14 @@ export function getArticle(id) {
   })
 }
 
+// 查询文章正文内容
+export function getArticleContent(id) {
+  return request({
+    url: '/system/article/content/' + id,
+    method: 'get'
+  })
+}
+
 // 新增文章管理
 export function addArticle(data) {
   return request({

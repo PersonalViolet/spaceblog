@@ -21,6 +21,11 @@ public class ArticleAsset extends BaseEntity {
     private Long userId;
 
     /**
+     * 管理端用户ID
+     */
+    private Long adminUserId;
+
+    /**
      * 资源 URL（公网或 CDN 地址）
      */
     private String url;

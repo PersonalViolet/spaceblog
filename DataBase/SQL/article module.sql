@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS x_article_content
 CREATE TABLE x_article_assets (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id BIGINT UNSIGNED NOT NULL,
+  admin_user_id BIGINT UNSIGNED DEFAULT NULL COMMENT '上传用户ID -- 后台',
   url VARCHAR(1024) NOT NULL,        -- 公网或 CDN 地址
   -- mime VARCHAR(128) DEFAULT NULL,
   -- width INT DEFAULT NULL,

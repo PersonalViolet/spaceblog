@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.anon.system.mapper.XArticleAssetsMapper">
+
+    <resultMap type="XArticleAssets" id="XArticleAssetsResult">
+        <result property="id"    column="id"    />
+        <result property="userId"    column="user_id"    />
+        <result property="adminUserId"    column="admin_user_id"    />
+        <result property="url"    column="url"    />
+        <result property="altText"    column="alt_text"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectXArticleAssetsVo">
+        select id, user_id, admin_user_id, url, alt_text, create_time, update_time from x_article_assets
+    </sql>
+
+    <select id="selectXArticleAssetsByUrl" parameterType="String" resultMap="XArticleAssetsResult">
+        <include refid="selectXArticleAssetsVo"/>
+        where url = #{url} limit 1
+    </select>
+
+    <insert id="insertXArticleAssets" parameterType="XArticleAssets" useGeneratedKeys="true" keyProperty="id">
+        insert into x_article_assets
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="adminUserId != null">admin_user_id,</if>
+            <if test="url != null">url,</if>
+            <if test="altText != null">alt_text,</if>
+            <if test="createTime != null">create_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="adminUserId != null">#{adminUserId},</if>
+            <if test="url != null">#{url},</if>
+            <if test="altText != null">#{altText},</if>
+            <if test="createTime != null">#{createTime},</if>
+         </trim>
+    </insert>
+</mapper>
