@@ -45,4 +45,6 @@ public interface UserMapper {
     public int updateUserWithVersion(User user);
 
 
+    @Select("SELECT id, account, password, status, admin_create_by, user_create_by, create_time, admin_update_by, user_update_by, update_time, remark from x_user where id = #{userId}")
+    User selectUserById(Long userId);
 }

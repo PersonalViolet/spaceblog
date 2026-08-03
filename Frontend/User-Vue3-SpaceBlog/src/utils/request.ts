@@ -16,12 +16,6 @@ const request = axios.create({
 // 请求拦截器
 request.interceptors.request.use(
   (config) => {
-    // 1. 显示加载动画（可选，大型表单提交时体验更好）
-    // loadingInstance = ElLoading.service({
-    //   lock: true,
-    //   text: '加载中...',
-    //   background: 'rgba(0, 0, 0, 0.1)'
-    // })
 
     // 2. 处理 GET 请求参数序列化（Axios 已自动处理，可省略）
     if (config.method === 'get') {
@@ -74,20 +68,20 @@ request.interceptors.response.use(
           errorMsg = error.response.data?.msg || '请求参数错误';
           break
         case 401:
-          errorMsg = '未授权，请重新登录'
+          errorMsg = error.response.data?.msg || '未授权，请重新登录'
           openLogin({ source: '401' })
           break
         case 403:
-          errorMsg = '没有权限访问'
+          errorMsg = error.response.data?.msg || '没有权限访问'
           break
         case 404:
-          errorMsg = '请求地址不存在'
+          errorMsg = error.response.data?.msg || '请求地址不存在'
           break
         case 500:
-          errorMsg = '服务器内部错误'
+          errorMsg = error.response.data?.msg || '服务器内部错误'
           break
         default:
-          errorMsg = `请求错误（${error.response.status})`
+          errorMsg = error.response.data?.msg || `请求错误（${error.response.status})`
       }
     }
     ElMessage.error(errorMsg)

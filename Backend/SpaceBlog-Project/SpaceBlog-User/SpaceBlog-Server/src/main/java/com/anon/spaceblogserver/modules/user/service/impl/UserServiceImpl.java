@@ -348,5 +348,11 @@ public class UserServiceImpl implements UserService {
         return userDetails.getUser().getId();
     }
 
+    @Override
+    public Integer getUserStatusByUserId(Long userId) {
+        User user = userMapper.selectUserById(userId);
+        return user.getStatus();
+    }
+
 
 }

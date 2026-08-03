@@ -73,4 +73,11 @@ public interface UserReadApi {
      * @return 当前用户ID
      */
     public Long getCurrentUserId();
+
+    /**
+     * 获取用户状态
+     * @param userId 用户ID
+     * @return 1 -> 启用，0 -> 停用，null -> 未找到
+     */
+    public Integer getUserStatusByUserId(Long userId);
 }

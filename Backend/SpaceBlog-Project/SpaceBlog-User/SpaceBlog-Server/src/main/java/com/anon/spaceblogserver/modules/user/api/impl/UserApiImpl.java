@@ -107,5 +107,10 @@ public class UserApiImpl implements UserApi {
         return userService.getCurrentUserId();
     }
 
+    @Override
+    public Integer getUserStatusByUserId(Long userId) {
+        return userService.getUserStatusByUserId(userId);
+    }
+
 
 }

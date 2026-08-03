@@ -9,6 +9,7 @@ import com.anon.common.POJO.Entity.User;
 import com.anon.common.POJO.VO.UserInfoVO;
 import com.anon.common.POJO.VO.UserLoginVO;
 import com.anon.common.constant.*;
+import com.anon.common.exception.ClientException;
 import com.anon.spaceblogserver.modules.auth.exception.AvatarTypeErrorException;
 import com.anon.spaceblogserver.modules.auth.exception.LoginErrorException;
 import com.anon.common.utils.JwtUtil;
@@ -29,9 +30,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.*;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -115,6 +114,8 @@ public class AuthServiceImpl implements AuthService {
         } catch (UsernameNotFoundException e){
             log.info("用户不存在");
             throw new LoginErrorException("用户不存在");
+        } catch (AccountStatusException e){
+            throw new LoginErrorException(HttpStatus.FORBIDDEN, "该用户已被停用");
         } catch (Exception e){
             throw new LoginErrorException("登录失败" + e.getMessage());
         }
