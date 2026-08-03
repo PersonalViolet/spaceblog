@@ -113,7 +113,7 @@ public class AuthServiceImpl implements AuthService {
             throw new LoginErrorException("账号或密码错误");
         } catch (UsernameNotFoundException e){
             log.info("用户不存在");
-            throw new LoginErrorException("用户不存在");
+            throw new LoginErrorException("账号或密码错误");
         } catch (AccountStatusException e){
             throw new LoginErrorException(HttpStatus.FORBIDDEN, "该用户已被停用");
         } catch (Exception e){

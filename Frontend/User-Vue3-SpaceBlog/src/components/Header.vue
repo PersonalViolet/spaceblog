@@ -4,7 +4,7 @@
       <!-- 左侧 -->
       <div class="left">
         <div class="logo">
-          <span>待自定义</span>
+          <span>SpaceBlog</span>
         </div>
         <div class="header-buttons desktop-only">
           <el-button

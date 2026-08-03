@@ -129,7 +129,7 @@
                   <el-dropdown-menu>
                     <el-dropdown-item command="0">草稿</el-dropdown-item>
                     <el-dropdown-item command="1">发布</el-dropdown-item>
-                    <el-dropdown-item command="2">归档</el-dropdown-item>
+<!--                    <el-dropdown-item command="2">归档</el-dropdown-item>-->
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
@@ -412,7 +412,7 @@ async function handleStatusChange(status: string) {
     article.value.status = newStatus
     ElMessage.success('状态已更新')
   } catch (e) {
-    ElMessage.error('状态更新失败')
+    // 拦截器已处理错误提示
   }
 }
 

@@ -10,7 +10,7 @@
         />
       </el-form-item>
       <el-form-item label="广告位置" prop="location">
-        <el-select v-model="queryParams.location" placeholder="请选择广告位置" clearable>
+        <el-select v-model="queryParams.location" placeholder="请选择广告位置" clearable, style="width: 120px;">
           <el-option
             v-for="dict in x_advertisement_location"
             :key="dict.value"
@@ -20,7 +20,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="广告状态" prop="status">
-        <el-select v-model="queryParams.status" placeholder="请选择广告状态" clearable>
+        <el-select v-model="queryParams.status" placeholder="请选择广告状态" clearable, style="width: 120px;">
           <el-option
             v-for="dict in x_advertisement_status"
             :key="dict.value"

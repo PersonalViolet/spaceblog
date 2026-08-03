@@ -545,6 +545,7 @@ function toPreviewItem(article: Article): ArticlePreviewItem {
     summary: article.summary,
     coverAssetUrl: article.coverAssetUrl,
     userCreateBy: article.userCreateBy,
+    username: article.username,
     views: article.views,
     stars: article.stars,
     likes: article.likes,

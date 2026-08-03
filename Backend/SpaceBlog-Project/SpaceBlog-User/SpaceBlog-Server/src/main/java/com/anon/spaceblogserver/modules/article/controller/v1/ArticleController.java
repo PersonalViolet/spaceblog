@@ -294,7 +294,8 @@ public class ArticleController extends BaseController {
 
         Long userId = userReadApi.getCurrentUserId();
         if (userId == null) {
-            return AjaxResult.error(HttpStatus.UNAUTHORIZED, "用户未登录或获取用户ID失败");
+            // 未登录时点赞状态默认为 false，避免前端误判为未授权而弹出登录框
+            return AjaxResult.success(false);
         }
 
         boolean liked = articleService.getArticleLikeStatus(userId, articleId);
@@ -338,7 +339,8 @@ public class ArticleController extends BaseController {
 
         Long userId = userReadApi.getCurrentUserId();
         if (userId == null) {
-            return AjaxResult.error(HttpStatus.UNAUTHORIZED, "用户未登录或获取用户ID失败");
+            // 未登录时收藏状态默认为 false，避免前端误判为未授权而弹出登录框
+            return AjaxResult.success(false);
         }
 
         boolean starred = articleService.getArticleStarStatus(userId, articleId);
