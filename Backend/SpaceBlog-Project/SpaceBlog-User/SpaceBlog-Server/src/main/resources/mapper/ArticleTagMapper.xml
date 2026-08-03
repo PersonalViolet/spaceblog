@@ -68,6 +68,7 @@
         INNER JOIN x_article a ON rel.article_id = a.id
         INNER JOIN x_user_profiles ur ON a.user_create_by = ur.user_id
         WHERE t.slug = #{slug}
+          AND t.status = 1
           AND a.status = 1
           AND a.is_show = 1
         <if test="lastCreateTime != null and lastId != null">
@@ -110,6 +111,7 @@
         INNER JOIN x_article a ON rel.article_id = a.id
         INNER JOIN x_user_profiles ur ON a.user_create_by = ur.user_id
         WHERE t.slug = #{slug}
+          AND t.status = 1
           AND a.status = 1
           AND a.is_show = 1
         <if test="lastLikes != null and lastId != null">

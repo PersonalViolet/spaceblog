@@ -38,12 +38,29 @@ public interface ArticleTagMapper {
                                                               @Param("lastId") Long lastId,
                                                               @Param("limit") Integer limit);
 
+    /**
+     * 根据标签 slug 和点赞数范围查询已发布文章。
+     * @param slug
+     * @param lastLikes
+     * @param lastId
+     * @param limit
+     * @return
+     */
     List<ArticleVO> selectPublishedArticlesByTagAndLikes(@Param("slug") String slug,
                                                        @Param("lastLikes") Long lastLikes,
                                                        @Param("lastId") Long lastId,
                                                        @Param("limit") Integer limit);
 
-    @Select("select tag_id, display_name from x_article_tag where article_id = #{targetId}")
+    /**
+     * 查询文章关联的标签，仅返回可见（status = 1）的标签。
+     */
+    @Select("""
+            select at.tag_id, at.display_name
+            from x_article_tag at
+            inner join x_tag t on at.tag_id = t.id
+            where at.article_id = #{targetId}
+              and t.status = 1
+            """)
     List<TagVO> selectArticleTagRelationsByArticleId(@Param("targetId") Long targetId);
 
     /**
