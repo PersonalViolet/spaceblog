@@ -177,7 +177,7 @@ const registerRules = {
     { validator: validateConfirmPassword, trigger: 'blur' }
   ],
   registerKey: [
-    { required: false, message: '请输入注册码', trigger: 'blur' }
+    { required: true, message: '请输入注册码', trigger: 'blur' }
   ]
 }
 
@@ -187,15 +187,6 @@ function validateConfirmPassword(rule: any, value: string, callback: any) {
     callback(new Error('请再次输入密码'))
   } else if (value !== registerForm.password) {
     callback(new Error('两次输入的密码不一致'))
-  } else {
-    callback()
-  }
-}
-
-// 自定义验证规则：email和registerKey至少填写一个
-const validateEmailOrRegisterKey = (rule: any, value: string, callback: any) => {
-  if (!registerForm.email && !registerForm.registerKey) {
-    callback(new Error('邮箱和注册码至少填写一个'))
   } else {
     callback()
   }
@@ -252,13 +243,15 @@ const handleRegister = async () => {
         router.push('/login');
       }, 3000);
     }
-  } catch (err) {
+  } catch (err: any) {
     console.error('注册失败:', err);
-    // 处理注册失败逻辑，例如显示错误消息
-    ElMessage.error({
-      message: '注册失败，请重试',
-      duration: 3000
-    });
+    // 请求拦截器已统一弹出具体错误提示（如"注册码无效或已过期"），这里仅兜底
+    if (!err?.message) {
+      ElMessage.error({
+        message: '注册失败，请重试',
+        duration: 3000
+      });
+    }
   }
 };
 

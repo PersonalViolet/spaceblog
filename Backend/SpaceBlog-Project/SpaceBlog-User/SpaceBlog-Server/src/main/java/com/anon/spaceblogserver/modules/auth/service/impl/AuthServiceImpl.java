@@ -27,6 +27,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -49,6 +50,10 @@ public class AuthServiceImpl implements AuthService {
 
     @Autowired
     private RedisTemplate<String,Object> redisTemplate;
+
+    @Autowired
+    @Qualifier("registerCodeRedisTemplate")
+    private RedisTemplate<String,Object> registerCodeRedisTemplate;
 
 
     @Autowired
@@ -116,10 +121,12 @@ public class AuthServiceImpl implements AuthService {
         //获取MyUserDetails
         Object principal = authenticate.getPrincipal();
         MyUserDetails myUserDetails = (MyUserDetails) principal;
+        // 验证用户状态是否为启用
+        Long userId = myUserDetails.getUser().getId();
 
         //根据remember生成JWT令牌
         Map<String,Object> claims = new HashMap<>();
-        claims.put("userId",myUserDetails.getUser().getId());
+        claims.put("userId",userId);
         String token;
         int cookieMaxAge;
         String userLoginKey = RedisKeyConstants.USER_LOGIN + myUserDetails.getUser().getId().toString();
@@ -219,23 +226,28 @@ public class AuthServiceImpl implements AuthService {
         }
         //检查数据是否包含空格
         checkForUserRegisterDTOSpaces(userRegisterDTO);
-        //检查邮箱或注册密钥是否存在一个
-        String email = userRegisterDTO.getEmail();
+        //注册码必填校验
         String registerKey = userRegisterDTO.getRegisterKey();
-        boolean emailPresent = email != null && !email.trim().isEmpty();
-        boolean registerKeyPresent = registerKey != null && !registerKey.trim().isEmpty();
-        if (!emailPresent && !registerKeyPresent) {
-            log.error("邮箱和注册密钥至少存在一个");
-            throw new RegisterErrorException("邮箱和注册密钥至少存在一个");
+        if (registerKey == null || registerKey.trim().isEmpty()) {
+            log.info("注册码不能为空");
+            throw new RegisterErrorException(HttpStatus.BAD_REQUEST, "注册码不能为空");
         }
-        // 如果提供了邮箱，验证邮箱格式
+        registerKey = registerKey.trim();
+        //校验注册码是否有效（从 Redis db 8 获取；key 存在即未过期）
+        String registerCodeKey = RedisKeyConstants.REGISTER_CODE + registerKey;
+        if (!Boolean.TRUE.equals(registerCodeRedisTemplate.hasKey(registerCodeKey))) {
+            log.info("注册码无效或已过期 -> {}", registerKey);
+            throw new RegisterErrorException(HttpStatus.BAD_REQUEST, "注册码无效或已过期");
+        }
+        //邮箱为可选项，填写则校验格式
+        String email = userRegisterDTO.getEmail();
+        boolean emailPresent = email != null && !email.trim().isEmpty();
         if (emailPresent) {
             String emailRegex = "^[a-zA-Z0-9_+&*-]+(?:\\.[a-zA-Z0-9_+&*-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,7}$";
             if (!email.matches(emailRegex)) {
                 throw new RegisterErrorException("邮箱格式不正确");
             }
         }
-        //TODO 如果有密钥,验证注册密钥是否合法(从redis中获取)；想了想Email就不管这么严,符合格式就能通过
 
 
             //先创建新用户,再上传头像
@@ -263,6 +275,8 @@ public class AuthServiceImpl implements AuthService {
                 throw new RegisterErrorException("注册失败");
             }
             log.info("用户资料记录插入成功");
+            //注册完全成功后删除注册码（一次性使用）
+            registerCodeRedisTemplate.delete(registerCodeKey);
     }
 
     /**
@@ -288,11 +302,11 @@ public class AuthServiceImpl implements AuthService {
             throw new RegisterErrorException("密码不能包含空格");
         }
 
-        if (dto.getEmail().contains(" ")) {
+        if (dto.getEmail() != null && dto.getEmail().contains(" ")) {
             throw new RegisterErrorException("邮箱不能包含空格");
         }
 
-        if (dto.getRegisterKey().contains(" ")) {
+        if (dto.getRegisterKey() != null && dto.getRegisterKey().contains(" ")) {
             throw new RegisterErrorException("注册密钥不能包含空格");
         }
     }
