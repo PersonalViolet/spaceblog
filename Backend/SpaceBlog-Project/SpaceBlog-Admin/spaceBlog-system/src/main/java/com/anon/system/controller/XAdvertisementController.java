@@ -25,7 +25,7 @@ import com.anon.common.core.page.TableDataInfo;
  * 广告管理Controller
  * 
  * @author byteKnight
- * @date 2026-07-31
+ * @date 2026-08-03
  */
 @RestController
 @RequestMapping("/system/advertisement")

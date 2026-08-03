@@ -10,7 +10,7 @@
         />
       </el-form-item>
       <el-form-item label="广告位置" prop="location">
-        <el-select v-model="queryParams.location" placeholder="请选择广告位置" clearable style="width: 240px">
+        <el-select v-model="queryParams.location" placeholder="请选择广告位置" clearable>
           <el-option
             v-for="dict in x_advertisement_location"
             :key="dict.value"
@@ -20,7 +20,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="广告状态" prop="status">
-        <el-select v-model="queryParams.status" placeholder="请选择广告状态" clearable style="width: 240px">
+        <el-select v-model="queryParams.status" placeholder="请选择广告状态" clearable>
           <el-option
             v-for="dict in x_advertisement_status"
             :key="dict.value"
@@ -82,7 +82,11 @@
       <el-table-column label="广告ID" align="center" prop="id" />
       <el-table-column label="标题" align="center" prop="title" />
       <el-table-column label="内容" align="center" prop="content" />
-      <el-table-column label="图片链接" align="center" prop="imageUrl" />
+      <el-table-column label="图片链接" align="center" prop="imageUrl" width="100">
+        <template #default="scope">
+          <image-preview :src="scope.row.imageUrl" :width="50" :height="50"/>
+        </template>
+      </el-table-column>
       <el-table-column label="广告位置" align="center" prop="location">
         <template #default="scope">
           <dict-tag :options="x_advertisement_location" :value="scope.row.location"/>
@@ -117,11 +121,11 @@
         <el-form-item label="标题" prop="title">
           <el-input v-model="form.title" placeholder="请输入标题" />
         </el-form-item>
-        <el-form-item label="内容">
-          <editor v-model="form.content" :min-height="192"/>
+        <el-form-item label="内容" prop="content">
+          <el-input v-model="form.content" type="textarea" placeholder="请输入内容" />
         </el-form-item>
         <el-form-item label="图片链接" prop="imageUrl">
-          <el-input v-model="form.imageUrl" type="textarea" placeholder="请输入内容" />
+          <image-upload v-model="form.imageUrl" :limit="1"/>
         </el-form-item>
         <el-form-item label="广告位置" prop="location">
           <el-select v-model="form.location" placeholder="请选择广告位置">

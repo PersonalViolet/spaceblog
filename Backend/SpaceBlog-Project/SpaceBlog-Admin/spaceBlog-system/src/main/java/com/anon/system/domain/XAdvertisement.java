@@ -9,7 +9,7 @@ import com.anon.common.core.domain.BaseEntity;
  * 广告管理对象 x_advertisement
  * 
  * @author byteKnight
- * @date 2026-07-31
+ * @date 2026-08-03
  */
 public class XAdvertisement extends BaseEntity
 {
