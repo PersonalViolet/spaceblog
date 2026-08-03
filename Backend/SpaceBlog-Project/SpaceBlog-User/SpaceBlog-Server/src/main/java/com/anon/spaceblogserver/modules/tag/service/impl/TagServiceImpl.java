@@ -8,6 +8,7 @@ import com.anon.spaceblogserver.modules.tag.POJO.Entity.Tag;
 import com.anon.spaceblogserver.modules.tag.POJO.VO.TagCursorPageVO;
 import com.anon.spaceblogserver.modules.tag.POJO.VO.TagVO;
 import com.anon.spaceblogserver.modules.tag.constants.TagRelationStrategyConstant;
+import com.anon.spaceblogserver.modules.tag.constants.TagStatusConstant;
 import com.anon.spaceblogserver.modules.tag.constants.TagTargetTypeConstant;
 import com.anon.spaceblogserver.modules.tag.mapper.TagMapper;
 import com.anon.spaceblogserver.modules.tag.relationstrategy.TagRelationStrategy;
@@ -340,7 +341,7 @@ public class TagServiceImpl implements TagService {
         Tag tag = new Tag();
         tag.setSlug(slug);
         tag.setCount(0);
-        tag.setStatus(0);
+        tag.setStatus(TagStatusConstant.VISIBLE);
         tag.setCreateTime(Instant.now());
 
         Long currentUserId = safeGetCurrentUserId();
