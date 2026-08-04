@@ -217,22 +217,7 @@
 
         </dependencies>
     </dependencyManagement>
-    <build>
-        <plugins>
-            <!-- Spring Boot 打包插件：将模块打包为可执行 JAR -->
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-                <!-- 若父 POM 是 spring-boot-starter-parent，可省略版本（继承父版本） -->
-                <!-- 作用：1. 打包时嵌入 Tomcat 容器；2. 生成可执行入口；3. 处理依赖打包 -->
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>repackage</goal>  <!-- 关键：将普通 JAR 转为可执行 JAR -->
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-        </plugins>
-    </build>
+    <!-- 注意：spring-boot-maven-plugin 已移至 SpaceBlog-Server 模块中声明，
+         因为 repackage 目标只应在可执行模块启用，避免库模块（Common/Framework）
+         继承该插件时因找不到主类而打包失败。 -->
 </project>

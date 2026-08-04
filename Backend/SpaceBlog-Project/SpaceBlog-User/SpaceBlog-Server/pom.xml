@@ -110,5 +110,26 @@
 
     </dependencies>
 
+    <build>
+        <plugins>
+            <!-- Spring Boot 打包插件：将模块打包为可执行 JAR（repackage 只应在可执行模块中启用） -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <!-- 自定义父 POM 未继承 spring-boot-starter-parent，需显式指定版本（与 spring-boot-dependencies 一致） -->
+                <version>${spring-boot-dependencies.version}</version>
+                <configuration>
+                    <mainClass>com.anon.spaceblogserver.SpaceBlogServerApplication</mainClass>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>  <!-- 关键：将普通 JAR 转为可执行 JAR -->
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 
 </project>
