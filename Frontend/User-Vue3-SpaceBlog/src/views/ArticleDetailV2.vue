@@ -25,7 +25,7 @@
             </div>
             <div class="stat-item">
               <span class="count">{{ authorInfo.likeCount || 0 }}</span>
-              <span class="label">粉丝</span>
+              <span class="label">收藏</span>
             </div>
           </div>
         </el-card>
@@ -217,48 +217,50 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import { Star, ArrowDown, ArrowUp } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import MarkdownIt from 'markdown-it'
-import hljs from 'highlight.js'
-import 'highlight.js/styles/github.css'
 
 import { getMarkdownArticleDetail } from '@/api/article/articleEditorV2Api'
 import { updateArticleStatus, incrementArticleViews, toggleArticleLike, toggleArticleStar, getArticleLikeStatus, getArticleStarStatus } from '@/api/article/userArticleApi'
 import { getUserProfile } from '@/api/user/UserProfileApi'
 import { useUserStore } from '@/stores/user'
-import Comment from '@/components/Comment.vue'
+import { openLogin } from '@/utils/authModal'
 import type { ArticleMarkdownDetailVO, TagVO, Article } from '@/api/article/articleEditorV2Api'
 import type { UserProfileVO } from '@/api/user/UserProfileApi'
 import defaultAvatar from '@/assets/icons/defaultAvatar.svg'
+
+// 评论区懒加载：正文渲染完成前无需加载评论区代码，缩小首屏 chunk
+const Comment = defineAsyncComponent(() => import('@/components/Comment.vue'))
 
 // ==================== 路由 ====================
 const route = useRoute()
 const { navigate } = useSmartNavigate()
 const userStore = useUserStore()
 
-// ==================== Markdown 渲染 ====================
-const md = new MarkdownIt({
-  html: true,
-  linkify: true,
-  typographer: true,
-  highlight(str: string, lang: string) {
-    if (lang && hljs.getLanguage(lang)) {
-      try {
-        return hljs.highlight(str, { language: lang }).value
-      } catch { /* fallback */ }
-    }
-    return ''
-  },
-})
+// ==================== Markdown 渲染（按需加载） ====================
+// markdown-it + highlight.js 体积较大，拆成独立 chunk 动态加载：
+// 页面首屏与文章详情请求无需等待解析这些库，可与请求并行下载。
+// 渲染库内部只注册了常用代码语言，避免打包 highlight.js 全部约 190 种语言。
+interface MarkdownRenderer {
+  render(mdText: string): string
+}
+let markdownRendererPromise: Promise<MarkdownRenderer> | null = null
+
+function getMarkdownRenderer(): Promise<MarkdownRenderer> {
+  if (!markdownRendererPromise) {
+    markdownRendererPromise = import('@/utils/markdownRenderer').then((m) => m.createMarkdownRenderer())
+  }
+  return markdownRendererPromise
+}
 
 // ==================== 状态 ====================
 const loading = ref(true)
 const article = ref<Article | null>(null)
 const contentMd = ref('')
+const renderedMarkdown = ref('')
 const isOwner = ref(false)
 const tagVOs = ref<TagVO[]>([])
 const authorInfo = ref<UserProfileVO | null>(null)
@@ -270,11 +272,6 @@ const articleBodyRef = ref<HTMLElement | null>(null)
 const tocExpanded = ref(false) // 移动端目录展开/折叠
 
 // ==================== 计算属性 ====================
-const renderedMarkdown = computed(() => {
-  if (!contentMd.value) return ''
-  return md.render(contentMd.value)
-})
-
 const displayLikes = computed(() => {
   return article.value?.likes || 0
 })
@@ -335,17 +332,23 @@ async function loadArticle() {
     return
   }
 
+  // 作者信息与正文并行请求，但作者信息不阻塞正文渲染
+  getUserProfile(userId).then((profile) => {
+    authorInfo.value = profile
+  }).catch(() => {})
+
   try {
-    const [detail, profile] = await Promise.all([
-      getMarkdownArticleDetail(userId, articleId),
-      getUserProfile(userId),
-    ])
+    const detail = await getMarkdownArticleDetail(userId, articleId)
 
     article.value = detail.article
     contentMd.value = detail.contentMd || ''
     isOwner.value = detail.isOwner
     tagVOs.value = detail.tagVOs || []
-    authorInfo.value = profile
+
+    // 异步渲染 Markdown（渲染库动态加载，不阻塞详情请求）
+    if (detail.contentMd) {
+      renderMarkdown(articleId, detail.contentMd)
+    }
 
     // 增量浏览量
     incrementArticleViews(articleId).catch(() => {})
@@ -364,9 +367,22 @@ async function loadArticle() {
   }
 }
 
+// 异步渲染 Markdown：渲染库首次使用时才加载，避免阻塞首屏
+async function renderMarkdown(articleId: number, content: string) {
+  const renderer = await getMarkdownRenderer()
+  // 快速切换文章时丢弃过期渲染结果，防止串台
+  if (Number(route.params.articleId) !== articleId) return
+  renderedMarkdown.value = renderer.render(content)
+}
+
 // ==================== 操作 ====================
 async function toggleLike() {
   if (!article.value || likeLoading.value) return
+  if (!userStore.userInfo?.id) {
+    ElMessage.warning('请先登录')
+    openLogin({ source: 'article-like' })
+    return
+  }
   likeLoading.value = true
   try {
     // 已点赞则取消(isLike=false)，未点赞则点赞(isLike=true)
@@ -386,6 +402,11 @@ async function toggleLike() {
 
 async function toggleStar() {
   if (!article.value || starLoading.value) return
+  if (!userStore.userInfo?.id) {
+    ElMessage.warning('请先登录')
+    openLogin({ source: 'article-star' })
+    return
+  }
   starLoading.value = true
   try {
     // 已收藏则取消(isLike=false)，未收藏则收藏(isLike=true)

@@ -548,7 +548,7 @@ login(loginForm).then((res: any) => {
 
 ##### 统一Url前缀 -> `/api/article/v1`
 
-##### 3.4.1保存/发表文章
+##### 3.4.1保存/发表文章（已废弃）
 
 - **接口描述**：发表/临时保存文章及文章的标签群,支持文章中包含图片,先完成基础的显示,此接口中后端会操作三张表 -> article,article_blocks,article_assets,并且在业务逻辑中从SpringSecurity中获取用户的id存进user_create_by。先不实现JSON的,留作以后处理;**注:seq间隔为10000,方便插入,前端传的seq大小从上到下必须依次递增,有限制seq大小**。表单上传文件时若存在name为CoverAsset则设为文章封面。前端需要将文件的表单字段name设为ClientId
 
@@ -720,7 +720,7 @@ login(loginForm).then((res: any) => {
 - **错误场景**：
   - 400：参数缺失（如未传userId）
 
-##### 3.4.3查询指定文章
+##### 3.4.3查询指定文章（已废弃）
 
 - **接口描述**：查询指定文章，后端通过x_article表的id查找x_article表中的数据，校验status字段值，若不为1，则只有发表文章的用户能看。利用SpringSecurity校验当前请求的用户ID是否和userId一致，若一致，isOwner则设为True。通过x_article表的id查找x_article_blocks表中的数据并按照seq大小升序返回，返回给前端之前需要特别处理block_type为image的数据，若发现有image类型则再通过x_article_blocks表中行的id查询x_article_assets中的url，最终封装到ArticleVO类返回给前端。前端需在页面展示views,likes,stars，并在文章区域顶部展示标题，若content_format的值是blocks则需要用markdown-it整理和渲染内容，若响应数据isOwner为True则页面可渲染额外按钮，如“编辑”，“下拉框(包含公开、仅自己可见)”。
 - **请求 URL**：`/{userId}/{articleId}`

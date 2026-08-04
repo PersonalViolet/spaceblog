@@ -14,7 +14,7 @@ import java.util.Map;
 public class JwtUtil {
 
     /** JWT 签名密钥对应的环境变量名 */
-    private static final String SECRET_KEY_ENV = "JWT_SECRET_KEY";
+    private static final String SECRET_KEY_ENV = "SPACEBLOG_SECRET_KEY";
 
     /**
      * 签名密钥：优先从环境变量 {@link #SECRET_KEY_ENV} 读取；

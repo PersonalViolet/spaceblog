@@ -48,15 +48,15 @@ public class ArticleController extends BaseController {
      * @param articleDraftDTO 文章草稿
      * @return 保存结果
      */
-    @PostMapping(value = "/draft", consumes = "multipart/form-data")
-    public AjaxResult saveDraft(@RequestPart("articleDraftDTOJSON") String articleDraftDTO, MultipartHttpServletRequest request) {
-        //前端应在发送请求前更改文件的字段名为对应ClientId属性
-        // 1.校验ClientId 是否全部命中 对应的表单名称 ,若不是,抛出异常； 2.通过MultipartHttpServletRequest类获取文件,想办法将ClientId和文件类型联系起来,因为后续需要封装AssetId回articleBlock ； 3.上传文件到OSS,返回url后插入Article_asset数据库表,填写每个articleBlock的AssetId字段
-        ArticleDraftDTO dto = JSON.parseObject(articleDraftDTO, ArticleDraftDTO.class);
-        log.info("进入请求 /api/article/v1/draft -> {}", dto);
-        articleService.saveArticle(dto, request);
-        return AjaxResult.success();
-    }
+//    @PostMapping(value = "/draft", consumes = "multipart/form-data")
+//    public AjaxResult saveDraft(@RequestPart("articleDraftDTOJSON") String articleDraftDTO, MultipartHttpServletRequest request) {
+//        //前端应在发送请求前更改文件的字段名为对应ClientId属性
+//        // 1.校验ClientId 是否全部命中 对应的表单名称 ,若不是,抛出异常； 2.通过MultipartHttpServletRequest类获取文件,想办法将ClientId和文件类型联系起来,因为后续需要封装AssetId回articleBlock ； 3.上传文件到OSS,返回url后插入Article_asset数据库表,填写每个articleBlock的AssetId字段
+//        ArticleDraftDTO dto = JSON.parseObject(articleDraftDTO, ArticleDraftDTO.class);
+//        log.info("进入请求 /api/article/v1/draft -> {}", dto);
+//        articleService.saveArticle(dto, request);
+//        return AjaxResult.success();
+//    }
 
     /**
      * 查询指定用户的公开文章群
@@ -89,16 +89,16 @@ public class ArticleController extends BaseController {
     /**
      * 获取指定文章
      */
-    @GetMapping("/{userId}/{articleId}")
-    public AjaxResult getArticle(
-            @PathVariable("userId") Long userId,
-            @PathVariable("articleId") Long articleId
-    ){
-        log.info("进入请求 /api/article/v1/{}/{} -> 获取指定文章", userId, articleId);
-        ArticleDetailVO articleDetailVO = articleService.getArticleByArticleId(userId, articleId);
-        log.info("返回结果 /api/article/v1/{}/{} -> {}", userId, articleId, articleDetailVO);
-        return AjaxResult.success(articleDetailVO);
-    }
+//    @GetMapping("/{userId}/{articleId}")
+//    public AjaxResult getArticle(
+//            @PathVariable("userId") Long userId,
+//            @PathVariable("articleId") Long articleId
+//    ){
+//        log.info("进入请求 /api/article/v1/{}/{} -> 获取指定文章", userId, articleId);
+//        ArticleDetailVO articleDetailVO = articleService.getArticleByArticleId(userId, articleId);
+//        log.info("返回结果 /api/article/v1/{}/{} -> {}", userId, articleId, articleDetailVO);
+//        return AjaxResult.success(articleDetailVO);
+//    }
 
     /**
      * 修改指定文章状态

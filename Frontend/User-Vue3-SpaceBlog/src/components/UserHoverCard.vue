@@ -27,19 +27,19 @@
             <div class="intro">{{ userInfo.intro || '这个人很懒，什么都没有写~' }}</div>
           </div>
         </div>
-        
+
         <div class="card-stats">
           <div class="stat-item">
             <div class="count">{{ userInfo.articleCount || 0 }}</div>
             <div class="label">文章</div>
           </div>
           <div class="stat-item">
-            <div class="count">{{ userInfo.starCount || 0 }}</div>
+            <div class="count">{{ userInfo.likeCount || 0 }}</div>
             <div class="label">获赞</div>
           </div>
           <div class="stat-item">
-            <div class="count">{{ userInfo.likeCount || 0 }}</div>
-            <div class="label">粉丝</div>
+            <div class="count">{{ userInfo.starCount || 0 }}</div>
+            <div class="label">收藏</div>
           </div>
         </div>
       </template>
@@ -85,7 +85,7 @@ watch(() => props.initialUserInfo, (newVal) => {
 
 async function handleShow() {
   if (dataLoaded.value || loading.value) return
-  
+
   loading.value = true
   error.value = ''
   try {
@@ -140,11 +140,11 @@ function handleClick(event: MouseEvent) {
   display: flex;
   gap: 16px;
   margin-bottom: 16px;
-  
+
   .user-basic {
     flex: 1;
     overflow: hidden;
-    
+
     .username {
       font-size: 16px;
       font-weight: 600;
@@ -154,7 +154,7 @@ function handleClick(event: MouseEvent) {
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    
+
     .intro {
       font-size: 12px;
       color: #999;
@@ -170,17 +170,17 @@ function handleClick(event: MouseEvent) {
 .card-stats {
   display: flex;
   justify-content: space-around;
-  
+
   .stat-item {
     text-align: center;
-    
+
     .count {
       font-size: 16px;
       font-weight: 600;
       color: #333;
       margin-bottom: 2px;
     }
-    
+
     .label {
       font-size: 12px;
       color: #999;

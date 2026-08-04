@@ -10,6 +10,8 @@ export type AuthModalSource =
   | 'comment-submit'
   | 'comment-vote'
   | 'editor-access'
+  | 'article-like'
+  | 'article-star'
 
 interface AuthModalState {
   visible: boolean
@@ -26,7 +28,7 @@ interface OpenAuthModalOptions {
 export const authModalState = reactive<AuthModalState>({
   visible: false,   // 弹窗是否可见
   mode: 'login',    // 组件模式：登录或注册
-  source: 'manual',   // 弹窗来源：手动打开、401、2001、route-guard、comment-submit、comment-vote、editor-access
+  source: 'manual',   // 弹窗来源：手动打开、401、2001、route-guard、comment-submit、comment-vote、editor-access、article-like、article-star
   pendingRoute: null    // 待跳转的路由
 })
 

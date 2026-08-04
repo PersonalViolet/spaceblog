@@ -25,7 +25,7 @@
           v-for="item in articles"
           :key="item.id"
           class="article-card"
-          @click="goToArticle(item)"
+          @click="goToArticle(item, $event)"
         >
           <!-- 封面图 -->
           <div class="card-cover" v-if="item.coverAssetUrl">
@@ -84,16 +84,16 @@
 
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
 import {
   getArticleFeed,
   type ArticleFeedVO,
   type ArticleFeedQueryDTO,
   type ArticleCursorPageVO,
 } from '@/api/article/userArticleApi'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import Advertisement from '@/components/Advertisement.vue'
 
-const router = useRouter()
+const { navigate } = useSmartNavigate()
 
 // ==================== 状态 ====================
 
@@ -164,11 +164,11 @@ async function loadFeed() {
   }
 }
 
-/** 跳转到文章详情 */
-function goToArticle(article: ArticleFeedVO) {
+/** 跳转到文章详情（Ctrl/Cmd + 单击 或 鼠标中键 → 新标签页打开） */
+function goToArticle(article: ArticleFeedVO, event?: MouseEvent) {
   const userId = article.userCreateBy
   if (userId && article.id) {
-    router.push(`/article/${userId}/${article.id}`)
+    navigate(`/article/${userId}/${article.id}`, event)
   }
 }
 
