@@ -19,8 +19,12 @@ COPY Backend/SpaceBlog-Project/SpaceBlog-User/pom.xml ./SpaceBlog-User/
 COPY Backend/SpaceBlog-Project/SpaceBlog-User/SpaceBlog-Common/pom.xml ./SpaceBlog-User/SpaceBlog-Common/
 COPY Backend/SpaceBlog-Project/SpaceBlog-User/SpaceBlog-Framework/pom.xml ./SpaceBlog-User/SpaceBlog-Framework/
 COPY Backend/SpaceBlog-Project/SpaceBlog-User/SpaceBlog-Server/pom.xml ./SpaceBlog-User/SpaceBlog-Server/
-# 预下载依赖（若依赖未变更，后续构建可复用缓存层）
-RUN mvn -pl SpaceBlog-User/SpaceBlog-Server -am dependency:go-offline -q || true
+# 预下载依赖（尽力而为：user 工程依赖树大，go-offline 可能长时间解析）。
+# 用 timeout 硬性兜底（120s 到点强制终止），失败/超时直接跳过预热，
+# 真正的依赖下载由下方 package 完成，不会阻塞构建。
+RUN timeout 120 mvn -pl SpaceBlog-User/SpaceBlog-Server -am dependency:go-offline \
+    -Dmaven.wagon.httpconnectionTimeout=60000 \
+    -Dmaven.wagon.http.timeout=60000 || echo "[docker] go-offline 超时/失败，跳过预热"
 
 # 复制源码
 COPY Backend/SpaceBlog-Project/SpaceBlog-User/SpaceBlog-Common/src ./SpaceBlog-User/SpaceBlog-Common/src
