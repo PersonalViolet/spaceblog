@@ -1,0 +1,7 @@
+# 所有密钥通过环境变量注入（docker 部署由 docker/.env 提供 ADMIN_OSS_*），
+admin-oss:
+  bucketName: ${ADMIN_OSS_BUCKET_NAME:}
+  endpoint: ${ADMIN_OSS_ENDPOINT:oss-cn-beijing.aliyuncs.com}
+  accessKey: ${ADMIN_OSS_ACCESS_KEY:}
+  accessKeySecret: ${ADMIN_OSS_ACCESS_KEY_SECRET:}
+  domain: ${ADMIN_OSS_DOMAIN:}

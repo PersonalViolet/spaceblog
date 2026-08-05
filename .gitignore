@@ -44,8 +44,8 @@ nbdist/
 Backend/SpaceBlog-Project/SpaceBlog-User/SpaceBlog-Server/src/main/resources/application-dev.yml
 # 用户端后台 - 远程开发环境配置（含远程服务器凭证）
 Backend/SpaceBlog-Project/SpaceBlog-User/SpaceBlog-Server/src/main/resources/application-remotedev.yml
-# 管端后台 - 数据源配置（含数据库密码）
-Backend/SpaceBlog-Project/SpaceBlog-Admin/spaceBlog-admin/src/main/resources/application-druid.yml
+# 管端后台 - 本地开发配置（含真实密钥，本地 IDE 直跑用）
+Backend/SpaceBlog-Project/SpaceBlog-Admin/spaceBlog-admin/src/main/resources/application-dev.yml
 
 # Docker 部署 - 敏感环境变量（复制自 .env.example，勿提交真实密钥）
 docker/.env
