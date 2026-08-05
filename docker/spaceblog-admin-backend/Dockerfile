@@ -7,6 +7,9 @@
 FROM maven:3.9.9-eclipse-temurin-17 AS build
 WORKDIR /build
 
+# 使用阿里云 Maven 镜像源加速依赖下载（覆盖官方默认中央仓库）
+COPY docker/maven/settings.xml /usr/share/maven/conf/settings.xml
+
 # 先复制父工程 POM 与管端各模块 POM，利用 Docker 层缓存
 COPY Backend/SpaceBlog-Project/pom.xml ./
 # 父 POM 同时聚合了 Admin 与 User 两个子工程；本镜像只构建 Admin，
