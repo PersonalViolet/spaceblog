@@ -209,6 +209,7 @@ public class TagServiceImpl implements TagService {
                 tag.setCount(0);
                 tag.setStatus(0);
                 tag.setCreateTime(now);
+                tag.setStatus(TagStatusConstant.VISIBLE);
                 if (currentUserId != null) {
                     tag.setUserCreateBy(currentUserId);
                 }
