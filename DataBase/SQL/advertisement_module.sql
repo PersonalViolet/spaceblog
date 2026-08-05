@@ -1,3 +1,6 @@
+-- force utf8mb4 connection charset to avoid mojibake
+SET NAMES utf8mb4;
+
 CREATE TABLE x_advertisement (
     id BIGINT AUTO_INCREMENT COMMENT '广告ID',
     title VARCHAR(64) COMMENT '广告标题',

@@ -1,0 +1,50 @@
+# 生产环境配置（Docker 部署使用）
+# 所有敏感/环境相关值均通过环境变量注入，具体见 docker/.env.example
+# 容器内通过 SPRING_PROFILES_ACTIVE=prod 激活，
+# 并通过 SPRING_CONFIG_ADDITIONAL_LOCATION 挂载本文件（或由 Dockerfile COPY 进镜像）
+SpaceBlog-User:
+  spring:
+    servlet:
+      multipart:
+        max-file-size: ${SPRING_MULTIPART_MAX_FILE_SIZE:50MB}
+        max-request-size: ${SPRING_MULTIPART_MAX_REQUEST_SIZE:100MB}
+    datasource:
+      url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:space-blog}?allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+      username: ${DB_USERNAME:root}
+      password: ${DB_PASSWORD:}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+    jackson:
+      time-zone: ${SPRING_JACKSON_TIME_ZONE:UTC}
+    data:
+      redis:
+        host: ${REDIS_HOST:localhost}
+        port: ${REDIS_PORT:6379}
+        database: ${REDIS_DB:9}
+        password: ${REDIS_PASSWORD:}
+  dromara:
+    x-file-storage: #文件存储配置
+      default-platform: aliyun-oss-1 #默认使用的存储平台
+      thumbnail-suffix: ".min.jpg" #缩略图后缀
+      aliyun-oss:
+        - platform: aliyun-oss-1 # 存储平台标识
+          enable-storage: true  # 启用存储
+          access-key: ${OSS_ACCESS_KEY:}
+          secret-key: ${OSS_SECRET_KEY:}
+          end-point: ${OSS_ENDPOINT:oss-cn-beijing.aliyuncs.com}
+          bucket-name: ${OSS_BUCKET_NAME:}
+          domain: ${OSS_DOMAIN:} # 访问域名，注意"/"结尾
+          base-path: ${OSS_BASE_PATH:spaceblog/user-upload/} # 基础路径
+  aliyun-oss:
+    bucketName: ${OSS_BUCKET_NAME:}
+    endpoint: ${OSS_ENDPOINT:oss-cn-beijing.aliyuncs.com}
+    accessKey: ${OSS_ACCESS_KEY:}
+    accessKeySecret: ${OSS_SECRET_KEY:}
+  # Meilisearch 搜索引擎配置
+  meilisearch:
+    host: ${MEILISEARCH_HOST:http://localhost:7700}
+    api-key: ${MEILISEARCH_API_KEY:masterKey}
+    connection-timeout: ${MEILISEARCH_CONNECTION_TIMEOUT:5000}
+    read-timeout: ${MEILISEARCH_READ_TIMEOUT:30000}
+  mybatis:
+    configuration:
+      log-impl: ${MYBATIS_LOG_IMPL:org.apache.ibatis.logging.nologging.NoLoggingImpl}

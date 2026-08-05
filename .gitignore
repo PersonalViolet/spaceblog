@@ -47,6 +47,14 @@ Backend/SpaceBlog-Project/SpaceBlog-User/SpaceBlog-Server/src/main/resources/app
 # 管端后台 - 数据源配置（含数据库密码）
 Backend/SpaceBlog-Project/SpaceBlog-Admin/spaceBlog-admin/src/main/resources/application-druid.yml
 
+# Docker 部署 - 敏感环境变量（复制自 .env.example，勿提交真实密钥）
+docker/.env
+
+# 本地测试专用：挂载宿主 .m2 的 Dockerfile 与 compose override（含宿主绝对路径，勿提交）
+docker/spaceblog-user-backend/Dockerfile.local
+docker/spaceblog-admin-backend/Dockerfile.local
+docker/docker-compose.local.yml
+
 ######################################################################
 # Node.js
 node_modules/

@@ -1,3 +1,6 @@
+-- force utf8mb4 connection charset to avoid mojibake
+SET NAMES utf8mb4;
+
 CREATE TABLE x_tag (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   slug VARCHAR(120) NOT NULL,      -- 规范化后用于唯一判断（小写、去空格等）

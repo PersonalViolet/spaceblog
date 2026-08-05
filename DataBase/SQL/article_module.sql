@@ -1,5 +1,8 @@
+-- force utf8mb4 connection charset to avoid mojibake
+SET NAMES utf8mb4;
+
 -- 文章主表 采用Block方式存储
-CREATE TABLE x_article (
+CREATE TABLE IF NOT EXISTS x_article (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   title VARCHAR(255) NOT NULL COMMENT '标题',
   summary VARCHAR(500) DEFAULT NULL COMMENT '概要',
@@ -27,7 +30,7 @@ CREATE TABLE x_article (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 块表（按 seq 排序以保持位置）
-CREATE TABLE x_article_blocks (
+CREATE TABLE IF NOT EXISTS x_article_blocks (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   article_id BIGINT UNSIGNED NOT NULL,
   seq INT NOT NULL COMMENT '顺序索引,从0开始', -- 顺序索引（从0开始或1开始）
@@ -62,7 +65,7 @@ CREATE TABLE IF NOT EXISTS x_article_content
 
 
 -- 资产表（存图片/附件的元信息；文件实际保存在对象存储）
-CREATE TABLE x_article_assets (
+CREATE TABLE IF NOT EXISTS x_article_assets (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id BIGINT UNSIGNED NOT NULL,
   admin_user_id BIGINT UNSIGNED DEFAULT NULL COMMENT '上传用户ID -- 后台',
@@ -80,7 +83,7 @@ CREATE TABLE x_article_assets (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 文章点赞表
-CREATE TABLE x_article_likes (
+CREATE TABLE IF NOT EXISTS x_article_likes (
   article_id BIGINT UNSIGNED NOT NULL COMMENT '被点赞的文章ID',
   user_id BIGINT UNSIGNED NOT NULL COMMENT '点赞用户ID',
 
@@ -99,7 +102,7 @@ CREATE TABLE x_article_likes (
   COLLATE=utf8mb4_unicode_ci;
 
 -- 文章收藏表（状态表）
-CREATE TABLE x_article_stars (
+CREATE TABLE IF NOT EXISTS x_article_stars (
 
   article_id BIGINT UNSIGNED NOT NULL COMMENT '被收藏的文章ID',
   user_id    BIGINT UNSIGNED NOT NULL COMMENT '收藏用户ID',
@@ -119,7 +122,7 @@ CREATE TABLE x_article_stars (
   COLLATE=utf8mb4_unicode_ci;
 
 -- 文章浏览表（行为流水表）                                        
-CREATE TABLE x_article_views (
+CREATE TABLE IF NOT EXISTS x_article_views (
   article_id BIGINT UNSIGNED NOT NULL COMMENT '被浏览的文章ID',
   user_id BIGINT UNSIGNED NOT NULL COMMENT '浏览用户ID',
   view_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '浏览时间',
@@ -131,7 +134,7 @@ CREATE TABLE x_article_views (
   COLLATE=utf8mb4_unicode_ci;
 
 -- 文章评论表
-CREATE TABLE x_article_comments (
+CREATE TABLE IF NOT EXISTS x_article_comments (
   id BIGINT AUTO_INCREMENT ,
   article_id BIGINT UNSIGNED NOT NULL,            -- 关联的文章
   parent_id BIGINT UNSIGNED NULL,               -- NULL 表示顶级评论；否则是回复
@@ -153,7 +156,7 @@ CREATE TABLE x_article_comments (
   COLLATE=utf8mb4_unicode_ci;
 
 -- 点赞/踩表（每个用户对某条评论的动作）
-CREATE TABLE x_article_comments_votes (
+CREATE TABLE IF NOT EXISTS x_article_comments_votes (
   comment_id BIGINT NOT NULL,
   user_id BIGINT NOT NULL,
   vote TINYINT NOT NULL, -- 1=like, -1=dislike, 0=none
@@ -165,7 +168,7 @@ CREATE TABLE x_article_comments_votes (
   COLLATE=utf8mb4_unicode_ci;
 
 -- 评论附件（图片/文件等）
-CREATE TABLE x_article_comments_media (
+CREATE TABLE IF NOT EXISTS x_article_comments_media (
   id BIGINT AUTO_INCREMENT ,
   comment_id BIGINT NOT NULL,
   media_url VARCHAR(1024) NOT NULL,
@@ -177,7 +180,7 @@ CREATE TABLE x_article_comments_media (
   COLLATE=utf8mb4_unicode_ci;
 
 -- 举报/审核记录
-CREATE TABLE x_article_comments_report (
+CREATE TABLE IF NOT EXISTS x_article_comments_report (
   id BIGINT AUTO_INCREMENT ,
   comment_id BIGINT NOT NULL,
   reporter_id BIGINT,
@@ -189,7 +192,7 @@ CREATE TABLE x_article_comments_report (
   DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE x_article_tag (
+CREATE TABLE IF NOT EXISTS x_article_tag (
     article_id BIGINT NOT NULL COMMENT '文章ID',
     tag_id BIGINT NOT NULL COMMENT '标签ID',
     display_name VARCHAR(64) COMMENT '保存用户输入样式',

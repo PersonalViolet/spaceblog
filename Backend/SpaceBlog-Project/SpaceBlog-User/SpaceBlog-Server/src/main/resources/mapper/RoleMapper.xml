@@ -32,9 +32,9 @@
                p.user_update_by,
                p.update_time,
                p.remark
-        FROM X_role r
-                 LEFT JOIN X_role_permission rp ON r.id = rp.role_id
-                 LEFT JOIN X_permission p ON rp.permission_id = p.id
+        FROM x_role r
+                 LEFT JOIN x_role_permission rp ON r.id = rp.role_id
+                 LEFT JOIN x_permission p ON rp.permission_id = p.id
         WHERE r.id = #{roleId}
           AND p.status = 1
     </select>
@@ -51,9 +51,9 @@
         p.user_update_by,
         p.update_time,
         p.remark
-        FROM X_role r
-        LEFT JOIN X_role_permission rp ON r.id = rp.role_id
-        LEFT JOIN X_permission p ON rp.permission_id = p.id
+        FROM x_role r
+        LEFT JOIN x_role_permission rp ON r.id = rp.role_id
+        LEFT JOIN x_permission p ON rp.permission_id = p.id
         WHERE r.id IN
         <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
             #{roleId}
@@ -62,7 +62,7 @@
     </select>
 
     <select id="selectByRoleCodes" resultType="com.anon.common.POJO.Entity.Role">
-        SELECT * FROM X_role
+        SELECT * FROM x_role
         WHERE role_code IN
         <foreach collection="roleCodes" item="roleCode" open="(" separator="," close=")">
             #{roleCode}

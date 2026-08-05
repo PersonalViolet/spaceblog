@@ -4,28 +4,29 @@ server:
   port: 8081
 spring:
   profiles:
-    active: dev  # 激活开发环境配置
-  # rabbitmq 配置
-  rabbitmq:
-    host: ${SpaceBlog-User.spring.rabbitmq.host}
-    port: ${SpaceBlog-User.spring.rabbitmq.port}
-    username: ${SpaceBlog-User.spring.rabbitmq.username}
-    password: ${SpaceBlog-User.spring.rabbitmq.password}
-    # 开启发布确认
-    publisher-confirm-type: ${SpaceBlog-User.spring.rabbitmq.publisher-confirm-type}
-    # 开启发布回退（当消息到达 Exchange 但未路由到 Queue 时触发）
-    publisher-returns: ${SpaceBlog-User.spring.rabbitmq.publisher-returns}
-    template:
-      mandatory: ${SpaceBlog-User.spring.rabbitmq.template.mandatory}  # 使能 ReturnCallback，否则消息无法返回给生产者
-    listener:
-      simple:
-        acknowledge-mode: ${SpaceBlog-User.spring.rabbitmq.listener.simple.acknowledge-mode}  # 消息确认模式
-        # retry 参数针对的是消息消费者端的消息消费过程， 当消费者在处理消息时抛出异常，会根据配置进行重试
-        retry:
-            enabled: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.enabled}  # 是否启用重试机制
-            initial-interval: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.initial-interval}  # 初始重试间隔
-            max-attempts: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.max-attempts}  # 最大重试次数
-            multiplier: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.multiplier}  # 重试间隔倍数
+    # 默认激活 dev；容器部署时通过环境变量 SPRING_PROFILES_ACTIVE=prod 覆盖（如 docker 镜像）
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  # RabbitMQ 临时禁用（保留代码，以后可能启用）——注释掉占位符绑定，避免 prod 无定义时报错
+  # rabbitmq:
+  #   host: ${SpaceBlog-User.spring.rabbitmq.host}
+  #   port: ${SpaceBlog-User.spring.rabbitmq.port}
+  #   username: ${SpaceBlog-User.spring.rabbitmq.username}
+  #   password: ${SpaceBlog-User.spring.rabbitmq.password}
+  #   # 开启发布确认
+  #   publisher-confirm-type: ${SpaceBlog-User.spring.rabbitmq.publisher-confirm-type}
+  #   # 开启发布回退（当消息到达 Exchange 但未路由到 Queue 时触发）
+  #   publisher-returns: ${SpaceBlog-User.spring.rabbitmq.publisher-returns}
+  #   template:
+  #     mandatory: ${SpaceBlog-User.spring.rabbitmq.template.mandatory}  # 使能 ReturnCallback，否则消息无法返回给生产者
+  #   listener:
+  #     simple:
+  #       acknowledge-mode: ${SpaceBlog-User.spring.rabbitmq.listener.simple.acknowledge-mode}  # 消息确认模式
+  #       # retry 参数针对的是消息消费者端的消息消费过程， 当消费者在处理消息时抛出异常，会根据配置进行重试
+  #       retry:
+  #           enabled: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.enabled}  # 是否启用重试机制
+  #           initial-interval: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.initial-interval}  # 初始重试间隔
+  #           max-attempts: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.max-attempts}  # 最大重试次数
+  #           multiplier: ${SpaceBlog-User.spring.rabbitmq.listener.simple.retry.multiplier}  # 重试间隔倍数
   servlet:
     multipart:
       max-file-size: ${SpaceBlog-User.spring.servlet.multipart.max-file-size}
@@ -46,6 +47,7 @@ spring:
       host: ${SpaceBlog-User.spring.data.redis.host}
       port: ${SpaceBlog-User.spring.data.redis.port}
       database: ${SpaceBlog-User.spring.data.redis.database}
+      password: ${SpaceBlog-User.spring.data.redis.password:}
 
 
 mybatis:

@@ -21,6 +21,9 @@ public class RedisConfig {
     @Value("${spring.data.redis.port}")
     private int port;
 
+    @Value("${spring.data.redis.password:}")
+    private String password;
+
     @Bean
     public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory factory) {
         // 1. 创建 RedisTemplate 实例
@@ -53,6 +56,8 @@ public class RedisConfig {
     public RedisTemplate<String, Object> registerCodeRedisTemplate() {
         RedisStandaloneConfiguration config = new RedisStandaloneConfiguration(host, port);
         config.setDatabase(8);
+        // Redis 容器启用 requirepass，必须带密码连接（本地无密码时 password 为空，传 null 跳过认证）
+        config.setPassword(password == null || password.isEmpty() ? null : password);
         LettuceConnectionFactory factory = new LettuceConnectionFactory(config);
         factory.afterPropertiesSet();
 

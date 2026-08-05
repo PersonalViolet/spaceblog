@@ -161,7 +161,9 @@ export const dynamicRoutes = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  // 使用 Vite 注入的 BASE_URL 作为路由 base（生产构建为 /admin/，开发为 /），
+  // 否则子路径部署下 Vue Router 生成的路径会丢失 /admin 前缀，导致刷新/跳转 404
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: constantRoutes,
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) {

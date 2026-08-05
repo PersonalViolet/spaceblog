@@ -2,7 +2,8 @@ package com.anon.spaceblogserver.modules.article.service.impl;
 
 import com.anon.common.POJO.DTO.ArticleDraftDTO;
 import com.anon.common.POJO.DTO.ArticleMarkdownDraftDTO;
-import com.anon.common.event.BaseEvent;
+// RabbitMQ 临时禁用（保留代码，以后可能启用）
+// import com.anon.common.event.BaseEvent;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.Article;
 import com.anon.common.POJO.Entity.ArticleAsset;
 import com.anon.common.POJO.Entity.ArticleBlock;
@@ -29,7 +30,8 @@ import com.anon.spaceblogserver.modules.article.mapper.ArticleStarsMapper;
 import com.anon.spaceblogserver.modules.article.mapper.ArticleViewsMapper;
 import com.anon.common.POJO.Entity.ArticleLikes;
 import com.anon.common.POJO.Entity.ArticleStars;
-import com.anon.spaceblogserver.modules.article.mq.message.ArticleCreateData;
+// RabbitMQ 临时禁用（保留代码，以后可能启用）
+// import com.anon.spaceblogserver.modules.article.mq.message.ArticleCreateData;
 import com.anon.spaceblogserver.modules.article.service.ArticleService;
 import com.anon.spaceblogserver.modules.file.api.FileWriteApi;
 import com.anon.spaceblogserver.modules.tag.POJO.VO.TagVO;
@@ -43,7 +45,8 @@ import com.github.pagehelper.PageInfo;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+// RabbitMQ 临时禁用（保留代码，以后可能启用）
+// import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.core.SetOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -86,7 +89,8 @@ public class ArticleServiceImpl implements ArticleService {
     private final StringRedisTemplate stringRedisTemplate;
     private final RedissonClient redisson;
     private final TransactionTemplate transactionTemplate;
-    private final RabbitTemplate rabbitTemplate;
+    // RabbitMQ 临时禁用（保留代码，以后可能启用）
+    // private final RabbitTemplate rabbitTemplate;
     private final TagService tagService;
     private final ArticleTagMapper articleTagMapper;
     private final UserProfileMapper userProfileMapper;
@@ -102,7 +106,8 @@ public class ArticleServiceImpl implements ArticleService {
                               StringRedisTemplate stringRedisTemplate,
                               RedissonClient redisson,
                               PlatformTransactionManager transactionManager,
-                              RabbitTemplate rabbitTemplate,
+                              // RabbitMQ 临时禁用（保留代码，以后可能启用）
+                              // RabbitTemplate rabbitTemplate,
                               TagService tagService,
                               ArticleTagMapper articleTagMapper,
                               UserProfileMapper userProfileMapper) {
@@ -117,7 +122,8 @@ public class ArticleServiceImpl implements ArticleService {
         this.stringRedisTemplate = stringRedisTemplate;
         this.redisson = redisson;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
-        this.rabbitTemplate = rabbitTemplate;
+        // RabbitMQ 临时禁用（保留代码，以后可能启用）
+        // this.rabbitTemplate = rabbitTemplate;
         this.tagService = tagService;
         this.articleTagMapper = articleTagMapper;
         this.userProfileMapper = userProfileMapper;
@@ -1724,25 +1730,25 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     /**
-     * 发送文章创建事件
+     * 发送文章创建事件 —— RabbitMQ 临时禁用（保留代码，以后可能启用）
      * @param articleId 文章ID
      */
-    private void publishArticleCreateEvent(Long articleId) {
-        ArticleCreateData articleCreateData = new ArticleCreateData(articleId);
-        BaseEvent<ArticleCreateData> articleCreateEvent = BaseEvent.<ArticleCreateData>builder()
-                .eventId(UUID.randomUUID().toString())
-                .eventType(EventTypeConstant.ARTICLE_CREATE_EVENT)
-                .timestamp(Instant.now())
-                .version(1)
-                .traceId(UUID.randomUUID().toString())
-                .source("spaceblog-server")
-                .data(articleCreateData)
-                .build();
-        rabbitTemplate.convertAndSend(
-                RabbitMQConstant.ARTICLE_EVNENT_EXCHANGE_KEY,
-                RabbitMQConstant.ARTICLE_SAVE_QUEUE_KEY,
-                articleCreateEvent);
-    }
+//    private void publishArticleCreateEvent(Long articleId) {
+//        ArticleCreateData articleCreateData = new ArticleCreateData(articleId);
+//        BaseEvent<ArticleCreateData> articleCreateEvent = BaseEvent.<ArticleCreateData>builder()
+//                .eventId(UUID.randomUUID().toString())
+//                .eventType(EventTypeConstant.ARTICLE_CREATE_EVENT)
+//                .timestamp(Instant.now())
+//                .version(1)
+//                .traceId(UUID.randomUUID().toString())
+//                .source("spaceblog-server")
+//                .data(articleCreateData)
+//                .build();
+//        rabbitTemplate.convertAndSend(
+//                RabbitMQConstant.ARTICLE_EVNENT_EXCHANGE_KEY,
+//                RabbitMQConstant.ARTICLE_SAVE_QUEUE_KEY,
+//                articleCreateEvent);
+//    }
 
     // ==================== Feed 流 ====================
 

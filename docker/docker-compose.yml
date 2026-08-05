@@ -1,0 +1,208 @@
+# ============================================================
+# SpaceBlog 全栈 Docker 编排
+# 使用前：
+#   1. cp .env.example .env 并填入真实值（尤其密钥）
+#   2. 确认 DataBase/SQL/*.sql 已就绪（首次启动自动初始化 MySQL）
+# 常用命令：
+#   docker compose up -d --build     # 构建并启动
+#   docker compose logs -f nginx     # 查看某服务日志
+#   docker compose down              # 停止（保留数据卷）
+#   docker compose down -v           # 停止并删除数据卷（慎用，清空数据库！）
+# ============================================================
+
+name: spaceblog
+
+services:
+  # ---------- MySQL 8：数据持久化 + 首次自动执行 SQL 脚本 ----------
+  mysql:
+    image: mysql:8.0
+    container_name: spaceblog-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-space-blog}
+      MYSQL_USER: ${MYSQL_USER:-spaceblog}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      # 与 Windows 本地 MySQL 行为一致，表名不区分大小写，
+      # 避免 X_user / x_user 这类大小写混用在 Linux 上（默认区分）报"表不存在"
+      - --lower-case-table-names=1
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 首次启动自动执行建表脚本（按文件名顺序）
+      - ../DataBase/SQL:/docker-entrypoint-initdb.d:ro
+    # 只在内网，不暴露宿主机端口
+    # ports:
+    #   - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ---------- Redis 7：数据持久化 + 密码认证 ----------
+  redis:
+    image: redis:7-alpine
+    container_name: spaceblog-redis
+    restart: unless-stopped
+    command: >
+      sh -c "redis-server --appendonly yes --requirepass $${REDIS_PASSWORD}"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    # 只在内网
+    # ports:
+    #   - "6379:6379"
+
+  # ---------- MeiliSearch ----------
+  meilisearch:
+    image: getmeili/meilisearch:v1.9
+    container_name: spaceblog-meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      MEILI_ENV: production
+    volumes:
+      - meili-data:/meili_data
+    # 只在内网
+    # ports:
+    #   - "7700:7700"
+
+  # ---------- 用户端后端 ----------
+  user-backend:
+    build:
+      context: ..
+      dockerfile: docker/spaceblog-user-backend/Dockerfile
+    container_name: spaceblog-user-backend
+    restart: unless-stopped
+    environment:
+      # JWT 签名密钥（>=32字节）
+      SPACEBLOG_SECRET_KEY: ${SPACEBLOG_SECRET_KEY}
+      # 数据库
+      DB_HOST: ${DB_HOST:-mysql}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-space-blog}
+      DB_USERNAME: ${DB_USERNAME:-spaceblog}
+      DB_PASSWORD: ${DB_PASSWORD}
+      # Redis
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_DB: ${REDIS_DB:-9}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      # MeiliSearch
+      MEILISEARCH_HOST: ${MEILISEARCH_HOST:-http://meilisearch:7700}
+      MEILISEARCH_API_KEY: ${MEILISEARCH_API_KEY}
+      # 阿里云 OSS
+      OSS_ACCESS_KEY: ${OSS_ACCESS_KEY}
+      OSS_SECRET_KEY: ${OSS_SECRET_KEY}
+      OSS_BUCKET_NAME: ${OSS_BUCKET_NAME}
+      OSS_ENDPOINT: ${OSS_ENDPOINT}
+      OSS_DOMAIN: ${OSS_DOMAIN}
+      OSS_BASE_PATH: ${OSS_BASE_PATH:-spaceblog/user-upload/}
+      # 管理时区
+      TZ: Asia/Shanghai
+    volumes:
+      # 日志落盘（宿主 /home/spaceblog/logs/user）
+      - /home/spaceblog/logs/user:/home/spaceblog/logs/user
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      meilisearch:
+        condition: service_started
+    # 仅本机可访问，便于 curl 健康检查
+    ports:
+      - "127.0.0.1:8081:8081"
+
+  # ---------- 管端后端 ----------
+  admin-backend:
+    build:
+      context: ..
+      dockerfile: docker/spaceblog-admin-backend/Dockerfile
+    container_name: spaceblog-admin-backend
+    restart: unless-stopped
+    environment:
+      # 管端数据源（Druid master）
+      ADMIN_DB_HOST: ${ADMIN_DB_HOST:-mysql}
+      ADMIN_DB_PORT: ${ADMIN_DB_PORT:-3306}
+      ADMIN_DB_NAME: ${ADMIN_DB_NAME:-space-blog}
+      ADMIN_DB_USERNAME: ${ADMIN_DB_USERNAME:-spaceblog}
+      ADMIN_DB_PASSWORD: ${ADMIN_DB_PASSWORD}
+      # 管端 Redis
+      ADMIN_REDIS_HOST: ${ADMIN_REDIS_HOST:-redis}
+      ADMIN_REDIS_PORT: ${ADMIN_REDIS_PORT:-6379}
+      ADMIN_REDIS_DB: ${ADMIN_REDIS_DB:-8}
+      ADMIN_REDIS_PASSWORD: ${ADMIN_REDIS_PASSWORD}
+      # ---- Spring Boot 松绑定覆盖：让写死的 application-druid.yml/application.yml 指向容器内服务 ----
+      # 覆盖 spring.datasource.druid.master.url（保留原 JDBC 参数）
+      # characterEncoding=UTF-8 是 MySQL 8 Connector/J 正确写法（utf8 可能被忽略导致连接层仍为 latin1，读取中文乱码）
+      SPRING_DATASOURCE_DRUID_MASTER_URL: jdbc:mysql://${ADMIN_DB_HOST:-mysql}:${ADMIN_DB_PORT:-3306}/${ADMIN_DB_NAME:-space-blog}?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_unicode_ci&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC
+      SPRING_DATASOURCE_DRUID_MASTER_USERNAME: ${ADMIN_DB_USERNAME:-spaceblog}
+      SPRING_DATASOURCE_DRUID_MASTER_PASSWORD: ${ADMIN_DB_PASSWORD}
+      # 覆盖 spring.data.redis.host/port/database/password
+      SPRING_DATA_REDIS_HOST: ${ADMIN_REDIS_HOST:-redis}
+      SPRING_DATA_REDIS_PORT: ${ADMIN_REDIS_PORT:-6379}
+      SPRING_DATA_REDIS_DATABASE: ${ADMIN_REDIS_DB:-8}
+      SPRING_DATA_REDIS_PASSWORD: ${ADMIN_REDIS_PASSWORD}
+      # 管端 OSS
+      ADMIN_OSS_ACCESS_KEY: ${ADMIN_OSS_ACCESS_KEY}
+      ADMIN_OSS_ACCESS_KEY_SECRET: ${ADMIN_OSS_ACCESS_KEY_SECRET}
+      ADMIN_OSS_BUCKET_NAME: ${ADMIN_OSS_BUCKET_NAME}
+      ADMIN_OSS_ENDPOINT: ${ADMIN_OSS_ENDPOINT}
+      ADMIN_OSS_DOMAIN: ${ADMIN_OSS_DOMAIN}
+      # 管理时区
+      TZ: Asia/Shanghai
+    volumes:
+      - /home/spaceblog/logs/admin:/home/spaceblog/logs/admin
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      # 仅本机可访问，便于 curl 健康检查
+      - "127.0.0.1:8080:8080"
+
+  # ---------- Nginx：静态托管 + 反向代理 + 将来 HTTPS ----------
+  nginx:
+    build:
+      context: ..
+      dockerfile: docker/nginx/Dockerfile
+      args:
+        # 前端 API 基址（默认同源相对路径，走下方 nginx 反代）
+        VITE_USER_BASE_API: ${VITE_USER_BASE_API:-/user-api}
+        VITE_ADMIN_BASE_API: ${VITE_ADMIN_BASE_API:-/admin-api}
+    image: spaceblog-nginx
+    container_name: spaceblog-nginx
+    restart: unless-stopped
+    # 前端静态文件使用镜像内多阶段构建产物（docker/nginx/Dockerfile 内 npm run build）。
+    # 注意：不要用 volume 挂载宿主的 Frontend/*/dist ——
+    #   · 服务器上 dist 通常不存在（gitignore），挂载会变成空目录导致前端 404；
+    #   · 若本地 dist 是用 .env.production 占位符域名构建的，会覆盖镜像内正确产物。
+    # 如需替换静态文件，直接重新 docker compose build nginx 即可。
+    volumes:
+      # 配置文件（宿主 /nginx.conf）
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      # 日志（宿主可看 nginx 访问/错误日志）
+      - /home/spaceblog/logs/nginx:/var/log/nginx
+      # 将来的 HTTPS 证书挂载点（Let's Encrypt / certbot 自动续期用）
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    depends_on:
+      - user-backend
+      - admin-backend
+
+# 数据卷：数据生命周期独立于容器
+volumes:
+  mysql-data:
+  redis-data:
+  meili-data:

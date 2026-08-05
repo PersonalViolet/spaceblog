@@ -95,7 +95,8 @@ function logout() {
     type: 'warning'
   }).then(() => {
     userStore.logOut().then(() => {
-      location.href = '/index'
+      // 使用 Vite base（/admin/）跳回登录首页，避免丢失前缀导致 nginx 404/500
+      location.href = import.meta.env.BASE_URL || '/'
     })
   }).catch(() => { })
 }

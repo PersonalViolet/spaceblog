@@ -15,7 +15,8 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 
 @Component
-@RabbitListener(queues = {RabbitMQConstant.ARTICLE_SAVE_QUEUE_KEY})
+// RabbitMQ 临时禁用（保留代码，以后可能启用）
+// @RabbitListener(queues = {RabbitMQConstant.ARTICLE_SAVE_QUEUE_KEY})
 public class ArticleCreateConsumer {
     @Autowired
     private TagService tagService;

@@ -1,4 +1,7 @@
-CREATE TABLE X_user (
+-- force utf8mb4 connection charset to avoid mojibake
+SET NAMES utf8mb4;
+
+CREATE TABLE x_user (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '主键ID',
     account VARCHAR(50) NOT NULL UNIQUE COMMENT '账号（唯一登录凭证）',
     password VARCHAR(255) NOT NULL COMMENT '加密后的密码',
@@ -17,7 +20,7 @@ CREATE TABLE X_user (
     remark VARCHAR(255) DEFAULT NULL COMMENT '备注'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
 
-CREATE TABLE X_role (
+CREATE TABLE x_role (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '主键ID',
     role_code VARCHAR(50) NOT NULL UNIQUE COMMENT '角色编码（如ROLE_ADMIN, ROLE_USER）',
     role_name VARCHAR(100) NOT NULL COMMENT '角色名称',
@@ -32,7 +35,7 @@ CREATE TABLE X_role (
     remark VARCHAR(255) DEFAULT NULL COMMENT '备注'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色表';
 
-CREATE TABLE X_permission (
+CREATE TABLE x_permission (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '主键ID',
     perm_code VARCHAR(100) NOT NULL UNIQUE COMMENT '权限编码（如blog:write, user:delete）',
     perm_name VARCHAR(100) NOT NULL COMMENT '权限名称',
@@ -47,7 +50,7 @@ CREATE TABLE X_permission (
     remark VARCHAR(255) DEFAULT NULL COMMENT '备注'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='权限表';
 
-CREATE TABLE X_user_role (
+CREATE TABLE x_user_role (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '主键ID',
     user_id BIGINT NOT NULL COMMENT '用户ID',
     role_id BIGINT NOT NULL COMMENT '角色ID'
@@ -55,12 +58,20 @@ CREATE TABLE X_user_role (
 
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户-角色关联表';
 
-CREATE TABLE X_role_permission (
+CREATE TABLE x_role_permission (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '主键ID',
     role_id BIGINT NOT NULL COMMENT '角色ID',
     permission_id BIGINT NOT NULL COMMENT '权限ID'
 
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色-权限关联表';
+
+-- 初始角色数据：用户端注册时通过 RoleConstants.ROLE_CODE_DEFAULT_USER 自动分配
+-- INSERT IGNORE 保证重复执行不报错（role_code 有唯一约束）
+INSERT IGNORE INTO x_role (role_code, role_name, status, remark) VALUES
+    ('ROLE_DEFAULT_USER', '默认用户', 1, '系统默认角色，用户注册后自动分配');
+INSERT IGNORE INTO x_role_permission (id, role_id, permission_id) VALUES (1, 1, 1);
+INSERT INTO x_permission (id, perm_code, perm_name, status, admin_create_by, user_create_by, create_time, admin_update_by, user_update_by, update_time, remark) VALUES (1, 'user:default', '普通用户默认权限', 1, null, null, sysdate(), null, null, sysdate(), null);
+
 
 CREATE TABLE x_user_profiles (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
@@ -87,4 +98,5 @@ CREATE TABLE x_user_follow (
   update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间（UTC）',
   PRIMARY KEY (user_id, follower_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户关注表';
+
 

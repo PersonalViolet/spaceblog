@@ -34,16 +34,16 @@
                r.user_update_by,
                r.update_time,
                r.remark
-        FROM X_user u
-                 LEFT JOIN X_user_role ur ON u.id = ur.user_id
-                 LEFT JOIN X_role r ON ur.role_id = r.id
+        FROM x_user u
+                 LEFT JOIN x_user_role ur ON u.id = ur.user_id
+                 LEFT JOIN x_role r ON ur.role_id = r.id
         WHERE u.id = #{userId}
           AND r.status = 1
     </select>
 
     <!-- 批量插入用户角色关联 -->
     <insert id="insertUserRole">
-        INSERT INTO X_user_role (user_id, role_id)
+        INSERT INTO x_user_role (user_id, role_id)
         VALUES
         <foreach collection="roleIds" item="roleId" separator=",">
             (#{userId}, #{roleId})
@@ -51,7 +51,7 @@
     </insert>
 
     <insert id="insertUser" parameterType="com.anon.common.POJO.Entity.User" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO X_user (
+        INSERT INTO x_user (
             account,
             password,
             status,
@@ -78,7 +78,7 @@
 
     <!-- 更新用户信息(带版本控制，乐观锁) - 只更新非空字段 -->
     <update id="updateUserWithVersion" parameterType="com.anon.common.POJO.Entity.User">
-        UPDATE X_user
+        UPDATE x_user
         <set>
             <if test="username != null and username != ''">
                 username = #{username},
@@ -113,7 +113,7 @@
 
     <!-- 更新用户信息(基础版本) - 只更新非空字段 -->
     <update id="updateUser" parameterType="com.anon.common.POJO.Entity.User">
-        UPDATE X_user
+        UPDATE x_user
         <set>
             <if test="username != null and username != ''">
                 username = #{username},

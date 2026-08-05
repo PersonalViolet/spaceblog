@@ -16,20 +16,21 @@ import org.springframework.context.annotation.Configuration;
  * 因为该项目目前是单体架构，故在Framework模块中配置RabbitMQ相关的Bean，供Server模块调用。
  * 如果未来拆分成微服务架构，可以将RabbitMQ相关的配置类移动到Server模块中，或者根据需要拆分成多个配置类。
  */
+// RabbitMQ 临时禁用（保留代码，以后可能启用）
 @Slf4j
-@Configuration
+// @Configuration
 public class RabbitConfig {
     /**
      * 使用json序列化机制，进行消息转换
      * @return
      */
-    @Bean
+    // @Bean
     public MessageConverter messageConverter(){
         return new Jackson2JsonMessageConverter();
     }
 
 
-    @Bean
+    // @Bean
     public RabbitTemplate rabbitTemplateCustomizer(ConnectionFactory connectionFactory) {
         RabbitTemplate rabbitTemplate = new RabbitTemplate();
         rabbitTemplate.setConnectionFactory(connectionFactory);

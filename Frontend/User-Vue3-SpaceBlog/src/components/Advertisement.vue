@@ -14,7 +14,8 @@
     <!-- 广告卡片（带切换动画） -->
     <div class="ad-card-wrapper">
       <Transition :name="'ad-slide-' + direction" mode="out-in">
-        <div class="ad-card" :key="currentAd.id">
+        <!-- v-if 收窄 currentAd 非空（外层已保证 ads.length>0，恒真） -->
+        <div v-if="currentAd" class="ad-card" :key="currentAd.id">
           <!-- 广告图片 -->
           <div v-if="currentAd.imageUrl" class="ad-image-wrapper">
             <img
