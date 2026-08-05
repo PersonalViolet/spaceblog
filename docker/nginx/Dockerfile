@@ -17,8 +17,15 @@ RUN npm install --registry=https://registry.npmmirror.com
 COPY Frontend/User-Vue3-SpaceBlog/ ./
 # 定义在构建过程中传递给构建器的变量 VITE_USER_BASE_API，默认值为 /user-api
 ARG VITE_USER_BASE_API=/user-api
+# 网站备案号（未配置时前端 Footer 自动隐藏）：
+#   VITE_ICP_BEIAN     ICP 备案号，如 粤ICP备2026080692号
+#   VITE_GONGAN_BEIAN  公安备案号，如 粤公网安备44098202441184号
+ARG VITE_ICP_BEIAN=""
+ARG VITE_GONGAN_BEIAN=""
 # 在容器内部设置环境变量
-ENV VITE_APP_BASE_API=${VITE_USER_BASE_API}
+ENV VITE_APP_BASE_API=${VITE_USER_BASE_API} \
+    VITE_ICP_BEIAN=${VITE_ICP_BEIAN} \
+    VITE_GONGAN_BEIAN=${VITE_GONGAN_BEIAN}
 RUN npm run build
 
 # ---- 管端前端构建 ----

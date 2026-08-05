@@ -178,6 +178,9 @@ services:
         # 前端 API 基址（默认同源相对路径，走下方 nginx 反代）
         VITE_USER_BASE_API: ${VITE_USER_BASE_API:-/user-api}
         VITE_ADMIN_BASE_API: ${VITE_ADMIN_BASE_API:-/admin-api}
+        # 网站备案号（未配置则前端 Footer 不展示备案信息）
+        VITE_ICP_BEIAN: ${VITE_ICP_BEIAN:-}
+        VITE_GONGAN_BEIAN: ${VITE_GONGAN_BEIAN:-}
     image: spaceblog-nginx
     container_name: spaceblog-nginx
     restart: unless-stopped
