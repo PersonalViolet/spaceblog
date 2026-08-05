@@ -44,4 +44,17 @@ RUN npm run build:prod
 FROM nginx:1.27-alpine
 COPY --from=user-build /app/dist/ /usr/share/nginx/html/user/
 COPY --from=admin-build /app/dist/ /usr/share/nginx/html/admin/
-EXPOSE 80
+
+# HTTPS 自动切换：内置两份配置模板 + 入口脚本
+# （docker-compose 会以 volume 挂载宿主同名文件覆盖，免重建改配置）
+COPY docker/nginx/nginx-http.conf /etc/nginx/nginx-http.conf
+COPY docker/nginx/nginx-https.conf /etc/nginx/nginx-https.conf
+COPY docker/nginx/nginx-entrypoint.sh /etc/nginx/nginx-entrypoint.sh
+# 删除镜像默认欢迎页配置（本镜像用自带完整 nginx.conf，不 include conf.d）
+RUN rm -f /etc/nginx/conf.d/default.conf && \
+    chmod +x /etc/nginx/nginx-entrypoint.sh
+
+EXPOSE 80 443
+
+# 自定义入口：根据证书是否就绪自动渲染并切换 HTTP/HTTPS 配置
+ENTRYPOINT ["/etc/nginx/nginx-entrypoint.sh"]

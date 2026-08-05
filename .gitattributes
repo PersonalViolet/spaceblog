@@ -1,0 +1,12 @@
+# 强制以下文件以 LF 换行（Linux 容器内执行的脚本/配置，
+# Windows 提交默认 CRLF 会导致 "sh: not found" 或 nginx 解析错误）
+
+# Shell 脚本（容器 entrypoint）
+docker/nginx/nginx-entrypoint.sh text eol=lf
+docker/certbot/entrypoint.sh text eol=lf
+docker/spaceblog-user-backend/Dockerfile.local text eol=lf
+docker/spaceblog-admin-backend/Dockerfile.local text eol=lf
+
+# Nginx 配置
+docker/nginx/nginx-http.conf text eol=lf
+docker/nginx/nginx-https.conf text eol=lf
