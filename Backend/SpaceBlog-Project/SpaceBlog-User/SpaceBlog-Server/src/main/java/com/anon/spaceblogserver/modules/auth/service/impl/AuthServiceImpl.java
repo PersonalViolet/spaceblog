@@ -332,16 +332,18 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void logout(HttpServletResponse response) {
-        //利用Spring Security获取用户信息
+        // 无论登录态如何，先清除浏览器中缓存的认证 Cookie，防止无效凭证残留
+        clearAuthCookie(response);
+        // 利用Spring Security获取用户信息
         Long currentUserId = userReadApi.getCurrentUserId();
         if (currentUserId == null){
-            throw new LogoutErrorException("登出失败");
-        } else {
-            //删除redis中的token
-            redisTemplate.delete(RedisKeyConstants.USER_LOGIN + currentUserId);
-            //清除认证Cookie
-            clearAuthCookie(response);
+            // 未登录/登录凭证无效：Cookie 已清除，向前端返回 401 提示登录凭证错误
+            log.warn("登出时未获取到有效登录凭证，已清除浏览器 Cookie");
+            throw new LogoutErrorException(HttpStatus.UNAUTHORIZED, "登录凭证错误");
         }
+        //删除redis中缓存的登录态
+        redisTemplate.delete(RedisKeyConstants.USER_LOGIN + currentUserId);
+        log.info("用户 {} 登出成功，已清除登录缓存与 Cookie", currentUserId);
     }
 
     @Override

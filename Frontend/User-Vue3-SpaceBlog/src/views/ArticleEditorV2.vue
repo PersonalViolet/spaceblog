@@ -34,7 +34,7 @@
       <!-- 标签 -->
       <div class="meta-row">
         <label class="meta-label">标签</label>
-        <ArticleTagInput v-model="articleTags" :max-tags="5" :max-tag-length="10" />
+        <ArticleTagInput v-model="articleTags" :max-tags="10" :max-tag-length="64" />
       </div>
 
       <!-- 封面图 -->

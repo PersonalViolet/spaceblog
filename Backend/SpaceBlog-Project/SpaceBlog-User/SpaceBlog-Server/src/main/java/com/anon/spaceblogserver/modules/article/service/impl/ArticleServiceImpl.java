@@ -134,6 +134,9 @@ public class ArticleServiceImpl implements ArticleService {
     private static final long EXPIRED_SECONDS = 7 * 60L; // 7分钟延迟
     private static final long DELAY_SECONDS = 5 * 60L; // 5分钟后执行
 
+    private static final int MAX_TAG_COUNT = 10;
+    private static final int MAX_TAG_NAME_LENGTH = 64;
+
 
     /**
      * 校验参数,验证是否合法
@@ -1261,6 +1264,13 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 7. 绑定标签
         if (dto.getTags() != null && !dto.getTags().isEmpty()) {
+            // 校签名称长度不能超过 64 个字符，最多 10 个标签
+            if (dto.getTags().stream().anyMatch(tag -> tag.length() > MAX_TAG_NAME_LENGTH)) {
+                throw new ClientException(HttpStatus.BAD_REQUEST, "标签名称长度不能超过 " + MAX_TAG_NAME_LENGTH + " 个字符");
+            }
+            if (dto.getTags().size() > MAX_TAG_COUNT) {
+                throw new ClientException(HttpStatus.BAD_REQUEST, "最多只能绑定 " + MAX_TAG_COUNT + " 个标签");
+            }
             Boolean isSaveTag = tagService.batchSaveTag(
                     TagTargetTypeConstant.ARTICLE.getCode(), articleId, dto.getTags());
             if (!isSaveTag) {

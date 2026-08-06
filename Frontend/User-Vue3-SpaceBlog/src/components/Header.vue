@@ -303,7 +303,9 @@ function handleLogout() {
     })
     .catch((err) => {
       console.error('登出失败:', err)
-      ElMessage.error('登出失败')
+      // 登出接口返回错误（如登录凭证无效）时，仍清除本地缓存的用户数据
+      removeUserInfoItem()
+      userStore.clearUserInfo()
     })
 }
 
