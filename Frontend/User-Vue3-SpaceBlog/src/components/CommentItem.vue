@@ -1,5 +1,5 @@
 <template>
-  <div class="comment-item">
+  <div class="comment-item" :class="{ 'level3-plus': isLevel3Plus }">
     <div class="comment-content-wrapper">
       <!-- User Avatar with Hover Card -->
       <UserHoverCard 
@@ -23,7 +23,7 @@
               <span class="target-username" @click.stop="goToTargetUser">@{{ comment.targetUserProfileVO.username || '用户' + comment.targetUserProfileVO.userId }}</span>
             </span>
           </div>
-          <span class="time">{{ formatDate(comment.createTime) }}</span>
+          <span class="time">{{ timeText }}</span>
         </div>
         
         <!-- Comment Content -->
@@ -170,6 +170,21 @@ const hasRepliesToLoad = computed(() => {
 // 判断是否为三级及以上评论（扁平化展示）
 const isLevel3Plus = computed(() => {
   return props.comment.parentId !== null && props.comment.rootId !== null && props.comment.parentId !== props.comment.rootId
+})
+
+// 三级及以上评论用短时间格式，避免长时间戳挤占窄屏空间（同年省略年份、去掉秒）
+const timeText = computed(() => {
+  const s = formatDate(props.comment.createTime)
+  if (!isLevel3Plus.value) return s
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):\d{2}$/)
+  if (!m) return s
+  const y = m[1]
+  const mo = m[2]
+  const d = m[3]
+  const h = m[4]
+  const mi = m[5]
+  const datePart = Number(y) === new Date().getFullYear() ? `${mo}-${d}` : `${y}-${mo}-${d}`
+  return `${datePart} ${h}:${mi}`
 })
 
 // 点击被回复者用户名，跳转到其个人主页
@@ -473,5 +488,103 @@ async function fetchReplies() {
 @keyframes slideDown {
   from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* 移动端：评论更宽松易读 */
+@media (max-width: 768px) {
+  .comment-item {
+    gap: 10px;
+    padding: 16px 0;
+  }
+
+  .comment-content-wrapper {
+    gap: 10px;
+  }
+
+  .comment-main {
+    min-width: 0;
+  }
+
+  .comment-avatar {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  .username {
+    font-size: 15px;
+  }
+
+  .comment-text {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  .comment-actions {
+    gap: 16px;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+
+  .time {
+    font-size: 12px;
+    flex-shrink: 0;
+    margin-left: 6px;
+  }
+
+  .sub-comments-list {
+    padding: 0 8px;
+    margin-left: 0;
+    border-radius: 6px;
+  }
+
+  /* 三级及以上评论：紧凑展示，避免在窄屏上过度挤压 */
+  .comment-item.level3-plus {
+    padding: 10px 0;
+    gap: 8px;
+  }
+
+  .comment-item.level3-plus .comment-content-wrapper {
+    gap: 8px;
+  }
+
+  .comment-item.level3-plus .comment-avatar {
+    width: 26px !important;
+    height: 26px !important;
+  }
+
+  .comment-item.level3-plus .username {
+    font-size: 13px;
+  }
+
+  /* 三级评论：用户信息纵向排列，时间戳换行小字，避免与用户名/回复目标横向争抢空间 */
+  .comment-item.level3-plus .comment-user-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    margin-bottom: 4px;
+  }
+
+  .comment-item.level3-plus .user-info-left {
+    gap: 4px;
+  }
+
+  .comment-item.level3-plus .time {
+    font-size: 11px;
+    color: #b0b3b8;
+  }
+
+  .comment-item.level3-plus .comment-text {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .comment-item.level3-plus .comment-actions {
+    gap: 12px;
+    font-size: 13px;
+  }
+
+  .comment-item.level3-plus .reply-input-wrapper {
+    margin-left: -8px;
+  }
 }
 </style>

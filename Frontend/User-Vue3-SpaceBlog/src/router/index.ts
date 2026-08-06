@@ -147,10 +147,9 @@ router.beforeEach((to ,from, next) => {
 // 全局后置守卫：跳转后执行
 router.afterEach((to) => {
   // 跳转后修改页面标题（假设路由配置中 meta 有 title）
-  if (typeof to.meta.title === 'string'){
-    document.title = to.meta.title || '默认标题'
-  }
-  
+  // 始终以 "- SpaceBlog" 结尾，保证标签页后缀统一
+  const title = typeof to.meta.title === 'string' ? to.meta.title : ''
+  document.title = title ? `${title} - SpaceBlog` : 'SpaceBlog'
 })
 
 export default router

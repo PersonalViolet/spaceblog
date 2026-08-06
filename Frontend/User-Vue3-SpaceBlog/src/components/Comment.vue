@@ -330,7 +330,28 @@ onUnmounted(() => {
 
 @media (max-width: 768px) {
   .comment-component {
-    padding: 24px 16px;
+    padding: 20px 14px;
+  }
+
+  .comment-header-row {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+  }
+
+  .comment-title {
+    font-size: 18px;
+  }
+
+  .comment-sort {
+    font-size: 13px;
+  }
+
+  .comment-sort span {
+    padding: 4px 6px;
+  }
+
+  .comment-input-wrapper {
+    margin-bottom: 16px;
   }
 }
 </style>

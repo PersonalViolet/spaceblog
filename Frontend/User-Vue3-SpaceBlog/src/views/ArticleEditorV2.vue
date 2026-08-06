@@ -19,6 +19,7 @@
       </div>
     </header>
 
+
     <!-- 编辑区域 -->
     <div class="editor-v2-body" v-loading="loadingArticle">
       <!-- 标题 -->
@@ -659,11 +660,17 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .editor-v2-page {
-  min-height: 100vh;
+  /* 固定为视口高度（减去全局 64px 顶栏），使内部滚动容器高度受限，sticky 吸顶才生效 */
+  height: calc(100vh - 64px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: #f5f7fa;
 }
 
 .editor-v2-header {
+  flex-shrink: 0;
   position: sticky;
   top: 0;
   z-index: 100;
@@ -694,8 +701,12 @@ onBeforeUnmount(() => {
 }
 
 .editor-v2-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   max-width: 900px;
   margin: 0 auto;
+  width: 100%;
   padding: 24px 20px 60px;
 }
 
@@ -754,8 +765,11 @@ onBeforeUnmount(() => {
   border: 1px solid #e4e7ed;
 }
 
-/* ========== 工具栏（在可编辑内容上方） ========== */
+/* ========== 工具栏（滚动到该位置时吸顶，始终显示在屏幕内） ========== */
 .editor-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -946,16 +960,43 @@ onBeforeUnmount(() => {
 
 /* 响应式 */
 @media (max-width: 768px) {
+  /* 移动端工具栏同样吸顶，横向滚动查看全部按钮 */
   .editor-toolbar {
-    position: static;
+    top: 0;
+    margin-top: 16px;
+    padding: 8px 10px;
+    gap: 1px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
   }
 
-  .toolbar-divider {
+  .editor-toolbar .toolbar-divider {
     display: none;
+  }
+
+  .toolbar-group {
+    flex-shrink: 0;
+  }
+
+  .editor-v2-body {
+    padding: 16px 12px 40px;
+  }
+
+  .editor-v2-header {
+    padding: 0 12px;
   }
 
   .editor-content {
     padding: 12px 16px;
   }
+}
+</style>
+
+<style>
+/* 修复 el-main 的 overflow:auto 与 padding 干扰编辑器内部滚动的问题 */
+/* el-main 默认 overflow:auto + padding:20px，会让编辑器页面无法精确占满视口高度 */
+main:has(.editor-v2-page) {
+  overflow: hidden;
+  padding: 0;
 }
 </style>

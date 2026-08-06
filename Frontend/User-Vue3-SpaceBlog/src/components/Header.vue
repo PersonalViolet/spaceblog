@@ -68,6 +68,16 @@
           </el-dropdown>
         </div>
 
+        <!-- 移动端目录入口（文章详情页有目录时显示，动态注入） -->
+        <div
+          class="mobile-toc-toggle"
+          v-if="tocStore.tocList.length > 0"
+          @click="toggleTocPanel"
+          title="目录"
+        >
+          <el-icon :size="24" color="#606266"><List /></el-icon>
+        </div>
+
         <!-- 移动端菜单开关 -->
         <div class="mobile-toggle mobile-only" @click="toggleMobileMenu">
           <el-icon :size="24" color="#606266">
@@ -77,6 +87,26 @@
         </div>
       </div>
     </div>
+
+    <!-- 移动端目录面板（覆盖式，从 Header 下拉展开） -->
+    <transition name="mobile-menu-slide">
+      <div v-show="isTocOpen" class="mobile-toc-panel">
+        <div class="mobile-toc-panel-header">
+          <span class="mobile-toc-panel-title">📑 目录</span>
+          <el-icon class="toc-panel-close" @click="isTocOpen = false"><Close /></el-icon>
+        </div>
+        <ul class="mobile-toc-panel-list">
+          <li
+            v-for="(item, index) in tocStore.tocList"
+            :key="item.id"
+            :class="['toc-item', `toc-level-${item.level}`, { active: tocStore.activeIndex === index }]"
+            @click="jumpToHeading(item.id)"
+          >
+            {{ item.text }}
+          </li>
+        </ul>
+      </div>
+    </transition>
 
     <!-- 移动端菜单抽屉 -->
     <transition name="mobile-menu-slide">
@@ -139,12 +169,13 @@
 </template>
 
 <script lang="ts" setup>
-import { User, SwitchButton, Menu as IconMenu, Close, EditPen } from '@element-plus/icons-vue'
+import { User, SwitchButton, Menu as IconMenu, Close, EditPen, List } from '@element-plus/icons-vue'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import { useUserStore } from '@/stores/user'
+import { useArticleTocStore } from '@/stores/articleToc'
 import { openLogin, openRegister } from '@/utils/authModal'
 import { logout } from '@/api/auth'
 import { removeUserInfoItem } from '@/utils/Storage'
@@ -156,6 +187,7 @@ import type { SearchTypeOption } from '@/components/search/SearchBox.vue'
 const router = useRouter()
 const { navigate } = useSmartNavigate()
 const userStore = useUserStore()
+const tocStore = useArticleTocStore()
 const isLoggedIn = computed(() => !!userStore.userInfo)
 const avatarUrl = computed(() => userStore.avatarUrl)
 
@@ -201,11 +233,36 @@ function handleAvatarError(e: Event) {
   target.onerror = null
 }
 
+// ======================== 移动端目录面板 ========================
+const isTocOpen = ref(false)
+
+function toggleTocPanel() {
+  // 与移动端菜单互斥
+  isMobileMenuOpen.value = false
+  isTocOpen.value = !isTocOpen.value
+}
+
+// 点击目录项：平滑滚动到对应标题并收起面板
+function jumpToHeading(id: string) {
+  isTocOpen.value = false
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+watch(isTocOpen, (open) => {
+  if (open) {
+    document.body.style.overflow = 'hidden'
+  } else {
+    document.body.style.overflow = ''
+  }
+})
+
 // ======================== 移动端菜单 ========================
 
 const isMobileMenuOpen = ref(false)
 
 function toggleMobileMenu() {
+  // 与移动端目录面板互斥
+  isTocOpen.value = false
   isMobileMenuOpen.value = !isMobileMenuOpen.value
 }
 
@@ -231,6 +288,7 @@ watch(
   () => router.currentRoute.value.fullPath,
   () => {
     isMobileMenuOpen.value = false
+    isTocOpen.value = false
   },
 )
 
@@ -390,6 +448,104 @@ function handleRequireAuth(action: () => void) {
 .mobile-toggle:active {
   background-color: #f5f5f5;
 }
+
+/* 移动端目录入口（默认隐藏，<1024px 且文章有目录时显示） */
+.mobile-toc-toggle {
+  display: none;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 4px;
+  transition: background-color 0.3s;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-toc-toggle:active {
+  background-color: #f5f5f5;
+}
+
+@media (max-width: 1024px) {
+  .mobile-toc-toggle {
+    display: flex;
+  }
+}
+
+/* 移动端目录面板（从 Header 下拉） */
+.mobile-toc-panel {
+  position: fixed;
+  top: 64px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #fff;
+  z-index: 999;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  border-top: 1px solid #eee;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.mobile-toc-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid #f0f0f0;
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 1;
+}
+
+.mobile-toc-panel-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.toc-panel-close {
+  cursor: pointer;
+  color: #909399;
+  font-size: 18px;
+  padding: 4px;
+}
+
+.toc-panel-close:active {
+  color: #303133;
+}
+
+.mobile-toc-panel-list {
+  list-style: none;
+  padding: 8px 0 24px;
+  margin: 0;
+}
+
+.mobile-toc-panel-list .toc-item {
+  font-size: 15px;
+  color: #606266;
+  padding: 11px 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-toc-panel-list .toc-item:active {
+  background-color: #ecf5ff;
+  color: #409eff;
+}
+
+.mobile-toc-panel-list .toc-item.active {
+  color: #409eff;
+  font-weight: 600;
+  background-color: #ecf5ff;
+}
+
+.mobile-toc-panel-list .toc-level-2 { padding-left: 28px; }
+.mobile-toc-panel-list .toc-level-3 { padding-left: 40px; }
+.mobile-toc-panel-list .toc-level-4 { padding-left: 52px; }
 
 /* 移动端菜单抽屉 */
 .mobile-menu {

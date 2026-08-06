@@ -15,19 +15,6 @@
         class="c-comment-form-textarea"
         ref="textareaRef"
       />
-      
-      <!-- Image Preview -->
-      <div v-if="imageUrl" class="c-comment-form-image-preview">
-        <el-image 
-          :src="imageUrl" 
-          fit="cover" 
-          class="preview-img"
-          :preview-src-list="[imageUrl]"
-        />
-        <div class="delete-btn" @click="removeImage">
-          <el-icon><Close /></el-icon>
-        </div>
-      </div>
 
       <div class="c-comment-form-toolbar">
         <div class="toolbar-left">
@@ -44,9 +31,9 @@
               </div>
             </template>
             <div class="emoji-picker-content">
-              <span 
-                v-for="emoji in emojiList" 
-                :key="emoji" 
+              <span
+                v-for="emoji in emojiList"
+                :key="emoji"
                 class="emoji-item"
                 @click="insertEmoji(emoji)"
               >
@@ -54,20 +41,6 @@
               </span>
             </div>
           </el-popover>
-
-          <!-- Image Upload -->
-          <el-upload
-            action="#"
-            :show-file-list="false"
-            :before-upload="beforeUpload"
-            :http-request="handleUpload"
-            accept="image/jpeg,image/png"
-            class="image-uploader"
-          >
-            <div class="toolbar-btn image-btn" title="上传图片">
-              <el-icon><Picture /></el-icon>
-            </div>
-          </el-upload>
         </div>
 
         <div class="toolbar-right">
@@ -89,10 +62,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { Close, Picture } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
-import { uploadFile } from '@/api/file/uploadApi'
 import { postArticleComment, type PostCommentDTO } from '@/api/comment/CommentApi'
 import { openLogin } from '@/utils/authModal'
 import defaultAvatar from '@/assets/icons/defaultAvatar.svg'
@@ -110,9 +81,7 @@ const emit = defineEmits<{
 
 const userStore = useUserStore()
 const content = ref('')
-const imageUrl = ref('')
 const submitting = ref(false)
-const uploading = ref(false)
 const textareaRef = ref()
 
 const userAvatar = computed(() => {
@@ -150,37 +119,6 @@ function insertEmoji(emoji: string) {
   content.value += emoji
 }
 
-function beforeUpload(file: File) {
-  const isJPGOrPNG = file.type === 'image/jpeg' || file.type === 'image/png'
-  const isLt2M = file.size / 1024 / 1024 < 2
-
-  if (!isJPGOrPNG) {
-    ElMessage.error('上传图片只能是 JPG/PNG 格式!')
-    return false
-  }
-  if (!isLt2M) {
-    ElMessage.error('上传图片大小不能超过 2MB!')
-    return false
-  }
-  return true
-}
-
-async function handleUpload(options: any) {
-  uploading.value = true
-  try {
-    const res = await uploadFile(options.file)
-    imageUrl.value = res.url
-  } catch (error) {
-    ElMessage.error('图片上传失败，请重试')
-  } finally {
-    uploading.value = false
-  }
-}
-
-function removeImage() {
-  imageUrl.value = ''
-}
-
 async function handleSubmit() {
   if (!userStore.userInfo?.id) {
     ElMessage.warning('请先登录')
@@ -198,15 +136,13 @@ async function handleSubmit() {
       articleId: props.articleId,
       parentId: props.parentId,
       rootId: props.rootId,
-      content: content.value,
-      media: imageUrl.value || undefined
+      content: content.value
     }
 
     const res = await postArticleComment(props.articleId, postData)
-    
+
     ElMessage.success('发表成功')
     content.value = ''
-    imageUrl.value = ''
     emit('success', res)
   } catch (error: any) {
     console.error('Failed to post comment:', error)
@@ -255,40 +191,6 @@ onMounted(() => {
       }
     }
 
-    .c-comment-form-image-preview {
-      position: relative;
-      width: 100px;
-      height: 100px;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid #e4e7ed;
-      
-      .preview-img {
-        width: 100%;
-        height: 100%;
-      }
-      
-      .delete-btn {
-        position: absolute;
-        top: 4px;
-        right: 4px;
-        width: 20px;
-        height: 20px;
-        background: rgba(0,0,0,0.5);
-        color: #fff;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        font-size: 12px;
-        
-        &:hover {
-          background: rgba(0,0,0,0.7);
-        }
-      }
-    }
-
     .c-comment-form-toolbar {
       display: flex;
       justify-content: space-between;
@@ -327,16 +229,53 @@ onMounted(() => {
   max-height: 200px;
   overflow-y: auto;
   padding: 8px;
-  
+
   .emoji-item {
     font-size: 20px;
     cursor: pointer;
     text-align: center;
     padding: 4px;
     border-radius: 4px;
-    
+
     &:hover {
       background-color: #f5f7fa;
+    }
+  }
+}
+</style>
+
+<style lang="scss" scoped>
+/* 移动端：评论输入框更宽松易用 */
+@media (max-width: 768px) {
+  .c-comment-form-container {
+    gap: 10px;
+    padding: 12px 0;
+  }
+
+  .c-comment-form-avatar {
+    :deep(.el-avatar) {
+      width: 32px !important;
+      height: 32px !important;
+    }
+  }
+
+  .c-comment-form-main {
+    .c-comment-form-textarea {
+      :deep(.el-textarea__inner) {
+        font-size: 15px;
+        line-height: 1.6;
+      }
+    }
+
+    .c-comment-form-toolbar {
+      .toolbar-left {
+        gap: 12px;
+      }
+
+      .submit-btn {
+        font-size: 13px;
+        padding: 8px 14px;
+      }
     }
   }
 }

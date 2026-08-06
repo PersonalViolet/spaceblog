@@ -20,11 +20,11 @@
               <span class="label">文章</span>
             </div>
             <div class="stat-item">
-              <span class="count">{{ authorInfo.starCount || 0 }}</span>
+              <span class="count">{{ authorInfo.likeCount || 0 }}</span>
               <span class="label">获赞</span>
             </div>
             <div class="stat-item">
-              <span class="count">{{ authorInfo.likeCount || 0 }}</span>
+              <span class="count">{{ authorInfo.starCount || 0 }}</span>
               <span class="label">收藏</span>
             </div>
           </div>
@@ -66,7 +66,7 @@
               <div class="mobile-author-text">
                 <span class="mobile-author-name">{{ authorInfo.username }}</span>
                 <span class="mobile-author-stats">
-                  {{ authorInfo.articleCount || 0 }} 文章 · {{ authorInfo.starCount || 0 }} 获赞
+                  {{ authorInfo.articleCount || 0 }} 文章 · {{ authorInfo.likeCount || 0 }} 获赞
                 </span>
               </div>
             </div>
@@ -95,27 +95,7 @@
               <span>· {{ displayStars }} 收藏</span>
             </div>
 
-            <!-- 移动端目录（可折叠） -->
-            <div class="mobile-toc" v-if="tocList.length > 0">
-              <div class="mobile-toc-header" @click="tocExpanded = !tocExpanded">
-                <span class="mobile-toc-title">📑 目录</span>
-                <el-icon class="mobile-toc-arrow" :class="{ expanded: tocExpanded }">
-                  <ArrowDown />
-                </el-icon>
-              </div>
-              <div class="mobile-toc-body" v-show="tocExpanded">
-                <ul class="mobile-toc-list">
-                  <li
-                    v-for="(item, index) in tocList"
-                    :key="item.id"
-                    :class="['mobile-toc-item', `toc-level-${item.level}`, { active: activeTocIndex === index }]"
-                    @click="scrollToHeading(item.id); tocExpanded = false"
-                  >
-                    {{ item.text }}
-                  </li>
-                </ul>
-              </div>
-            </div>
+            <!-- 移动端目录已移至 Header 显示 -->
 
             <!-- 作者操作 -->
             <div class="owner-actions" v-if="isOwner">
@@ -136,7 +116,7 @@
             </div>
 
             <!-- 封面图 -->
-            <div v-if="article.coverAssetUrl" class="article-cover">
+            <div v-if="article.coverAssetUrl" class="article-cover" @click="openImageViewer([article.coverAssetUrl || ''])">
               <img :src="article.coverAssetUrl" :alt="article.title" />
             </div>
 
@@ -145,6 +125,7 @@
               class="article-body markdown-body"
               v-html="renderedMarkdown"
               ref="articleBodyRef"
+              @click="onBodyClick"
             />
 
             <!-- 点赞 & 收藏 -->
@@ -213,6 +194,14 @@
         </nav>
       </div>
     </div>
+
+    <!-- 图片查看器：点击正文/封面图片放大预览 -->
+    <el-image-viewer
+      v-if="viewerVisible"
+      :url-list="viewerUrls"
+      :initial-index="viewerIndex"
+      @close="viewerVisible = false"
+    />
   </div>
 </template>
 
@@ -227,6 +216,7 @@ import { getMarkdownArticleDetail } from '@/api/article/articleEditorV2Api'
 import { updateArticleStatus, incrementArticleViews, toggleArticleLike, toggleArticleStar, getArticleLikeStatus, getArticleStarStatus } from '@/api/article/userArticleApi'
 import { getUserProfile } from '@/api/user/UserProfileApi'
 import { useUserStore } from '@/stores/user'
+import { useArticleTocStore, type TocItem } from '@/stores/articleToc'
 import { openLogin } from '@/utils/authModal'
 import type { ArticleMarkdownDetailVO, TagVO, Article } from '@/api/article/articleEditorV2Api'
 import type { UserProfileVO } from '@/api/user/UserProfileApi'
@@ -269,7 +259,33 @@ const starred = ref(false)
 const likeLoading = ref(false)
 const starLoading = ref(false)
 const articleBodyRef = ref<HTMLElement | null>(null)
-const tocExpanded = ref(false) // 移动端目录展开/折叠
+const tocStore = useArticleTocStore()
+
+// ==================== 图片放大 ====================
+const viewerVisible = ref(false)
+const viewerIndex = ref(0)
+const viewerUrls = ref<string[]>([])
+
+function openImageViewer(urls: string[], index = 0) {
+  const validUrls = urls.filter(Boolean)
+  if (validUrls.length === 0) return
+  viewerUrls.value = validUrls
+  viewerIndex.value = Math.max(0, Math.min(index, validUrls.length - 1))
+  viewerVisible.value = true
+}
+
+// 点击正文图片放大：收集正文中所有图片，从被点击的图片开始浏览
+function onBodyClick(event: MouseEvent) {
+  if (!articleBodyRef.value) return
+  const target = event.target as HTMLElement
+  const img = target.closest('img')
+  if (!img) return
+  const images = Array.from(articleBodyRef.value.querySelectorAll('img'))
+  const urls = images.map((i) => i.getAttribute('src') || '').filter(Boolean)
+  if (urls.length === 0) return
+  const index = images.findIndex((i) => i === img)
+  openImageViewer(urls, index)
+}
 
 // ==================== 计算属性 ====================
 const displayLikes = computed(() => {
@@ -286,11 +302,6 @@ const statusLabel = computed(() => {
 })
 
 // ==================== 目录生成 ====================
-interface TocItem {
-  id: string
-  text: string
-  level: number
-}
 const tocList = ref<TocItem[]>([])
 const activeTocIndex = ref(0)
 
@@ -306,6 +317,8 @@ function generateToc() {
       level: parseInt(h.tagName[1] || '1'),
     }
   })
+  // 同步目录到全局 store，Header 移动端目录据此渲染
+  tocStore.setToc(tocList.value)
 }
 
 // 监听渲染后的 Markdown 变化，DOM 更新后重新生成目录
@@ -473,10 +486,12 @@ function onScroll() {
     const el = document.getElementById(item.id)
     if (el && el.offsetTop <= scrollTop) {
       activeTocIndex.value = i
+      tocStore.setActive(i)
       return
     }
   }
   activeTocIndex.value = 0
+  tocStore.setActive(0)
 }
 
 // ==================== 生命周期 ====================
@@ -487,6 +502,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
+  tocStore.clear()
 })
 
 // 路由变化时重新加载
@@ -494,6 +510,7 @@ watch(() => route.params.articleId, () => {
   if (route.params.articleId) {
     loading.value = true
     tocList.value = []
+    tocStore.clear()
     loadArticle()
   }
 })
@@ -640,6 +657,8 @@ watch(() => route.params.articleId, () => {
   margin-bottom: 12px;
   font-weight: 600;
   line-height: 1.4;
+  /* 从 Header 目录跳转时，避免标题被固定顶栏遮挡 */
+  scroll-margin-top: 76px;
 }
 
 .markdown-body :deep(h1) { font-size: 26px; }
@@ -652,9 +671,17 @@ watch(() => route.params.articleId, () => {
 }
 
 .markdown-body :deep(img) {
-  max-width: 100%;
+  /* 默认缩小展示：不撑满整栏，居中显示；点击可放大查看原图 */
+  max-width: 78%;
+  max-height: 380px;
+  width: auto;
+  height: auto;
+  display: block;
+  margin: 16px auto;
   border-radius: 6px;
-  margin: 12px 0;
+  cursor: zoom-in;
+  border: 1px solid #f2f3f5;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .markdown-body :deep(pre) {
@@ -846,83 +873,6 @@ watch(() => route.params.articleId, () => {
   color: #909399;
 }
 
-/* === 移动端目录（默认隐藏） === */
-.mobile-toc {
-  display: none;
-  margin-bottom: 16px;
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
-  background: #fff;
-  overflow: hidden;
-}
-
-.mobile-toc-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  cursor: pointer;
-  user-select: none;
-  transition: background 0.2s;
-}
-
-.mobile-toc-header:hover {
-  background: #f5f7fa;
-}
-
-.mobile-toc-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #303133;
-}
-
-.mobile-toc-arrow {
-  color: #909399;
-  font-size: 14px;
-  transition: transform 0.25s;
-}
-
-.mobile-toc-arrow.expanded {
-  transform: rotate(180deg);
-}
-
-.mobile-toc-body {
-  border-top: 1px solid #ebeef5;
-  padding: 8px 16px 12px;
-}
-
-.mobile-toc-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.mobile-toc-item {
-  font-size: 13px;
-  color: #606266;
-  padding: 6px 8px;
-  cursor: pointer;
-  border-radius: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: all 0.15s;
-}
-
-.mobile-toc-item:hover {
-  color: #409eff;
-  background: #ecf5ff;
-}
-
-.mobile-toc-item.active {
-  color: #409eff;
-  font-weight: 500;
-}
-
-.mobile-toc-item.toc-level-2 { padding-left: 16px; }
-.mobile-toc-item.toc-level-3 { padding-left: 28px; }
-.mobile-toc-item.toc-level-4 { padding-left: 40px; }
-
 /* 响应式 */
 @media (max-width: 1024px) {
   .page-content {
@@ -937,10 +887,58 @@ watch(() => route.params.articleId, () => {
   .mobile-author-bar {
     display: flex;
   }
+}
 
-  /* 移动端显示可折叠目录 */
-  .mobile-toc {
-    display: block;
+/* 移动端：文章与评论更宽松易读 */
+@media (max-width: 768px) {
+  /* 收窄外层留白，让正文获得更多行宽 */
+  .page-content {
+    padding: 8px;
+    gap: 12px;
+  }
+
+  .article-content-wrapper {
+    padding: 18px 14px;
+    border-radius: 8px;
+  }
+
+  .article-title {
+    font-size: 22px;
+    line-height: 1.35;
+  }
+
+  .article-meta {
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .markdown-body {
+    /* 移动端保持可读字号，不因屏幕变窄而缩小 */
+    font-size: 16px;
+    line-height: 1.8;
+  }
+
+  /* 移动端图片全宽展示，避免缩得太小 */
+  .markdown-body :deep(img) {
+    max-width: 100%;
+    max-height: 300px;
+  }
+
+  .article-like-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .article-like-bar .el-button {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  /* 评论区：减小内边距，给评论内容更多空间 */
+  .comments-section {
+    padding: 12px;
+    border-radius: 8px;
   }
 }
 </style>
@@ -950,5 +948,12 @@ watch(() => route.params.articleId, () => {
 /* el-main 创建了独立的滚动容器，使得其内部的 position:sticky 无法相对窗口固定 */
 main:has(.article-detail-v2-page) {
   overflow: visible;
+}
+
+/* 移动端去掉 el-main 默认的 20px 内边距，正文可用的行宽最大化 */
+@media (max-width: 768px) {
+  main:has(.article-detail-v2-page) {
+    padding: 0;
+  }
 }
 </style>
