@@ -37,7 +37,7 @@ public class AuthController extends BaseController {
      */
     @PostMapping("/login")
     public AjaxResult login(UserLoginDTO userLoginDTO, HttpServletResponse response) {
-        log.info("进入请求/user/login -> {}",userLoginDTO);
+        log.info("进入请求/user/login");
         UserLoginVO userLoginVO = authService.login(userLoginDTO, response);
         log.info("返回结果/user/login -> {}",userLoginVO);
         return success(userLoginVO);

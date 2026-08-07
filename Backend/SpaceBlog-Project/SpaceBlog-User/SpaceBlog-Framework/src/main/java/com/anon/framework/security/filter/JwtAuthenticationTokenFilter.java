@@ -76,7 +76,7 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
         log.info("根据键(id)从redis获取到的值 -> {}",redisUser);
         if (redisUser == null || redisUser.isEmpty()){
             log.info("令牌解析失败,放行 :{}",requestURI);
-            filterChain.doFilter(request,response);
+            filterChain.doFilter(request, response);
             return;
         }
         MyUserDetails myUserDetails = JSON.parseObject(redisUser, MyUserDetails.class);
