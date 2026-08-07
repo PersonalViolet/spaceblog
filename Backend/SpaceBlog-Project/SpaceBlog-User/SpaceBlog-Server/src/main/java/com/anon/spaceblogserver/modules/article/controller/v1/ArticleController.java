@@ -21,6 +21,7 @@ import com.anon.spaceblogserver.modules.article.POJO.VO.ArticleWithUsernameVO;
 import com.anon.spaceblogserver.modules.article.POJO.VO.CommentListVO;
 import com.anon.spaceblogserver.modules.article.service.ArticleService;
 import com.anon.framework.security.entity.MyUserDetails;
+import com.anon.spaceblogserver.modules.auth.exception.LogoutErrorException;
 import com.anon.spaceblogserver.modules.user.api.UserReadApi;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -273,7 +274,7 @@ public class ArticleController extends BaseController {
 
         Long userId = userReadApi.getCurrentUserId();
         if (userId == null) {
-            return AjaxResult.error(HttpStatus.UNAUTHORIZED, "用户未登录或获取用户ID失败");
+            throw new LogoutErrorException(HttpStatus.UNAUTHORIZED, "用户未登录或获取用户ID失败");
         }
 
         int result = articleService.toggleArticleLike(userId, articleId, isLike);

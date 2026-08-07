@@ -1,6 +1,8 @@
 import axios from 'axios'
 import { ElMessage, ElLoading } from 'element-plus'
 import { openLogin } from './authModal'
+import { removeUserInfoItem, removeSessionUserInfoItem } from '@/utils/Storage'
+import { useUserStore } from '@/stores/user'
 
 
 // 创建 axios 实例
@@ -9,6 +11,18 @@ const request = axios.create({
   timeout: 5000, // 超时时间（毫秒）
   withCredentials: true // 允许跨域携带 Cookie（HttpOnly Token）
 })
+
+/**
+ * 登录态失效时清理本地缓存的用户数据
+ * 令牌过期/无效/被登出后，后端已清除 HttpOnly Cookie，这里同步清除
+ * localStorage 与 sessionStorage 中的用户信息，并重置 pinia 中的内存状态，
+ * 避免残留的用户信息导致界面仍显示已登录。
+ */
+function clearLocalAuthState() {
+  removeUserInfoItem()           // 清除 localStorage 中的 UserInfo
+  removeSessionUserInfoItem()    // 清除 sessionStorage 中的 UserInfo
+  useUserStore().clearUserInfo() // 重置内存中的用户状态
+}
 
 // 加载动画实例（全局唯一）
 //let loadingInstance: ReturnType<typeof ElLoading.service> | null = null
@@ -45,6 +59,7 @@ request.interceptors.response.use(
     if (res.code !== 200) {
       // 2001: Token 过期；2002: 无权限；其他：业务错误
       if (res.code === 2001) {
+        clearLocalAuthState()
         ElMessage.error('登录已过期，请重新登录')
         openLogin({ source: '2001' })
       } else {
@@ -68,6 +83,7 @@ request.interceptors.response.use(
           errorMsg = error.response.data?.msg || '请求参数错误';
           break
         case 401:
+          clearLocalAuthState()
           errorMsg = error.response.data?.msg || '未授权，请重新登录'
           openLogin({ source: '401' })
           break

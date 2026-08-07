@@ -40,8 +40,14 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
         //获取token：从 HttpOnly Cookie 中读取
         String token = extractTokenFromCookie(request);
 
-        if (token == null || token.isEmpty() || token.equals("undefined")){
+        if (token == null || token.isEmpty()){
             log.info("未携带令牌,放行 :{}",requestURI);
+            filterChain.doFilter(request,response);
+            return;
+        }
+        if (token.equals("undefined")){
+            log.info("令牌为无效值undefined,清空浏览器Cookie :{}",requestURI);
+            clearAuthCookie(response);
             filterChain.doFilter(request,response);
             return;
         }
@@ -53,11 +59,21 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
         try {
             claims = JwtUtil.parseToken(token);
         } catch (ExpiredJwtException e) {
-            log.info("令牌已过期,放行 :{}", requestURI);
+            // 令牌已过期：清理 Redis 登录态缓存与浏览器 Cookie
+            log.info("令牌已过期,清理Redis缓存与浏览器Cookie :{}", requestURI);
+            Claims expiredClaims = e.getClaims();
+            Integer expiredUserId = expiredClaims == null ? null : (Integer) expiredClaims.get("userId");
+            if (expiredUserId != null){
+                redisTemplate.delete(RedisKeyConstants.USER_LOGIN + expiredUserId + ":" + token);
+                log.info("已清理过期令牌对应的Redis登录态 -> userId:{}", expiredUserId);
+            }
+            clearAuthCookie(response);
             filterChain.doFilter(request, response);
             return;
         } catch (JwtException e) {
-            log.info("令牌无效,放行 :{}", requestURI);
+            // 令牌无效（签名错误/格式错误等，无法解析用户）：仅清空浏览器 Cookie
+            log.info("令牌无效,清空浏览器Cookie :{}", requestURI);
+            clearAuthCookie(response);
             filterChain.doFilter(request, response);
             return;
         }
@@ -69,7 +85,9 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
         Object redisObject = redisTemplate.opsForValue().get(userLoginKey);
         //脑残IDEA，redisObject == null 有可能为null，但就是提示错误
         if (redisObject == null){
-            log.info("获取redis数据失败，放行 -> {}",requestURI);
+            // Redis 登录态已过期或已被清除（如该设备已登出）：登录态失效，清空浏览器残留 Cookie
+            log.info("Redis无登录态缓存,登录态已失效,清空浏览器Cookie -> {}",requestURI);
+            clearAuthCookie(response);
             filterChain.doFilter(request,response);
             return;
         }
@@ -77,7 +95,8 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
         String redisUser = redisObject.toString();
         log.info("根据键(userId:token)从redis获取到的值 -> {}",redisUser);
         if (redisUser == null || redisUser.isEmpty()){
-            log.info("令牌解析失败,放行 :{}",requestURI);
+            log.info("登录态内容为空,清空浏览器Cookie :{}",requestURI);
+            clearAuthCookie(response);
             filterChain.doFilter(request, response);
             return;
         }
@@ -137,5 +156,20 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
             }
         }
         return null;
+    }
+
+    /**
+     * 清空浏览器认证 Cookie（将 maxAge 设为 0，使 Cookie 立即过期）
+     * @param response HttpServletResponse
+     */
+    private void clearAuthCookie(HttpServletResponse response) {
+        Cookie cookie = new Cookie(HttpHeaderFieldConstant.COOKIE_NAME_Authorization, "");
+        cookie.setHttpOnly(true);
+        cookie.setSecure(false);
+        cookie.setPath("/");
+        cookie.setMaxAge(0);
+        cookie.setAttribute("SameSite", "Lax");
+        response.addCookie(cookie);
+        log.info("已清空浏览器认证 Cookie");
     }
 }
