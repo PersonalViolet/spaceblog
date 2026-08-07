@@ -4,6 +4,7 @@ import com.anon.common.POJO.DTO.UserLoginDTO;
 import com.anon.common.POJO.DTO.UserRegisterDTO;
 import com.anon.common.POJO.VO.UserInfoVO;
 import com.anon.common.POJO.VO.UserLoginVO;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -51,10 +52,11 @@ public interface AuthService {
     public String uploadAvatar(MultipartFile file, Long userId);
 
     /**
-     * 登出功能
+     * 登出功能（仅登出当前设备，不影响其他设备的登录态）
+     * @param request   HttpServletRequest，用于提取当前设备的 token
      * @param response  HttpServletResponse，用于清除 Cookie
      */
-    public void logout(HttpServletResponse response);
+    public void logout(HttpServletRequest request, HttpServletResponse response);
 
     /**
      * 检查当前用户认证状态

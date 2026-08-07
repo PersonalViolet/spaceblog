@@ -23,6 +23,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Component
@@ -63,27 +64,61 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
         log.info("令牌解析出来的数据 -> {}",claims);
         Integer id = (Integer)claims.get("userId");
         log.info("获取令牌中存储的id -> {}",id);
-        String userLoginKey = RedisKeyConstants.USER_LOGIN + id;
+        //登录态 key 按 token 维度存储：user:login:{userId}:{token}，保证不同设备的登录态相互独立
+        String userLoginKey = RedisKeyConstants.USER_LOGIN + id + ":" + token;
         Object redisObject = redisTemplate.opsForValue().get(userLoginKey);
         //脑残IDEA，redisObject == null 有可能为null，但就是提示错误
         if (redisObject == null){
-            log.info("令牌解析失败,放行 :{}",requestURI);
+            log.info("获取redis数据失败，放行 -> {}",requestURI);
             filterChain.doFilter(request,response);
             return;
         }
 
         String redisUser = redisObject.toString();
-        log.info("根据键(id)从redis获取到的值 -> {}",redisUser);
+        log.info("根据键(userId:token)从redis获取到的值 -> {}",redisUser);
         if (redisUser == null || redisUser.isEmpty()){
             log.info("令牌解析失败,放行 :{}",requestURI);
             filterChain.doFilter(request, response);
             return;
         }
         MyUserDetails myUserDetails = JSON.parseObject(redisUser, MyUserDetails.class);
+        //滑动续期：设备一直活跃则有效期一直延续（刷新 Redis TTL 与 Cookie 有效期）
+        Boolean remember = Boolean.TRUE.equals(claims.get("remember"));
+        slidingRenew(userLoginKey, token, remember, response);
         //将用户信息存放在SecurityContextHolder.getContext()，后面的过滤器就可以获得用户信息了。这表明当前这个用户是登录过的，后续的拦截器就不用再拦截了
         UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken=new UsernamePasswordAuthenticationToken(myUserDetails,null,myUserDetails.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
         filterChain.doFilter(request,response);
+    }
+
+    /**
+     * 滑动续期：设备保持活跃时，延长 Redis 登录态与浏览器 Cookie 的有效期
+     * @param userLoginKey Redis 登录态 key
+     * @param token        当前设备的 JWT token
+     * @param remember     是否为"记住我"登录，决定续期时长（记住我 30 天，否则 3 小时）
+     * @param response     HttpServletResponse，用于刷新 Cookie
+     */
+    private void slidingRenew(String userLoginKey, String token, boolean remember, HttpServletResponse response) {
+        int cookieMaxAge;
+        long ttlSeconds;
+        if (remember) {
+            cookieMaxAge = HttpHeaderFieldConstant.COOKIE_MAX_AGE_REMEMBER;     // 30 天
+            ttlSeconds = TimeUnit.DAYS.toSeconds(30);
+        } else {
+            cookieMaxAge = HttpHeaderFieldConstant.COOKIE_MAX_AGE_NOT_REMEMBER; // 3 小时
+            ttlSeconds = TimeUnit.HOURS.toSeconds(3);
+        }
+        //刷新 Redis 登录态有效期
+        redisTemplate.expire(userLoginKey, ttlSeconds, TimeUnit.SECONDS);
+        //刷新 Cookie 有效期，使浏览器端与服务端登录态保持同步
+        Cookie refreshCookie = new Cookie(HttpHeaderFieldConstant.COOKIE_NAME_Authorization, token);
+        refreshCookie.setHttpOnly(true);
+        refreshCookie.setSecure(false);
+        refreshCookie.setPath("/");
+        refreshCookie.setMaxAge(cookieMaxAge);
+        refreshCookie.setAttribute("SameSite", "Lax");
+        response.addCookie(refreshCookie);
+        log.info("滑动续期成功 -> 登录态有效期延长至 {} 秒", ttlSeconds);
     }
 
     /**

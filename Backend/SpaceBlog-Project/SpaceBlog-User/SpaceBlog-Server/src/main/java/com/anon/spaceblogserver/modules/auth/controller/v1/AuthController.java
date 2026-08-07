@@ -12,6 +12,7 @@ import com.anon.common.constant.VersionConstant;
 import com.anon.common.core.controller.BaseController;
 import com.anon.common.core.domain.AjaxResult;
 import com.anon.spaceblogserver.modules.auth.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,9 +54,9 @@ public class AuthController extends BaseController {
     }
 
     @DeleteMapping("/logout")
-    public AjaxResult logout(HttpServletResponse response){
+    public AjaxResult logout(HttpServletRequest request, HttpServletResponse response){
         log.info("进入请求/user/logout");
-        authService.logout(response);
+        authService.logout(request, response);
         return success("登出成功");
     }
 

@@ -24,6 +24,7 @@ import com.anon.spaceblogserver.modules.user.POJO.entity.UserProfile;
 import com.anon.spaceblogserver.modules.user.api.UserReadApi;
 import com.anon.spaceblogserver.modules.user.api.UserWriteApi;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -126,17 +127,18 @@ public class AuthServiceImpl implements AuthService {
         Long userId = myUserDetails.getUser().getId();
 
         //根据remember生成JWT令牌
+        //JWT 过期时间使用统一的绝对上限（365天兜底），真正的会话有效期由 Redis 滑动续期控制
         Map<String,Object> claims = new HashMap<>();
         claims.put("userId",userId);
-        String token;
+        claims.put("remember",remember);
+        String token = JwtUtil.generateToken(claims, JwtConstant.LOGIN_ABSOLUTE_EXPIRATION_TIME);
+        //登录态按 token 维度存储，每个设备拥有独立 key，支持多设备同时在线与按设备登出
+        String userLoginKey = RedisKeyConstants.USER_LOGIN + userId + ":" + token;
         int cookieMaxAge;
-        String userLoginKey = RedisKeyConstants.USER_LOGIN + myUserDetails.getUser().getId().toString();
         if (remember){
-            token = JwtUtil.generateToken(claims, JwtConstant.LOGIN_REMEMBER_EXPIRATION_TIME);
             redisTemplate.opsForValue().set(userLoginKey, JSON.toJSONString(myUserDetails),30, TimeUnit.DAYS);
             cookieMaxAge = HttpHeaderFieldConstant.COOKIE_MAX_AGE_REMEMBER;
         }else {
-            token = JwtUtil.generateToken(claims, JwtConstant.LOGIN_NOT_REMEMBER_EXPIRATION_TIME);
             redisTemplate.opsForValue().set(userLoginKey,JSON.toJSONString(myUserDetails),3, TimeUnit.HOURS);
             cookieMaxAge = HttpHeaderFieldConstant.COOKIE_MAX_AGE_NOT_REMEMBER;
         }
@@ -331,19 +333,39 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public void logout(HttpServletResponse response) {
+    public void logout(HttpServletRequest request, HttpServletResponse response) {
         // 无论登录态如何，先清除浏览器中缓存的认证 Cookie，防止无效凭证残留
         clearAuthCookie(response);
+        // 从请求 Cookie 中提取当前设备的 token
+        String token = extractTokenFromCookie(request);
         // 利用Spring Security获取用户信息
         Long currentUserId = userReadApi.getCurrentUserId();
-        if (currentUserId == null){
+        if (currentUserId == null || token == null || token.isEmpty()){
             // 未登录/登录凭证无效：Cookie 已清除，向前端返回 401 提示登录凭证错误
-            log.warn("登出时未获取到有效登录凭证，已清除浏览器 Cookie");
+            log.warn("登出时未获取到有效登录凭证");
             throw new LogoutErrorException(HttpStatus.UNAUTHORIZED, "登录凭证错误");
         }
-        //删除redis中缓存的登录态
-        redisTemplate.delete(RedisKeyConstants.USER_LOGIN + currentUserId);
-        log.info("用户 {} 登出成功，已清除登录缓存与 Cookie", currentUserId);
+        // 只删除当前设备（当前 token）的登录态，不影响其他设备的登录
+        redisTemplate.delete(RedisKeyConstants.USER_LOGIN + currentUserId + ":" + token);
+        log.info("用户 {} 当前设备登出成功，已清除该设备的登录缓存", currentUserId);
+    }
+
+    /**
+     * 从请求 Cookie 中提取当前设备的 JWT Token
+     * @param request HttpServletRequest
+     * @return token 字符串，未找到则返回 null
+     */
+    private String extractTokenFromCookie(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return null;
+        }
+        for (Cookie cookie : cookies) {
+            if (HttpHeaderFieldConstant.COOKIE_NAME_Authorization.equals(cookie.getName())) {
+                return cookie.getValue();
+            }
+        }
+        return null;
     }
 
     @Override
