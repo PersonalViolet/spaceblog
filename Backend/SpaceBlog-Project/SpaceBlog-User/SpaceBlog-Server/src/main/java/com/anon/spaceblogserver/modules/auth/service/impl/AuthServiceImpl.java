@@ -131,6 +131,11 @@ public class AuthServiceImpl implements AuthService {
         Map<String,Object> claims = new HashMap<>();
         claims.put("userId",userId);
         claims.put("remember",remember);
+        //绑定设备指纹：令牌只在生成指纹的设备上有效，防止令牌被复制到其他设备使用
+        String deviceId = userLoginDTO.getDeviceId();
+        if (deviceId != null && !deviceId.isEmpty()) {
+            claims.put("deviceId", deviceId);
+        }
         String token = JwtUtil.generateToken(claims, JwtConstant.LOGIN_ABSOLUTE_EXPIRATION_TIME);
         //登录态按 token 维度存储，每个设备拥有独立 key，支持多设备同时在线与按设备登出
         String userLoginKey = RedisKeyConstants.USER_LOGIN + userId + ":" + token;

@@ -15,4 +15,6 @@ public class UserLoginDTO implements Serializable {
     private String account;
     private String password;
     private Boolean remember;
+    /** 设备指纹：由前端基于浏览器环境生成，用于 JWT 令牌绑定设备 */
+    private String deviceId;
 }

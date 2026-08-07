@@ -1,6 +1,7 @@
 import request from "@/utils/request";
 import CryptoJS from "crypto-js";
 import { ApiPrefixConstant, VersionConstant } from "@/api/Constant";
+import { getDeviceId } from "@/utils/deviceFingerprint";
 
 interface LoginData {
   account: string;
@@ -29,6 +30,8 @@ export function login(data: LoginData): Promise<UserLoginVO> {
   params.append('account', data.account);
   params.append('password', hashedPassword);
   params.append('remember', data.remember.toString());
+  // 携带设备指纹，服务端将其写入 JWT 令牌并绑定设备
+  params.append('deviceId', getDeviceId());
   return request({
     url: ApiPrefixConstant.AUTH + VersionConstant.V1 + '/login',
     method: 'post',

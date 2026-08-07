@@ -101,6 +101,19 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
             return;
         }
         MyUserDetails myUserDetails = JSON.parseObject(redisUser, MyUserDetails.class);
+        //设备指纹校验：令牌绑定了生成它的设备，若当前请求的设备指纹不匹配，视为令牌在陌生设备上使用
+        String boundDeviceId = claims.get("deviceId") == null ? null : claims.get("deviceId").toString();
+        if (boundDeviceId != null && !boundDeviceId.isEmpty()){
+            String requestDeviceId = request.getHeader(HttpHeaderFieldConstant.HEADER_DEVICE_ID);
+            if (requestDeviceId == null || !requestDeviceId.equals(boundDeviceId)){
+                // 指纹不匹配：判定令牌被复制到其他设备，清除 Redis 登录态与浏览器 Cookie，拒绝认证
+                log.warn("设备指纹不匹配,令牌可能在陌生设备上使用,清除登录态 -> userId:{}", id);
+                redisTemplate.delete(userLoginKey);
+                clearAuthCookie(response);
+                filterChain.doFilter(request, response);
+                return;
+            }
+        }
         //滑动续期：设备一直活跃则有效期一直延续（刷新 Redis TTL 与 Cookie 有效期）
         Boolean remember = Boolean.TRUE.equals(claims.get("remember"));
         slidingRenew(userLoginKey, token, remember, response);

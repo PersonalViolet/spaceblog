@@ -3,6 +3,7 @@ import { ElMessage, ElLoading } from 'element-plus'
 import { openLogin } from './authModal'
 import { removeUserInfoItem, removeSessionUserInfoItem } from '@/utils/Storage'
 import { useUserStore } from '@/stores/user'
+import { getDeviceId } from '@/utils/deviceFingerprint'
 
 
 // 创建 axios 实例
@@ -30,6 +31,9 @@ function clearLocalAuthState() {
 // 请求拦截器
 request.interceptors.request.use(
   (config) => {
+
+    // 携带设备指纹 Header，供后端校验 JWT 令牌是否绑定当前设备
+    config.headers['X-Device-Id'] = getDeviceId()
 
     // 2. 处理 GET 请求参数序列化（Axios 已自动处理，可省略）
     if (config.method === 'get') {
