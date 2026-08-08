@@ -24,6 +24,10 @@ public class RedisKeyConstants {
     public static final String ARTICLES_STARS_USERS_KEY = "articles:stars:users:";
     public static final String ARTICLES_STARS_LOCK_KEY = "articles:stars:lock:";
 
+    // Article Hot Cache (文章热点缓存)
+    public static final String ARTICLES_HOT_CACHE_KEY = "articles:hot:cache:";              // 热点文章缓存内容，key = 前缀 + articleId
+    public static final String ARTICLES_HOT_ACCESS_COUNT_KEY = "articles:hot:access:count:"; // 文章访问计数，key = 前缀 + articleId
+
     // TTL
     public static final int ARTICLES_COMMENTS_COMMENTID_KEY_TTL = 24 * 3600;  //1天
 

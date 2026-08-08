@@ -5,6 +5,8 @@ import com.anon.common.POJO.DTO.ArticleMarkdownDraftDTO;
 // RabbitMQ 临时禁用（保留代码，以后可能启用）
 // import com.anon.common.event.BaseEvent;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.Article;
+import com.anon.spaceblogserver.modules.article.cache.ArticleCacheService;
+import com.anon.spaceblogserver.modules.article.cache.ArticleHotCacheData;
 import com.anon.common.POJO.Entity.ArticleAsset;
 import com.anon.common.POJO.Entity.ArticleBlock;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleContent;
@@ -94,6 +96,7 @@ public class ArticleServiceImpl implements ArticleService {
     private final TagService tagService;
     private final ArticleTagMapper articleTagMapper;
     private final UserProfileMapper userProfileMapper;
+    private final ArticleCacheService articleCacheService;
 
     public ArticleServiceImpl(ArticleMapper articleMapper,
                               ArticleCommentMapper articleCommentMapper,
@@ -110,7 +113,8 @@ public class ArticleServiceImpl implements ArticleService {
                               // RabbitTemplate rabbitTemplate,
                               TagService tagService,
                               ArticleTagMapper articleTagMapper,
-                              UserProfileMapper userProfileMapper) {
+                              UserProfileMapper userProfileMapper,
+                              ArticleCacheService articleCacheService) {
         this.articleMapper = articleMapper;
         this.articleCommentMapper = articleCommentMapper;
         this.articleViewsMapper = articleViewsMapper;
@@ -127,6 +131,7 @@ public class ArticleServiceImpl implements ArticleService {
         this.tagService = tagService;
         this.articleTagMapper = articleTagMapper;
         this.userProfileMapper = userProfileMapper;
+        this.articleCacheService = articleCacheService;
 
     }
 
@@ -358,7 +363,25 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    @Deprecated
     public ArticleDetailVO getArticleByArticleId(Long userId, Long articleId) {
+        // 0. 优先读取热点缓存（缓存频繁被访问的文章，减轻数据库压力）
+        ArticleHotCacheData cacheData = articleCacheService.get(articleId);
+        if (cacheData != null) {
+            // 缓存中不含 isOwner，按当前请求用户动态计算；同时基于缓存数据再次校验权限
+            Article cachedArticle = cacheData.getArticle();
+            Long cachedCurrentUserId = userReadApi.getCurrentUserId();
+            checkArticleViewPermission(cachedArticle, cachedCurrentUserId);
+            Boolean cachedIsOwner = cachedCurrentUserId != null && cachedCurrentUserId.equals(userId);
+            ArticleDetailVO cachedVO = new ArticleDetailVO();
+            cachedVO.setIsOwner(cachedIsOwner);
+            cachedVO.setArticle(cachedArticle);
+            cachedVO.setArticleBlockVO(cacheData.getArticleBlockVO());
+            cachedVO.setTagVOs(cacheData.getTagVOs());
+            log.info("文章 {} 命中热点缓存，直接返回", articleId);
+            return cachedVO;
+        }
+
         // 1. 获取文章
         Article article = articleMapper.selectArticleById(articleId);
         log.info("获取文章 -> {}",article);
@@ -402,6 +425,9 @@ public class ArticleServiceImpl implements ArticleService {
         articleDetailVO.setArticle(article);
         articleDetailVO.setArticleBlockVO(blocks);
         articleDetailVO.setTagVOs(tagsVO);
+
+        // 8. 记录访问次数，达到阈值后加入热点缓存
+        articleCacheService.recordRead(articleId, new ArticleHotCacheData(article, tagsVO, blocks, null));
 
         return articleDetailVO;
     }
@@ -453,6 +479,9 @@ public class ArticleServiceImpl implements ArticleService {
         if (updated <= 0) {
             throw new ClientException(HttpStatus.ERROR, "更新状态失败");
         }
+
+        // 5. 状态变更可能影响文章可见性，失效热点缓存
+        articleCacheService.remove(articleId);
     }
 
     @Override
@@ -1289,6 +1318,21 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public ArticleMarkdownDetailVO getMarkdownArticleByArticleId(Long userId, Long articleId) {
+        // 0. 优先读取热点缓存（缓存频繁被访问的文章，减轻数据库压力）
+        ArticleHotCacheData cacheData = articleCacheService.get(articleId);
+        if (cacheData != null) {
+            // 记录访问次数，达到阈值后重置文章缓存TTL
+            articleCacheService.recordRead(articleId, cacheData);
+            // 缓存中不含 isOwner，按当前请求用户动态计算；同时基于缓存数据再次校验权限
+            Article cachedArticle = cacheData.getArticle();
+            Long cachedCurrentUserId = userReadApi.getCurrentUserId();
+            checkArticleViewPermission(cachedArticle, cachedCurrentUserId);
+            Boolean cachedIsOwner = cachedCurrentUserId != null && cachedCurrentUserId.equals(userId);
+            log.info("文章 {} 命中热点缓存，直接返回", articleId);
+            return new ArticleMarkdownDetailVO(cachedIsOwner, cacheData.getTagVOs(),
+                    cacheData.getContentMd(), cachedArticle);
+        }
+
         // 1. 获取文章
         Article article = articleMapper.selectArticleById(articleId);
         if (article == null) {
@@ -1314,7 +1358,10 @@ public class ArticleServiceImpl implements ArticleService {
                 TagTargetTypeConstant.ARTICLE.getCode(), articleId);
         log.info("获取标签列表 -> {}", tagsVO);
 
-        // 7. 封装返回结果
+        // 7. 记录访问次数，达到阈值后加入热点缓存
+        articleCacheService.recordRead(articleId, new ArticleHotCacheData(article, tagsVO, null, contentMd));
+
+        // 8. 封装返回结果
         return new ArticleMarkdownDetailVO(isOwner, tagsVO, contentMd, article);
     }
 
@@ -1429,6 +1476,10 @@ public class ArticleServiceImpl implements ArticleService {
                 throw new ClientException(HttpStatus.ERROR, "保存文章标签失败");
             }
         }
+
+        // 8. 文章内容/标签已变更，失效热点缓存
+        log.info("Markdown 文章内容/标签已变更，失效热点缓存，articleId={}", articleId);
+        articleCacheService.remove(articleId);
 
         log.info("Markdown 文章更新完成，articleId={}, userId={}", articleId, userId);
     }

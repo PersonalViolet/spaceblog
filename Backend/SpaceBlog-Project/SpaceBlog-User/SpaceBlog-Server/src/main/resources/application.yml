@@ -59,6 +59,13 @@ mybatis:
     map-underscore-to-camel-case: true
     log-impl: ${SpaceBlog-User.mybatis.configuration.log-impl}
 
+# 文章热点缓存配置（修改阈值或缓存时长即可调整，无需改动代码）
+spaceblog:
+  article-cache:
+    enabled: true              # 是否启用文章热点缓存
+    hot-threshold: 10          # 达到"频繁访问"的访问次数阈值（在统计窗口内累计访问 N 次后加入缓存）
+    hot-duration-minutes: 60   # 热点文章缓存持续时长（分钟），同时作为访问计数统计窗口
+
 logging:
   level:
     com.anon.mapper: info
