@@ -65,6 +65,11 @@ spaceblog:
     enabled: true              # 是否启用文章热点缓存
     hot-threshold: 10          # 达到"频繁访问"的访问次数阈值（在统计窗口内累计访问 N 次后加入缓存）
     hot-duration-minutes: 60   # 热点文章缓存持续时长（分钟），同时作为访问计数统计窗口
+  # 文章布隆过滤器配置（缓存穿透防护）
+  bloom-filter:
+    enabled: true                # 是否启用布隆过滤器
+    expected-insertions: 100000  # 预计容纳的文章数量上限（超过后误判率上升，不影响正确性）
+    false-probability: 0.01      # 期望误判率（1%，越小占用内存越大）
 
 logging:
   level:

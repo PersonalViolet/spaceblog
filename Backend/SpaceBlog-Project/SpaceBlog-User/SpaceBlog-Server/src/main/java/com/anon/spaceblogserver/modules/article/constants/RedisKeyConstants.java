@@ -28,6 +28,10 @@ public class RedisKeyConstants {
     public static final String ARTICLES_HOT_CACHE_KEY = "articles:hot:cache:";              // 热点文章缓存内容，key = 前缀 + articleId
     public static final String ARTICLES_HOT_ACCESS_COUNT_KEY = "articles:hot:access:count:"; // 文章访问计数，key = 前缀 + articleId
 
+    // Article Bloom Filter (文章布隆过滤器，缓存穿透防护)
+    public static final String ARTICLES_BLOOM_FILTER_KEY = "articles:bloom:filter";        // Redisson RBloomFilter 名称（存全部文章 ID）
+    public static final String ARTICLES_BLOOM_FILTER_LOADED_KEY = "articles:bloom:filter:loaded"; // 标记：布隆过滤器是否已完成启动全量加载
+
     // TTL
     public static final int ARTICLES_COMMENTS_COMMENTID_KEY_TTL = 24 * 3600;  //1天
 

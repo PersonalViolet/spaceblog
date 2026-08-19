@@ -52,6 +52,14 @@ public interface ArticleMapper {
     Article selectArticleById(@Param("id") Long id);
 
     /**
+     * 查询全部文章 ID（含草稿/归档/已删除等所有状态）
+     * <p>用于启动时全量初始化文章布隆过滤器</p>
+     *
+     * @return 全部文章 ID 列表
+     */
+    List<Long> selectAllArticleIds();
+
+    /**
      * 查询文章内容块（包含图片URL）
      */
     List<ArticleBlockVO> selectArticleBlocksWithUrlByArticleId(@Param("articleId") Long articleId);

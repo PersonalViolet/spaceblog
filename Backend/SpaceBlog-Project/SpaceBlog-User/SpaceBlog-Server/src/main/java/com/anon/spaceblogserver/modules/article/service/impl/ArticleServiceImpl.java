@@ -5,6 +5,7 @@ import com.anon.common.POJO.DTO.ArticleMarkdownDraftDTO;
 // RabbitMQ 临时禁用（保留代码，以后可能启用）
 // import com.anon.common.event.BaseEvent;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.Article;
+import com.anon.spaceblogserver.modules.article.cache.ArticleBloomFilterService;
 import com.anon.spaceblogserver.modules.article.cache.ArticleCacheService;
 import com.anon.spaceblogserver.modules.article.cache.ArticleHotCacheData;
 import com.anon.common.POJO.Entity.ArticleAsset;
@@ -97,6 +98,7 @@ public class ArticleServiceImpl implements ArticleService {
     private final ArticleTagMapper articleTagMapper;
     private final UserProfileMapper userProfileMapper;
     private final ArticleCacheService articleCacheService;
+    private final ArticleBloomFilterService articleBloomFilterService;
 
     public ArticleServiceImpl(ArticleMapper articleMapper,
                               ArticleCommentMapper articleCommentMapper,
@@ -114,7 +116,8 @@ public class ArticleServiceImpl implements ArticleService {
                               TagService tagService,
                               ArticleTagMapper articleTagMapper,
                               UserProfileMapper userProfileMapper,
-                              ArticleCacheService articleCacheService) {
+                              ArticleCacheService articleCacheService,
+                              ArticleBloomFilterService articleBloomFilterService) {
         this.articleMapper = articleMapper;
         this.articleCommentMapper = articleCommentMapper;
         this.articleViewsMapper = articleViewsMapper;
@@ -132,6 +135,7 @@ public class ArticleServiceImpl implements ArticleService {
         this.articleTagMapper = articleTagMapper;
         this.userProfileMapper = userProfileMapper;
         this.articleCacheService = articleCacheService;
+        this.articleBloomFilterService = articleBloomFilterService;
 
     }
 
@@ -236,6 +240,8 @@ public class ArticleServiceImpl implements ArticleService {
         //处理article_assets表，上传文件
         //拼接上传的相对路径
         Long articleId = article.getId();
+        // 将新文章 ID 写入布隆过滤器，保证后续查询能命中（缓存穿透防护）
+        articleBloomFilterService.add(articleId);
         String relativePath = FilePathConstants.USER + userId + ArticleUploadPathConstant.ARTICLE_UPLOAD_PATH + "/" + articleId;
         log.info("拼接的路径 -> {}",relativePath);
         //批量上传文件
@@ -380,6 +386,12 @@ public class ArticleServiceImpl implements ArticleService {
             cachedVO.setTagVOs(cacheData.getTagVOs());
             log.info("文章 {} 命中热点缓存，直接返回", articleId);
             return cachedVO;
+        }
+
+        // 布隆过滤器预判：ID 一定不存在时直接拦截，避免缓存未命中后穿透到 MySQL（缓存穿透防护）
+        if (!articleBloomFilterService.maybeContains(articleId)) {
+            log.info("文章 {} 未通过布隆过滤器预判，直接返回不存在（拦截缓存穿透）", articleId);
+            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
         }
 
         // 1. 获取文章
@@ -1278,6 +1290,8 @@ public class ArticleServiceImpl implements ArticleService {
             throw new ClientException(HttpStatus.ERROR, "保存文章失败");
         }
         Long articleId = article.getId();
+        // 将新文章 ID 写入布隆过滤器，保证后续查询能命中（缓存穿透防护）
+        articleBloomFilterService.add(articleId);
 
         // 6. 插入 article_content 表（Markdown 原文）
         ArticleContent articleContent = new ArticleContent();
@@ -1331,6 +1345,12 @@ public class ArticleServiceImpl implements ArticleService {
             log.info("文章 {} 命中热点缓存，直接返回", articleId);
             return new ArticleMarkdownDetailVO(cachedIsOwner, cacheData.getTagVOs(),
                     cacheData.getContentMd(), cachedArticle);
+        }
+
+        // 布隆过滤器预判：ID 一定不存在时直接拦截，避免缓存未命中后穿透到 MySQL（缓存穿透防护）
+        if (!articleBloomFilterService.maybeContains(articleId)) {
+            log.info("文章 {} 未通过布隆过滤器预判，直接返回不存在（拦截缓存穿透）", articleId);
+            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
         }
 
         // 1. 获取文章

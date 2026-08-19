@@ -1,3 +1,0 @@
-artifactId -> spaceBlog
-groupId -> com.anon
-package -> com.anon

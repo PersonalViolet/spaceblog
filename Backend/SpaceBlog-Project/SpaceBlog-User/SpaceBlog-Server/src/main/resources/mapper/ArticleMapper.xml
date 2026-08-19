@@ -647,6 +647,11 @@
         ORDER BY score DESC, a.id DESC
         LIMIT #{limit}
     </select>
+
+    <!-- 查询全部文章 ID（用于启动时初始化布隆过滤器，含所有状态） -->
+    <select id="selectAllArticleIds" resultType="java.lang.Long">
+        SELECT id FROM x_article
+    </select>
 </mapper>
 
 
