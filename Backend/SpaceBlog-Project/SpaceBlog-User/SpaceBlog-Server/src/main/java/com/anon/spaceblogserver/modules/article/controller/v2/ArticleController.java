@@ -63,6 +63,7 @@ public class ArticleController extends BaseController {
                 articleMarkdownDraftDTOJson, ArticleMarkdownDraftDTO.class);
         log.info("进入请求 /api/article/v2/draft -> {}", dto);
         articleService.saveMarkdownArticle(dto, coverImage);
+        log.info("请求 /api/article/v2/draft 完成");
         return AjaxResult.success();
     }
 

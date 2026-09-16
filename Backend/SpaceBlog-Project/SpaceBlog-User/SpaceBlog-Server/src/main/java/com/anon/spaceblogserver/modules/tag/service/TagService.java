@@ -32,7 +32,7 @@ public interface TagService {
     Boolean saveTag(String targetType, Long targetId, String inputTagName);
 
     /**
-     * 批量保存标签。
+     * 批量保存标签。自动从登录上下文获取当前用户 ID。
      * 设计说明：
      * 1.默认targetId对应的目标实体必须存在/预存在(如创建文章已成功，但@Transactional注解未提交)
      * 2.该方法会校验targetType是否合法
@@ -45,6 +45,19 @@ public interface TagService {
      * @return true-处理成功（包括inputName为空），false-发生非法输入或处理失败
      */
     Boolean batchSaveTag(String targetType, Long targetId, List<String> inputName);
+
+    /**
+     * 批量保存标签（指定用户 ID）。
+     * 与 {@link #batchSaveTag(String, Long, List)} 逻辑一致，但使用传入的 userId 而非从登录上下文获取。
+     * 当 userId 为 null 时，新建标签不会写入 userCreateBy。
+     *
+     * @param targetType 目标类型（如 article、user、video）
+     * @param targetId   目标实体主键
+     * @param inputName  标签名称列表
+     * @param userId     操作用户 ID，可为 null（系统操作）
+     * @return true-处理成功（包括inputName为空），false-发生非法输入或处理失败
+     */
+    Boolean batchSaveTag(String targetType, Long targetId, List<String> inputName, Long userId);
 
     /**
      * 逻辑删除单个标签（将 status 更新为 -1）。

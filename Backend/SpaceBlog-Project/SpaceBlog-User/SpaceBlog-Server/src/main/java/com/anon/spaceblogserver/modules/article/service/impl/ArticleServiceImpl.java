@@ -11,7 +11,6 @@ import com.anon.spaceblogserver.modules.article.cache.ArticleHotCacheData;
 import com.anon.common.POJO.Entity.ArticleAsset;
 import com.anon.common.POJO.Entity.ArticleBlock;
 import com.anon.spaceblogserver.modules.article.POJO.Entity.ArticleContent;
-import com.anon.common.POJO.Entity.User;
 import com.anon.common.constant.FilePathConstants;
 import com.anon.common.constant.HttpStatus;
 import com.anon.common.constant.MySQLBatchSizeConstants;
@@ -36,6 +35,7 @@ import com.anon.common.POJO.Entity.ArticleStars;
 // RabbitMQ 临时禁用（保留代码，以后可能启用）
 // import com.anon.spaceblogserver.modules.article.mq.message.ArticleCreateData;
 import com.anon.spaceblogserver.modules.article.service.ArticleService;
+import com.anon.spaceblogserver.modules.article.service.AsyncSaveService;
 import com.anon.spaceblogserver.modules.file.api.FileWriteApi;
 import com.anon.spaceblogserver.modules.tag.POJO.VO.TagVO;
 import com.anon.spaceblogserver.modules.tag.constants.TagTargetTypeConstant;
@@ -99,6 +99,7 @@ public class ArticleServiceImpl implements ArticleService {
     private final UserProfileMapper userProfileMapper;
     private final ArticleCacheService articleCacheService;
     private final ArticleBloomFilterService articleBloomFilterService;
+    private final AsyncSaveService asyncSaveService;
 
     public ArticleServiceImpl(ArticleMapper articleMapper,
                               ArticleCommentMapper articleCommentMapper,
@@ -117,7 +118,8 @@ public class ArticleServiceImpl implements ArticleService {
                               ArticleTagMapper articleTagMapper,
                               UserProfileMapper userProfileMapper,
                               ArticleCacheService articleCacheService,
-                              ArticleBloomFilterService articleBloomFilterService) {
+                              ArticleBloomFilterService articleBloomFilterService,
+                              AsyncSaveService asyncSaveService) {
         this.articleMapper = articleMapper;
         this.articleCommentMapper = articleCommentMapper;
         this.articleViewsMapper = articleViewsMapper;
@@ -136,6 +138,7 @@ public class ArticleServiceImpl implements ArticleService {
         this.userProfileMapper = userProfileMapper;
         this.articleCacheService = articleCacheService;
         this.articleBloomFilterService = articleBloomFilterService;
+        this.asyncSaveService = asyncSaveService;
 
     }
 
@@ -143,8 +146,6 @@ public class ArticleServiceImpl implements ArticleService {
     private static final long EXPIRED_SECONDS = 7 * 60L; // 7分钟延迟
     private static final long DELAY_SECONDS = 5 * 60L; // 5分钟后执行
 
-    private static final int MAX_TAG_COUNT = 10;
-    private static final int MAX_TAG_NAME_LENGTH = 64;
 
 
     /**
@@ -1232,102 +1233,15 @@ public class ArticleServiceImpl implements ArticleService {
             throw new ClientException(HttpStatus.BAD_REQUEST, "文章内容过长，请控制在 5MB 以内");
         }
 
-        // 2. 从 SpringSecurity 获取当前用户信息（复用 v1 模式）
+        // 2. 从 SpringSecurity 获取当前用户信息
         Long userId = userReadApi.getCurrentUserId();
         if (userId == null){
             throw new ClientException(HttpStatus.UNAUTHORIZED, "用户未登录或登录信息异常");
         }
         String username = userReadApi.getUsernameByUserId(userId);
 
-        // 3. 可选：上传封面图片
-        Long coverAssetId = null;
-        String coverAssetUrl = null;
-        if (coverImage != null && !coverImage.isEmpty()) {
-            String relativePath = FilePathConstants.USER + userId
-                    + ArticleUploadPathConstant.ARTICLE_UPLOAD_PATH + "/cover";
-            String url = fileWriteApi.uploadImage(coverImage, relativePath);
-
-            ArticleAsset articleAsset = new ArticleAsset();
-            articleAsset.setUrl(url);
-            articleAsset.setUserId(userId);
-            articleAsset.setOwnerUser(username);
-            articleAsset.setCreateTime(Instant.now());
-            articleAsset.setUpdateTime(Instant.now());
-            int r = articleMapper.insertArticleAsset(articleAsset);
-            if (r <= 0 || articleAsset.getId() == null) {
-                throw new ClientException(HttpStatus.ERROR, "封面上传失败");
-            }
-            coverAssetId = articleAsset.getId();
-            coverAssetUrl = url;
-        }
-
-        // 4. 构建 Article 实体
-        Article article = new Article();
-        Boolean isPublished = dto.getIsPublished();
-        if (isPublished == null || !isPublished) {
-            article.setStatus(ArticleStatusConstant.STATUS_DRAFT);
-            article.setPublishedAt(null);
-        } else {
-            article.setStatus(ArticleStatusConstant.STATUS_PUBLISHED);
-            article.setPublishedAt(Instant.now());
-        }
-        article.setTitle(dto.getTitle().trim());
-        article.setSummary(dto.getSummary());
-        article.setContentFormat(ArticleContentFormatConstant.MARKDOWN);
-        article.setVersion(1);
-        article.setContentJson(null);
-        article.setRemark(dto.getRemark());
-        article.setCoverAssetId(coverAssetId);
-        article.setCoverAssetUrl(coverAssetUrl);
-        article.setUserCreateBy(userId != null ? userId.toString() : null);
-        article.setUserUpdateBy(userId != null ? userId.toString() : null);
-        article.setCreateTime(Instant.now());
-        article.setUpdateTime(Instant.now());
-
-        // 5. 插入 article 表
-        int inserted = articleMapper.insertArticle(article);
-        if (inserted <= 0 || article.getId() == null) {
-            throw new ClientException(HttpStatus.ERROR, "保存文章失败");
-        }
-        Long articleId = article.getId();
-        // 将新文章 ID 写入布隆过滤器，保证后续查询能命中（缓存穿透防护）
-        articleBloomFilterService.add(articleId);
-
-        // 6. 插入 article_content 表（Markdown 原文）
-        ArticleContent articleContent = new ArticleContent();
-        articleContent.setArticleId(articleId);
-        articleContent.setContentMd(dto.getContentMd());
-        articleContent.setCreateTime(Instant.now());
-        articleContent.setUpdateTime(Instant.now());
-        int contentInserted = articleMapper.insertArticleContent(articleContent);
-        if (contentInserted <= 0) {
-            throw new ClientException(HttpStatus.ERROR, "保存文章内容失败");
-        }
-        log.info("Markdown 文章内容已保存，articleId={}", articleId);
-
-        // 7. 绑定标签
-        if (dto.getTags() != null && !dto.getTags().isEmpty()) {
-            // 校签名称长度不能超过 64 个字符，最多 10 个标签
-            if (dto.getTags().stream().anyMatch(tag -> tag.length() > MAX_TAG_NAME_LENGTH)) {
-                throw new ClientException(HttpStatus.BAD_REQUEST, "标签名称长度不能超过 " + MAX_TAG_NAME_LENGTH + " 个字符");
-            }
-            if (dto.getTags().size() > MAX_TAG_COUNT) {
-                throw new ClientException(HttpStatus.BAD_REQUEST, "最多只能绑定 " + MAX_TAG_COUNT + " 个标签");
-            }
-            Boolean isSaveTag = tagService.batchSaveTag(
-                    TagTargetTypeConstant.ARTICLE.getCode(), articleId, dto.getTags());
-            if (!isSaveTag) {
-                throw new ClientException(HttpStatus.ERROR, "保存文章标签失败");
-            }
-        }
-
-        // 8. 更新x_user_profiles表中的文章数
-        int i = userProfileMapper.updateArticleCount(userId, 1);
-        if (i <= 0) {
-            log.error("更新用户文章数失败，用户userId={}, 文章变化量i={}", userId, i);
-            throw new ClientException(HttpStatus.ERROR, "更新用户文章数失败");
-        }
-        log.info("更新用户文章数成功，用户userId={}, 文章变化量i={}", userId, i);
+        // 3. 异步保存文章
+        asyncSaveService.saveMarkdownArticle(dto, coverImage, userId, username);
     }
 
     @Override

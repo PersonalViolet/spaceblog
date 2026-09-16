@@ -144,7 +144,18 @@ public class TagServiceImpl implements TagService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean batchSaveTag(String targetType, Long targetId, List<String> inputName) {
-        // 1.优先通过枚举校验并标准化 targetType，并校验用户是否登录
+        Long userId = safeGetCurrentUserId();
+        if (userId == null) {
+            log.warn("当前用户未登录，无法创建标签");
+            return false;
+        }
+        return batchSaveTag(targetType, targetId, inputName, userId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean batchSaveTag(String targetType, Long targetId, List<String> inputName, Long userId) {
+        // 1.优先通过枚举校验并标准化 targetType
         TagTargetTypeConstant targetTypeEnum = TagTargetTypeConstant.fromCode(targetType);
         if (inputName == null || inputName.isEmpty()){
             // 输入参数为空，直接返回成功
@@ -154,12 +165,6 @@ public class TagServiceImpl implements TagService {
             return false;
         }
         String normalizedTargetType = targetTypeEnum.getCode();
-        // 安全地获取当前用户 ID，失败时返回 null
-        Long currentUserId = safeGetCurrentUserId();
-        if (currentUserId == null) {
-            log.warn("当前用户未登录，无法创建标签");
-            return false;
-        }
 
         // 2.根据 targetType 获取标签关系策略
         TagRelationStrategy tagRelationStrategy = typeStrategyMap.get(normalizedTargetType);
@@ -210,8 +215,8 @@ public class TagServiceImpl implements TagService {
                 tag.setStatus(0);
                 tag.setCreateTime(now);
                 tag.setStatus(TagStatusConstant.VISIBLE);
-                if (currentUserId != null) {
-                    tag.setUserCreateBy(currentUserId);
+                if (userId != null) {
+                    tag.setUserCreateBy(userId);
                 }
                 missingTags.add(tag);
             }

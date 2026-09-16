@@ -26,7 +26,7 @@
         <langchain4j-open-ai-spring-boot-starter.version>1.0.0-beta3</langchain4j-open-ai-spring-boot-starter.version>
         <langchain4j-spring-boot-starter.version>1.0.0-beta3</langchain4j-spring-boot-starter.version>
         <langchain4j-reactor.version>1.0.0-beta3</langchain4j-reactor.version>
-        <mybatis-spring-boot-starter.version>3.0.5</mybatis-spring-boot-starter.version>
+        <mybatis-plus-spring-boot3-starter.version>3.5.17</mybatis-plus-spring-boot3-starter.version>
         <lombok.version>1.18.30</lombok.version>
         <common-lang3.version>3.14.0</common-lang3.version>
         <jackson-annotations.version>2.16.1</jackson-annotations.version>
@@ -66,16 +66,12 @@
                 <version>${aspectjweaver.version}</version>
             </dependency>
 
-            <!-- 2. MyBatis 依赖：管理 MyBatis 与 Spring Boot 整合的版本（与你使用的 3.0.5 对应） -->
+            <!-- 2. MyBatis-Plus 依赖 -->
+
             <dependency>
-                <groupId>org.mybatis.spring.boot</groupId>
-                <artifactId>mybatis-spring-boot-starter</artifactId>
-                <version>3.0.5</version>
-            </dependency>
-            <dependency>
-                <groupId>org.mybatis.spring.boot</groupId>
-                <artifactId>mybatis-spring-boot-starter-test</artifactId>
-                <version>3.0.5</version>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <version>${mybatis-plus-spring-boot3-starter.version}</version>
             </dependency>
 
             <!-- 3. MySQL 驱动依赖：明确版本（避免父依赖默认版本与实际需求不匹配） -->

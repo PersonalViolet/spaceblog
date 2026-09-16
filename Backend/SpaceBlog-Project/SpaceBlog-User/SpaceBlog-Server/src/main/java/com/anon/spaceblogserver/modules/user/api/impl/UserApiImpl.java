@@ -5,8 +5,10 @@ import com.anon.common.POJO.Entity.Permission;
 import com.anon.common.POJO.Entity.Role;
 import com.anon.common.POJO.Entity.User;
 import com.anon.spaceblogserver.modules.user.POJO.VO.UserProfileVO;
+import com.anon.spaceblogserver.modules.user.POJO.entity.Message;
 import com.anon.spaceblogserver.modules.user.POJO.entity.UserProfile;
 import com.anon.spaceblogserver.modules.user.api.UserApi;
+import com.anon.spaceblogserver.modules.user.service.UserMessageService;
 import com.anon.spaceblogserver.modules.user.service.UserProfileService;
 import com.anon.spaceblogserver.modules.user.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +27,9 @@ public class UserApiImpl implements UserApi {
     
     @Autowired
     private UserProfileService userProfileService;
+
+    @Autowired
+    private UserMessageService userMessageService;
 
     @Override
     public List<Role> selectRolesByUserId(Long userId) {
@@ -60,6 +65,21 @@ public class UserApiImpl implements UserApi {
     @Override
     public int updateUserProfile(UserProfile userProfile) {
         return userProfileService.updateUserProfile(userProfile);
+    }
+
+    @Override
+    public Boolean sendMessage(Message message) {
+        return userMessageService.sendMessage(message);
+    }
+
+    @Override
+    public Boolean sendMessage(Long userId, Long senderId, Message message) {
+        return userMessageService.sendMessage(userId,senderId,message);
+    }
+
+    @Override
+    public Boolean deleteMessage(Long messageId) {
+        return userMessageService.deleteMessage(messageId);
     }
 
     //-------------------------------------------------------
