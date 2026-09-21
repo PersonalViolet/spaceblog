@@ -10,7 +10,8 @@ import lombok.Data;
 public class MessageQueryDTO {
 
     /**
-     * 消息类型（必传），取值见 UserMessageTypeConstant
+     * 消息类型，取值见 UserMessageTypeConstant
+     * 不传（或传空串）表示不限制类型，查询该用户全部消息类型的消息
      */
     private String messageType;
 

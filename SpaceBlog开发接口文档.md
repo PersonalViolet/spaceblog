@@ -496,13 +496,14 @@
 
 | 请求参数       | 类型    | 是否必传 | 说明                                                   | 示例值 |
 | -------------- | ------- | -------- | ------------------------------------------------------ | ------ |
-| messageType    | String  | 是       | 消息类型，取值 `normal`、`reply`，传其他值返回 400     | normal |
+| messageType    | String  | 否       | 消息类型，取值 `normal`、`reply`。**不传则查询全部消息类型**，传其他值返回 400 | normal |
 | lastId         | Integer | 否       | 上一页最后一条的消息 ID，与 lastCreateTime 必须同时传  | 1      |
 | lastCreateTime | Long    | 否       | 上一页最后一条的时间戳（毫秒），与 lastId 必须同时传   | 5333   |
 | limit          | Integer | 否       | 返回记录数，默认10，最大50                             | 10     |
 
 - **说明**：
   - 排序规则为 `create_time DESC, id DESC`，即以 `(create_time, id)` 作为联合游标，**同一时刻（DATETIME 精确到秒）存在多条消息时不会漏读或重复**。
+  - `messageType` 不传即"全部消息"，此时各类型消息混合在同一个游标序列里，每条记录自带 `messageType` 字段供前端区分。
   - 翻页时把上一次响应里的 `data.lastCreateTime`、`data.lastId` 原样回传即可；首页不传这两个参数。
   - `lastId` 与 `lastCreateTime` 只传其中一个会返回 400（游标不完整会导致查询永远返回第一页）。
   - 路径参数 `userId` 必须与当前登录用户一致，否则返回 403。
@@ -543,7 +544,7 @@
 ```
 
 - **错误场景**：
-  - 400：`messageType` 为空或不是合法消息类型；只传了 `lastId` / `lastCreateTime` 其中之一
+  - 400：传了 `normal`、`reply` 之外的消息类型；只传了 `lastId` / `lastCreateTime` 其中之一
   - 403：路径 `userId` 与当前登录用户不一致
 
 ##### 3.3.5 将Messages置为已读

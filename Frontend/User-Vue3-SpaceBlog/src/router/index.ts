@@ -114,6 +114,16 @@ const routes = [
       title: '标签搜索',
       permissions: null
     }
+  },
+  {
+    path: '/messages',
+    name: 'Messages',
+    component: () => import('@/views/Messages.vue'),
+    meta: {
+      requiresAuth: true, // 消息中心需要登录才能访问
+      title: '消息中心',
+      permissions: null
+    }
   }
 ]
 const router = createRouter({

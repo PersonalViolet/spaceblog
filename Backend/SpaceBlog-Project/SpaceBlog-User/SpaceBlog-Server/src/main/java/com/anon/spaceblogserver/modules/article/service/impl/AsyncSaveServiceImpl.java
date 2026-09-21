@@ -16,6 +16,11 @@ import com.anon.spaceblogserver.modules.article.service.AsyncSaveService;
 import com.anon.spaceblogserver.modules.file.api.FileWriteApi;
 import com.anon.spaceblogserver.modules.tag.constants.TagTargetTypeConstant;
 import com.anon.spaceblogserver.modules.tag.service.TagService;
+import com.anon.spaceblogserver.modules.user.POJO.entity.Message;
+import com.anon.spaceblogserver.modules.user.api.UserWriteApi;
+import com.anon.spaceblogserver.modules.user.constants.UserMessageSenderIdConstant;
+import com.anon.spaceblogserver.modules.user.constants.UserMessageTargetTypeConstant;
+import com.anon.spaceblogserver.modules.user.constants.UserMessageTypeConstant;
 import com.anon.spaceblogserver.modules.user.mapper.UserProfileMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -37,17 +42,20 @@ public class AsyncSaveServiceImpl implements AsyncSaveService {
     private final ArticleBloomFilterService articleBloomFilterService;
     private final TagService tagService;
     private final UserProfileMapper userProfileMapper;
+    private final UserWriteApi userWriteApi;
 
     public AsyncSaveServiceImpl(FileWriteApi fileWriteApi,
                                 ArticleMapper articleMapper,
                                 ArticleBloomFilterService articleBloomFilterService,
                                 TagService tagService,
-                                UserProfileMapper userProfileMapper) {
+                                UserProfileMapper userProfileMapper,
+                                UserWriteApi userWriteApi) {
         this.fileWriteApi = fileWriteApi;
         this.articleMapper = articleMapper;
         this.articleBloomFilterService = articleBloomFilterService;
         this.tagService = tagService;
         this.userProfileMapper = userProfileMapper;
+        this.userWriteApi = userWriteApi;
     }
 
     /**
@@ -155,5 +163,17 @@ public class AsyncSaveServiceImpl implements AsyncSaveService {
             throw new ClientException(HttpStatus.ERROR, "更新用户文章数失败");
         }
         log.info("更新用户文章数成功，用户userId={}, 文章变化量i={}", userId, i);
+        String title = isPublished == Boolean.TRUE ? "你的文章" + article.getTitle() + "已发布" : "你的文章" + article.getTitle() + "已保存至草稿中";
+        String content = isPublished == Boolean.TRUE ? "恭喜你，文章" + article.getTitle() + "已发布，欢迎访问！" : "恭喜你，文章" + article.getTitle() + "已保存至草稿中，欢迎编辑！";
+        Message message = Message.builder()
+                .userId(userId)
+                .senderId(UserMessageSenderIdConstant.SYSTEM_SENDER_ID)
+                .messageType(UserMessageTypeConstant.NORMAL)
+                .title(title)
+                .content(content)
+                .targetType(UserMessageTargetTypeConstant.ARTICLE)
+                .targetId(articleId)
+                .build();
+        userWriteApi.sendMessage(message);
     }
 }

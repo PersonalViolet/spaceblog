@@ -86,7 +86,8 @@ public class UserMessageServiceImpl implements UserMessageService {
             throw new ClientException(HttpStatus.BAD_REQUEST, "请求参数不能为空");
         }
 
-        String messageType = normalizeMessageType(queryDTO.getMessageType());
+        // messageType 为空表示查询全部消息类型
+        String messageType = normalizeOptionalMessageType(queryDTO.getMessageType());
         int limit = normalizeLimit(queryDTO.getLimit());
 
         Long lastCreateTime = queryDTO.getLastCreateTime();
@@ -118,7 +119,7 @@ public class UserMessageServiceImpl implements UserMessageService {
         }
 
         log.info("查询用户消息列表，userId：{}，messageType：{}，limit：{}，返回条数：{}",
-                userId, messageType, limit, records.size());
+                userId, messageType == null ? "全部" : messageType, limit, records.size());
         return page;
     }
 
@@ -158,7 +159,7 @@ public class UserMessageServiceImpl implements UserMessageService {
 
         // 指定了消息类型：只返回该类型的未读数，即使为 0 也返回，便于前端直接取值
         if (StringUtils.isNotBlank(messageType)) {
-            String normalizedType = normalizeMessageType(messageType);
+            String normalizedType = normalizeOptionalMessageType(messageType);
 
             long unread = UserMessageValidationConstant.ZERO_UNREAD_COUNT;
             for (MessageUnreadCountVO row : unreadRows) {
@@ -216,15 +217,15 @@ public class UserMessageServiceImpl implements UserMessageService {
     }
 
     /**
-     * 校验并标准化消息类型
+     * 校验并标准化消息类型，为空时返回 null 表示不限制类型
      *
      * @param messageType 原始消息类型
-     * @return 去除首尾空白后的消息类型
-     * @throws ClientException 消息类型为空或不在 UserMessageTypeConstant 声明的范围内
+     * @return 去除首尾空白后的消息类型；入参为空时返回 null
+     * @throws ClientException 传了消息类型但不在 UserMessageTypeConstant 声明的范围内
      */
-    private String normalizeMessageType(String messageType) {
+    private String normalizeOptionalMessageType(String messageType) {
         if (StringUtils.isBlank(messageType)) {
-            throw new ClientException(HttpStatus.BAD_REQUEST, "messageType 不能为空");
+            return null;
         }
         String normalizedType = messageType.trim();
         if (!UserMessageTypeConstant.isValid(normalizedType)) {

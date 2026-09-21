@@ -12,6 +12,7 @@ import com.anon.spaceblogserver.modules.article.constants.ArticleStatusConstant;
 import com.anon.spaceblogserver.modules.article.mapper.ArticleMapper;
 import com.anon.spaceblogserver.modules.file.api.FileWriteApi;
 import com.anon.spaceblogserver.modules.tag.service.TagService;
+import com.anon.spaceblogserver.modules.user.api.UserWriteApi;
 import com.anon.spaceblogserver.modules.user.mapper.UserProfileMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -44,6 +45,8 @@ class AsyncSaveServiceImplTest {
     private TagService tagService;
     @Mock
     private UserProfileMapper userProfileMapper;
+    @Mock
+    private UserWriteApi userWriteApi;
 
     @Captor
     private ArgumentCaptor<Article> articleCaptor;
@@ -65,7 +68,7 @@ class AsyncSaveServiceImplTest {
     void setUp() {
         asyncSaveService = new AsyncSaveServiceImpl(
                 fileWriteApi, articleMapper, articleBloomFilterService,
-                tagService, userProfileMapper);
+                tagService, userProfileMapper, userWriteApi);
 
         // 已发布文章 DTO
         publishedDto = new ArticleMarkdownDraftDTO();

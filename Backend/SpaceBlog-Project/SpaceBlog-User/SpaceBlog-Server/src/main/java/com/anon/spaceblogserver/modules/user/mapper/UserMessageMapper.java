@@ -14,10 +14,10 @@ import java.util.List;
 public interface UserMessageMapper extends BaseMapper<Message> {
 
     /**
-     * 按创建时间倒序游标分页查询某用户在指定消息类型下的消息
+     * 按创建时间倒序游标分页查询某用户的消息
      *
      * @param userId         消息归属的用户ID
-     * @param messageType    消息类型
+     * @param messageType    消息类型，传 null 表示不限制类型（查询全部消息类型）
      * @param lastCreateTime 上一页最后一条消息的创建时间，首页传 null
      * @param lastId         上一页最后一条消息的主键，首页传 null
      * @param limit          返回条数

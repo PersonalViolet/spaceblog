@@ -38,7 +38,10 @@
             update_time
         FROM x_user_message
         WHERE user_id = #{userId}
-          AND message_type = #{messageType}
+        <!-- messageType 为 null 时不加类型条件，即查询全部消息类型 -->
+        <if test="messageType != null">
+            AND message_type = #{messageType}
+        </if>
         <if test="lastCreateTime != null and lastId != null">
             AND (
                 create_time &lt; #{lastCreateTime}

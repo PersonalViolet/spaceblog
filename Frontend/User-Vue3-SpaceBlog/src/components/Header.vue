@@ -37,13 +37,20 @@
             </el-avatar>
             <template #dropdown>
               <el-dropdown-menu v-if="isLoggedIn">
+                <el-dropdown-item @click="goToPerson($event)">
+                  <el-icon><User /></el-icon>
+                  个人中心
+                </el-dropdown-item>
                 <el-dropdown-item @click="goToEditor($event)">
                   <el-icon><EditPen /></el-icon>
                   发表文章
                 </el-dropdown-item>
-                <el-dropdown-item @click="goToPerson($event)">
-                  <el-icon><User /></el-icon>
-                  个人中心
+                <el-dropdown-item @click="goToMessages($event)">
+                  <el-icon><Bell /></el-icon>
+                  消息中心
+                  <span v-if="unreadTotal > 0" class="message-badge">
+                    {{ unreadTotal > 99 ? '99+' : unreadTotal }}
+                  </span>
                 </el-dropdown-item>
                 <el-dropdown-item divided @click="handleLogout">
                   <el-icon><SwitchButton /></el-icon>
@@ -138,6 +145,13 @@
                 </el-avatar>
                 <span class="username">个人中心</span>
               </div>
+              <div class="mobile-message-entry" @click="goToMessages">
+                <el-icon><Bell /></el-icon>
+                <span class="username">消息中心</span>
+                <span v-if="unreadTotal > 0" class="message-badge">
+                  {{ unreadTotal > 99 ? '99+' : unreadTotal }}
+                </span>
+              </div>
               <div class="mobile-logout" @click="handleLogout">
                 <el-icon><SwitchButton /></el-icon>
                 <span>退出登录</span>
@@ -169,10 +183,10 @@
 </template>
 
 <script lang="ts" setup>
-import { User, SwitchButton, Menu as IconMenu, Close, EditPen, List } from '@element-plus/icons-vue'
+import { User, SwitchButton, Menu as IconMenu, Close, EditPen, List, Bell } from '@element-plus/icons-vue'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useSmartNavigate } from '@/composables/useSmartNavigate'
 import { useUserStore } from '@/stores/user'
 import { useArticleTocStore } from '@/stores/articleToc'
@@ -181,15 +195,61 @@ import { logout } from '@/api/auth'
 import { removeUserInfoItem } from '@/utils/Storage'
 import SearchBox from '@/components/search/SearchBox.vue'
 import type { SearchTypeOption } from '@/components/search/SearchBox.vue'
+import { getUnreadMessageCount } from '@/api/user/MessageApi'
 
 // ======================== 路由 & 状态 ========================
 
 const router = useRouter()
+const route = useRoute()
 const { navigate } = useSmartNavigate()
 const userStore = useUserStore()
 const tocStore = useArticleTocStore()
 const isLoggedIn = computed(() => !!userStore.userInfo)
 const avatarUrl = computed(() => userStore.avatarUrl)
+
+// ======================== 未读消息数 ========================
+
+const unreadTotal = ref(0)
+
+/** 拉取未读消息总数，失败时按 0 处理，不影响导航栏其它功能 */
+async function refreshUnreadTotal() {
+  const id = Number(userStore.userInfo?.id)
+  if (!Number.isFinite(id) || id <= 0) {
+    unreadTotal.value = 0
+    return
+  }
+
+  try {
+    const result = await getUnreadMessageCount(id)
+    const total = Number(result?.total)
+    unreadTotal.value = Number.isFinite(total) && total > 0 ? total : 0
+  } catch (error) {
+    console.error('获取未读消息数量失败:', error)
+    unreadTotal.value = 0
+  }
+}
+
+watch(
+  isLoggedIn,
+  (loggedIn) => {
+    if (loggedIn) {
+      refreshUnreadTotal()
+    } else {
+      unreadTotal.value = 0
+    }
+  },
+  { immediate: true }
+)
+
+// 从消息中心离开时刷新未读数，保证读过的消息不再计入红点
+watch(
+  () => route.path,
+  (path, previousPath) => {
+    if (previousPath === '/messages' && path !== '/messages') {
+      refreshUnreadTotal()
+    }
+  }
+)
 
 // ======================== 导航按钮 ========================
 
@@ -311,6 +371,10 @@ function handleLogout() {
 
 function goToPerson(event?: MouseEvent) {
   navigate('/Person', event)
+}
+
+function goToMessages(event?: MouseEvent) {
+  navigate('/messages', event)
 }
 
 function goToEditor(event?: MouseEvent) {
@@ -630,6 +694,38 @@ function handleRequireAuth(action: () => void) {
   font-size: 16px;
   font-weight: 500;
   color: #303133;
+}
+
+.message-badge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #f56c6c;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.mobile-message-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #303133;
+  padding: 16px 12px;
+  cursor: pointer;
+  font-size: 16px;
+  border-radius: 8px;
+}
+
+.mobile-message-entry:active {
+  background-color: #f5f7fa;
+}
+
+.mobile-message-entry .message-badge {
+  margin-left: 0;
 }
 
 .mobile-logout {

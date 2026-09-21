@@ -46,7 +46,7 @@ public interface UserMessageService {
      * 查询用户自己的消息列表（按创建时间倒序的游标分页）
      *
      * @param userId   消息归属的用户ID
-     * @param queryDTO 查询参数，messageType 必传
+     * @param queryDTO 查询参数，messageType 为空时查询全部消息类型
      * @return 当前页记录及下一页游标
      */
     MessageCursorPageVO<MessageVO> getMessages(Long userId, MessageQueryDTO queryDTO);
