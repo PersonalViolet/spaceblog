@@ -446,6 +446,34 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    public Long getArticleAuthorId(Long articleId) {
+        if (articleId == null) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "文章ID不能为空");
+        }
+
+        Article article = articleMapper.selectArticleById(articleId);
+        if (article == null) {
+            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
+        }
+
+        // 复用既有的可见性校验：无权查看该文章时不应通过本接口得知其作者，
+        // 否则任何人都能凭文章ID探测未发布文章的作者
+        checkArticleViewPermission(article, userReadApi.getCurrentUserId());
+
+        String articleOwnerIdStr = article.getUserCreateBy();
+        if (articleOwnerIdStr == null || articleOwnerIdStr.isBlank()) {
+            throw new ClientException(HttpStatus.ERROR, "文章缺少作者信息");
+        }
+
+        try {
+            return Long.valueOf(articleOwnerIdStr.trim());
+        } catch (NumberFormatException e) {
+            log.error("文章作者ID格式异常，articleId={}, userCreateBy={}", articleId, articleOwnerIdStr);
+            throw new ClientException(HttpStatus.ERROR, "文章作者信息异常");
+        }
+    }
+
+    @Override
     @Transactional
     public void updateArticleStatus(Long userId, Long articleId, Integer status) {
         // 1. 校验参数

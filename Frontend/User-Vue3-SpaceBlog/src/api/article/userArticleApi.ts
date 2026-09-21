@@ -128,6 +128,18 @@ export function getArticleDetail(userId: number, articleId: number): Promise<Art
 }
 
 /**
+ * 根据文章ID查询文章作者的用户ID
+ * 文章详情路由需要「作者 userId + articleId」，已知 articleId 时用它反查作者
+ * 无权查看的文章（如他人的未发布文章）会返回 403
+ */
+export function getArticleAuthorId(articleId: number): Promise<number> {
+  return request({
+    url: ApiPrefixConstant.ARTICLE + VersionConstant.V1 + `/${articleId}/author`,
+    method: 'get'
+  })
+}
+
+/**
  * 修改指定文章状态
  */
 export function updateArticleStatus(userId: number, articleId: number, status: number): Promise<any> {

@@ -131,6 +131,22 @@ public class ArticleController extends BaseController {
     }
 
     /**
+     * 根据文章ID查询文章作者的用户ID
+     * 供消息中心等「已知文章ID、需要作者ID才能拼出详情路由」的场景使用
+     * @param articleId 文章ID
+     * @return 文章作者的用户ID
+     */
+    @GetMapping("/{articleId}/author")
+    public AjaxResult getArticleAuthor(
+            @PathVariable("articleId") Long articleId
+    ) {
+        log.info("进入请求 /api/article/v1/{}/author -> 查询文章作者ID", articleId);
+        Long authorId = articleService.getArticleAuthorId(articleId);
+        log.info("返回结果 /api/article/v1/{}/author -> authorId={}", articleId, authorId);
+        return AjaxResult.success(authorId);
+    }
+
+    /**
      * 发表评论
      */
     @PostMapping("/{articleId}/comments")

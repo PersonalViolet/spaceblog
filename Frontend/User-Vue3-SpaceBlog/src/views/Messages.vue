@@ -66,6 +66,7 @@
           :deleting="pendingDeleteIds.has(message.id)"
           @mark-read="handleMarkRead"
           @delete="handleDelete"
+          @open="handleOpen"
         />
 
         <div ref="loadMoreTriggerRef" class="load-more-trigger">
@@ -85,6 +86,8 @@ import { useIntersectionObserver } from '@vueuse/core'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import MessageItemCard from '@/components/MessageItemCard.vue'
+import { useSmartNavigate } from '@/composables/useSmartNavigate'
+import { resolveMessageTargetPath } from '@/utils/messageTarget'
 import { useUserStore } from '@/stores/user'
 import {
   MESSAGE_READ_STATUS,
@@ -105,6 +108,7 @@ type MessageFilterType = 'all' | MessageType
 const PAGE_LIMIT = 10
 
 const userStore = useUserStore()
+const { navigate } = useSmartNavigate()
 
 const activeType = ref<MessageFilterType>('all')
 const messages = ref<MessageVO[]>([])
@@ -303,6 +307,32 @@ async function handleMarkRead(message: MessageVO) {
   } finally {
     pendingReadIds.delete(message.id)
   }
+}
+
+/**
+ * 点击消息卡片：跳转到消息关联的目标内容
+ * 点进去即视为看过，未读消息顺带标记已读（不阻塞跳转）
+ */
+async function handleOpen(message: MessageVO, event: MouseEvent) {
+  if (Number(message.isRead) === MESSAGE_READ_STATUS.UNREAD) {
+    handleMarkRead(message)
+  }
+
+  let path: string | null = null
+  try {
+    path = await resolveMessageTargetPath(message)
+  } catch {
+    // 文章不存在、无权查看等原因已由请求拦截器提示，这里不再重复弹提示
+    return
+  }
+
+  if (!path) {
+    // 卡片只有在目标可跳转时才会派发 open，正常不会走到这里
+    ElMessage.warning('该消息关联的内容暂时无法打开')
+    return
+  }
+
+  navigate(path, event)
 }
 
 async function handleDelete(message: MessageVO) {

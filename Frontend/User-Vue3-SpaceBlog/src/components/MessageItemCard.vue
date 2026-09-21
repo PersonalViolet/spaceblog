@@ -1,5 +1,9 @@
 <template>
-  <article class="message-card" :class="{ 'is-unread': isUnread }">
+  <article
+    class="message-card"
+    :class="{ 'is-unread': isUnread, 'is-navigable': navigable }"
+    @click="handleCardClick"
+  >
     <!-- 未读标记：左侧蓝点 -->
     <span v-if="isUnread" class="unread-dot" aria-hidden="true"></span>
 
@@ -8,20 +12,25 @@
     </div>
 
     <div class="message-body">
-      <h3 class="message-title">{{ message.title }}</h3>
+      <h3 class="message-title">
+        {{ message.title }}
+        <!-- 可跳转时给一个明确的视觉暗示 -->
+        <el-icon v-if="navigable" class="navigable-hint"><TopRight /></el-icon>
+      </h3>
       <p class="message-content">{{ message.content }}</p>
       <span class="message-time">{{ formattedTime }}</span>
     </div>
 
     <div class="message-actions">
       <!-- 未读时可点「确认」标记已读；已读后替换为不可点的标记 -->
+      <!-- 按钮上的点击要阻止冒泡，否则会同时触发整卡的跳转 -->
       <el-button
         v-if="isUnread"
         class="confirm-btn"
         type="primary"
         plain
         :loading="markingRead"
-        @click="handleMarkRead"
+        @click.stop="handleMarkRead"
       >
         确认
       </el-button>
@@ -35,7 +44,7 @@
         text
         type="danger"
         :loading="deleting"
-        @click="handleDelete"
+        @click.stop="handleDelete"
       >
         删除
       </el-button>
@@ -45,8 +54,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Bell, Check } from '@element-plus/icons-vue'
+import { Bell, Check, TopRight } from '@element-plus/icons-vue'
 import { MESSAGE_READ_STATUS, type MessageVO } from '@/api/user/MessageApi'
+import { isMessageNavigable } from '@/utils/messageTarget'
 
 const props = defineProps<{
   message: MessageVO
@@ -59,9 +69,14 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'mark-read', message: MessageVO): void
   (e: 'delete', message: MessageVO): void
+  /** 点击卡片打开消息关联的目标内容（仅当目标可跳转时触发） */
+  (e: 'open', message: MessageVO, event: MouseEvent): void
 }>()
 
 const isUnread = computed(() => Number(props.message.isRead) === MESSAGE_READ_STATUS.UNREAD)
+
+/** 消息关联的目标是否可跳转，决定整卡是否可点击 */
+const navigable = computed(() => isMessageNavigable(props.message))
 
 const formattedTime = computed(() => formatMessageTime(props.message.createTime))
 
@@ -113,6 +128,14 @@ function handleMarkRead() {
 function handleDelete() {
   emit('delete', props.message)
 }
+
+function handleCardClick(event: MouseEvent) {
+  if (!navigable.value) {
+    return
+  }
+
+  emit('open', props.message, event)
+}
 </script>
 
 <style scoped>
@@ -128,9 +151,18 @@ function handleDelete() {
   transition: border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
 }
 
+/* 只有目标可跳转的卡片才表现为可点击 */
+.message-card.is-navigable {
+  cursor: pointer;
+}
+
 .message-card:hover {
   border-color: #d6e7ff;
   box-shadow: 0 8px 24px rgba(64, 158, 255, 0.12);
+}
+
+.message-card.is-navigable:active {
+  transform: translateY(1px);
 }
 
 /* 未读：浅色底 + 左侧蓝点 */
@@ -178,6 +210,20 @@ function handleDelete() {
   font-weight: 700;
   line-height: 1.45;
   word-break: break-word;
+}
+
+/* 标题后的跳转提示图标，hover 时稍微移动，暗示可以点进去 */
+.navigable-hint {
+  margin-left: 4px;
+  vertical-align: -2px;
+  color: #a9b6c9;
+  font-size: 14px;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.message-card.is-navigable:hover .navigable-hint {
+  color: #409eff;
+  transform: translate(2px, -2px);
 }
 
 .message-content {

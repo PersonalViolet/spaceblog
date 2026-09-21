@@ -50,6 +50,16 @@ public interface ArticleService {
     ArticleDetailVO getArticleByArticleId(Long userId, Long articleId);
 
     /**
+     * 根据文章ID查询文章作者的用户ID
+     * 供消息中心等「已知文章ID、需要作者ID才能拼出详情路由」的场景使用。
+     * 非公开文章仅作者本人可查，其余情况返回 403，避免该接口成为未发布文章的作者探测器
+     *
+     * @param articleId 文章ID
+     * @return 文章作者的用户ID
+     */
+    Long getArticleAuthorId(Long articleId);
+
+    /**
      * 修改指定文章状态
      * @param userId 用户ID
      * @param articleId 文章ID
