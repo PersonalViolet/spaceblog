@@ -2,20 +2,24 @@ package com.anon.spaceblogserver.modules.user.controller.v1;
 
 import com.alibaba.fastjson.JSON;
 import com.anon.common.constant.ApiPrefixConstant;
+import com.anon.common.constant.HttpStatus;
 import com.anon.common.constant.VersionConstant;
 import com.anon.common.core.controller.BaseController;
 import com.anon.common.core.domain.AjaxResult;
 import com.anon.common.exception.ClientException;
 import com.anon.framework.security.entity.MyUserDetails;
+import com.anon.spaceblogserver.modules.user.POJO.DTO.MessageQueryDTO;
+import com.anon.spaceblogserver.modules.user.POJO.DTO.MessageReadDTO;
 import com.anon.spaceblogserver.modules.user.POJO.DTO.UserProfileDTO;
+import com.anon.spaceblogserver.modules.user.POJO.VO.MessageCursorPageVO;
+import com.anon.spaceblogserver.modules.user.POJO.VO.MessageVO;
+import com.anon.spaceblogserver.modules.user.POJO.VO.UnreadCountVO;
 import com.anon.spaceblogserver.modules.user.POJO.VO.UserProfileVO;
+import com.anon.spaceblogserver.modules.user.service.UserMessageService;
 import com.anon.spaceblogserver.modules.user.service.UserProfileService;
 import com.anon.spaceblogserver.modules.user.POJO.entity.UserProfile;
-import com.anon.spaceblogserver.modules.user.api.UserReadApi;
-import com.anon.spaceblogserver.modules.user.api.UserWriteApi;
 import com.anon.spaceblogserver.modules.user.service.UserService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -35,6 +39,9 @@ public class UserController extends BaseController {
     
     @Autowired
     private UserProfileService userProfileService;
+
+    @Autowired
+    private UserMessageService userMessageService;
 
 
     @PostMapping("/updateAvatar")
@@ -132,6 +139,86 @@ public class UserController extends BaseController {
             return AjaxResult.success("success");
         } else {
             return AjaxResult.error("更新用户资料失败");
+        }
+    }
+
+    /**
+     * 获取用户自己的Messages内容（游标分页，按创建时间倒序）
+     */
+    @GetMapping(value = "/messages/{userId}")
+    public AjaxResult getUserMessages(@PathVariable("userId") Long userId, MessageQueryDTO queryDTO) {
+        log.info("进入请求 /api/user/v1/messages/{}/ -> 获取用户消息列表, messageType={}, limit={}, lastCreateTime={}, lastId={}",
+                userId, queryDTO.getMessageType(), queryDTO.getLimit(),
+                queryDTO.getLastCreateTime(), queryDTO.getLastId());
+
+        requireSelf(userId);
+
+        MessageCursorPageVO<MessageVO> page = userMessageService.getMessages(userId, queryDTO);
+
+        return AjaxResult.success(page);
+    }
+
+    /**
+     * 将传入的Messages置为已读
+     */
+    @PatchMapping(value = "/messages/{userId}/read", consumes = "application/json")
+    public AjaxResult readUserMessages(@PathVariable("userId") Long userId,
+                                       @RequestBody MessageReadDTO messageReadDTO) {
+        log.info("进入请求 /api/user/v1/messages/{}/read -> 将消息置为已读", userId);
+
+        requireSelf(userId);
+
+        Integer updated = userMessageService.markAsRead(userId,
+                messageReadDTO == null ? null : messageReadDTO.getMessageIds());
+
+        return AjaxResult.success(updated);
+    }
+
+    /**
+     * 获取未读消息数量
+     */
+    @GetMapping(value = "/messages/{userId}/unread-count")
+    public AjaxResult getUnreadMessageCount(@PathVariable("userId") Long userId,
+                                            @RequestParam(value = "messageType", required = false) String messageType) {
+        log.info("进入请求 /api/user/v1/messages/{}/unread-count -> 获取未读消息数量, messageType={}", userId, messageType);
+
+        requireSelf(userId);
+
+        UnreadCountVO unreadCountVO = userMessageService.getUnreadCount(userId, messageType);
+
+        return AjaxResult.success(unreadCountVO);
+    }
+
+    /**
+     * 删除用户MessagesBox里的指定Message
+     */
+    @DeleteMapping(value = "/messages/{userId}")
+    public AjaxResult deleteUserMessage(@PathVariable("userId") Long userId,
+                                        @RequestParam("messageId") Long messageId) {
+        log.info("进入请求 /api/user/v1/messages/{} -> 删除消息, messageId={}", userId, messageId);
+
+        requireSelf(userId);
+
+        if (!Boolean.TRUE.equals(userMessageService.deleteMessage(userId, messageId))) {
+            throw new ClientException(HttpStatus.NOT_FOUND, "消息不存在或无权删除");
+        }
+
+        return AjaxResult.success();
+    }
+
+    /**
+     * 校验请求的操作对象是否为当前登录用户本人
+     * 消息类接口的路径参数 userId 必须与登录用户一致
+     *
+     * @param userId 路径参数中的用户ID
+     */
+    private void requireSelf(Long userId) {
+        Long currentUserId = userService.getCurrentUserId();
+        if (currentUserId == null) {
+            throw new ClientException(HttpStatus.UNAUTHORIZED, "未登录或登录状态已失效");
+        }
+        if (!currentUserId.equals(userId)) {
+            throw new ClientException(HttpStatus.FORBIDDEN, "只能操作自己的消息");
         }
     }
 

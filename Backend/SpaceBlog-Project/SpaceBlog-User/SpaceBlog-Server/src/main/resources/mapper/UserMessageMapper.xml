@@ -1,4 +1,81 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.anon.spaceblogserver.modules.user.mapper.UserMessageMapper">
+
+    <resultMap id="MessageResultMap" type="com.anon.spaceblogserver.modules.user.POJO.entity.Message">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="sender_id" property="senderId"/>
+        <result column="is_read" property="isRead"/>
+        <result column="message_type" property="messageType"/>
+        <result column="target_type" property="targetType"/>
+        <result column="target_id" property="targetId"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="extra" property="extra"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!--
+      游标分页：以 (create_time, id) 作为联合游标，
+      避免同一时刻（DATETIME 精确到秒）存在多条消息时，仅用 create_time 翻页会漏记录或重复记录。
+      翻页条件：create_time < 游标时间 OR (create_time = 游标时间 AND id < 游标ID)
+    -->
+    <select id="selectCursorPage" resultMap="MessageResultMap">
+        SELECT
+            id,
+            user_id,
+            sender_id,
+            is_read,
+            message_type,
+            target_type,
+            target_id,
+            title,
+            content,
+            extra,
+            create_time,
+            update_time
+        FROM x_user_message
+        WHERE user_id = #{userId}
+          AND message_type = #{messageType}
+        <if test="lastCreateTime != null and lastId != null">
+            AND (
+                create_time &lt; #{lastCreateTime}
+                OR (create_time = #{lastCreateTime} AND id &lt; #{lastId})
+            )
+        </if>
+        ORDER BY create_time DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countUnreadGroupByType"
+            resultType="com.anon.spaceblogserver.modules.user.POJO.VO.MessageUnreadCountVO">
+        SELECT
+            message_type AS messageType,
+            COUNT(*)     AS unreadCount
+        FROM x_user_message
+        WHERE user_id = #{userId}
+          AND is_read = 0
+        GROUP BY message_type
+    </select>
+
+    <!-- 先按 user_id 过滤，保证只能把自己名下的未读消息置为已读；update_time 由 ON UPDATE CURRENT_TIMESTAMP 维护 -->
+    <update id="markAsRead">
+        UPDATE x_user_message
+        SET is_read = 1
+        WHERE user_id = #{userId}
+          AND is_read = 0
+          AND id IN
+        <foreach collection="messageIds" item="messageId" open="(" separator="," close=")">
+            #{messageId}
+        </foreach>
+    </update>
+
+    <delete id="deleteByIdAndUserId">
+        DELETE FROM x_user_message
+        WHERE id = #{messageId}
+          AND user_id = #{userId}
+    </delete>
+
 </mapper>

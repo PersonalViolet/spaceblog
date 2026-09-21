@@ -24,7 +24,7 @@ public class Message {
     private Long id;
 
     /**
-     * 消息归属的用户ID，-1表示所有用户，-2表示是sender_id的发件箱
+     * 消息归属的用户ID
      */
     @TableField("user_id")
     private Long userId;
@@ -34,6 +34,9 @@ public class Message {
      */
     @TableField("sender_id")
     private Long senderId;
+
+    @TableField("is_read")
+    private Integer isRead;
 
     /**
      * 消息类型

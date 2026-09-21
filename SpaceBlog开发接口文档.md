@@ -482,7 +482,220 @@
 {     "userId": 29,     "username": "宫本樱樱酱",     "intro": "大家好，我是懒人一枚~" }
 ```
 
-##### 
+##### 3.3.4 获取用户自己Messages内容
+
+- **接口描述**：获取用户自己的Message内容。优先展示最新，采用游标分页。发起请求的用户只能查询自己的messages
+- **请求 URL**：`/messages/{userId}`
+- **请求方法**：GET
+- **请求头**：
+  - 无
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数(GET请求)**：
+
+| 请求参数       | 类型    | 是否必传 | 说明                                                   | 示例值 |
+| -------------- | ------- | -------- | ------------------------------------------------------ | ------ |
+| messageType    | String  | 是       | 消息类型，取值 `normal`、`reply`，传其他值返回 400     | normal |
+| lastId         | Integer | 否       | 上一页最后一条的消息 ID，与 lastCreateTime 必须同时传  | 1      |
+| lastCreateTime | Long    | 否       | 上一页最后一条的时间戳（毫秒），与 lastId 必须同时传   | 5333   |
+| limit          | Integer | 否       | 返回记录数，默认10，最大50                             | 10     |
+
+- **说明**：
+  - 排序规则为 `create_time DESC, id DESC`，即以 `(create_time, id)` 作为联合游标，**同一时刻（DATETIME 精确到秒）存在多条消息时不会漏读或重复**。
+  - 翻页时把上一次响应里的 `data.lastCreateTime`、`data.lastId` 原样回传即可；首页不传这两个参数。
+  - `lastId` 与 `lastCreateTime` 只传其中一个会返回 400（游标不完整会导致查询永远返回第一页）。
+  - 路径参数 `userId` 必须与当前登录用户一致，否则返回 403。
+  - 返回的 `records` 条数小于 `limit` 时表示已到最后一页。
+  - `extra` 为数据库 JSON 列的原始字符串，由前端按 `messageType` 自行解析。
+
+- **request示例**
+
+```
+/messages/3?messageType=normal&lastId=3&lastCreateTime=3000&limit=5
+```
+
+- **成功响应**：
+
+```json
+{
+    "code": 200,
+    "msg": "操作成功",
+    "data": {
+        "lastCreateTime": 1758000000000,
+        "lastId": 1,
+        "records": [
+            {
+                "id": 3,
+                "senderId": -1,
+                "isRead": 0,
+                "messageType": "normal",
+                "targetType": null,
+                "targetId": null,
+                "title": "文章保存失败",
+                "content": "你想要发布的文章《666大佬来了》保存失败，请稍后重试",
+                "extra": null,
+                "createTime": 1758000000000
+            }
+        ]
+    }
+}
+```
+
+- **错误场景**：
+  - 400：`messageType` 为空或不是合法消息类型；只传了 `lastId` / `lastCreateTime` 其中之一
+  - 403：路径 `userId` 与当前登录用户不一致
+
+##### 3.3.5 将Messages置为已读
+
+- **接口描述**：将传进来的消息列表置为已读。只能对属于发起请求的用户的消息有效。单次最多标记200个消息为已读
+- **请求 URL**：`/messages/{userId}/read`
+- **请求方法**：PATCH
+- **请求头**：
+  - `Content-Type: application/json`
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数(PATCH请求，JSON 请求体)**：
+
+| 请求参数   | 类型       | 是否必传 | 说明                                      | 示例值     |
+| ---------- | ---------- | -------- | ----------------------------------------- | ---------- |
+| messageIds | List<Long> | 是       | 需要置为已读的消息ID列表，单次最多 200 条 | [1, 2, 3]  |
+
+- **request示例**
+
+```
+PATCH /api/user/v1/messages/3/read
+Content-Type: application/json
+
+{
+  "messageIds": [1, 2, 3]
+}
+```
+
+- **成功响应**：
+
+```json
+{
+    "code": 200,
+    "msg": "操作成功",
+    "data": 2
+}
+```
+
+- **说明**：
+  - `data` 为本次**实际**被置为已读的消息条数（入库 SQL 带 `is_read = 0` 条件，已读的消息不会被重复更新）。
+  - 不属于发起请求用户的消息会被静默忽略，既不报错也不计入 `data`。
+  - 接口幂等：对同一批消息重复调用，第二次 `data` 为 0。
+  - 路径参数 `userId` 必须与当前登录用户一致，否则返回 403。
+
+- **错误场景**：
+  - 400：`messageIds` 为空或全部为 null；单次条数超过 200
+  - 403：路径 `userId` 与当前登录用户不一致
+
+##### 3.3.6 获取未读消息数量
+
+- **接口描述：**获取对应消息类型未读消息数量，发起请求的用户ID必须与路径参数userId一致。若messageType为空，则获取对应用户的全部消息类型未读数量
+- **请求 URL：**`/messages/{userId}/unread-count`
+- **请求方法：**GET
+- 请求头：
+  - 无
+- 是否需要认证：是
+- 需要的角色：无
+- 需要的权限：无
+- 请求参数（GET请求）：
+
+| 请求参数    | 类型   | 是否必传 | 说明                                                         | 示例值 |
+| ----------- | ------ | -------- | ------------------------------------------------------------ | ------ |
+| messageType | String | 否       | 消息类型，取值 `normal`、`reply`。不传则统计全部消息类型；传非法值返回 400 | normal |
+
+- request示例：
+
+  ```
+  GET /api/user/v1/messages/3/unread-count
+  GET /api/user/v1/messages/3/unread-count?messageType=normal
+  ```
+
+- 成功响应：
+
+  不传 `messageType`——以全部已知消息类型为骨架，没有未读的类型返回 0：
+
+  ```json
+  {
+      "code": 200,
+      "msg": "操作成功",
+      "data": {
+          "total": 3,
+          "counts": {
+              "normal": 3,
+              "reply": 0
+          }
+      }
+  }
+  ```
+
+  传 `messageType=normal`——`counts` 只包含被查询的类型：
+
+  ```json
+  {
+      "code": 200,
+      "msg": "操作成功",
+      "data": {
+          "total": 3,
+          "counts": {
+              "normal": 3
+          }
+      }
+  }
+  ```
+
+- **说明**：
+  - `total` 为未读消息总数，`counts` 为各消息类型的未读数（key 为消息类型）。
+  - 路径参数 `userId` 必须与当前登录用户一致，否则返回 403。
+
+- **错误场景**：
+  - 400：`messageType` 传了 `normal`、`reply` 之外的值
+  - 403：路径 `userId` 与当前登录用户不一致
+
+##### 3.3.7 删除用户指定Message
+
+- **接口描述**：删除用户MessageBox里指定Message，发起请求的用户ID必须与被删除的Message所属用户ID一致。
+- **请求 URL**：`/messages/{userId}`
+- **请求方法**：DELETE
+- **请求头**：
+  - 无
+- **是否需要认证**：是
+- **需要的角色**: 无
+- **需要的权限**: 无
+- **请求参数(DELETE请求)**：
+
+| 请求参数  | 类型    | 是否必传 | 说明   | 示例值 |
+| --------- | ------- | -------- | ------ | ------ |
+| messageId | Integer | 是       | 消息ID | 233    |
+
+- **request示例**
+
+```
+/messages/284?messageId=233
+```
+
+- **成功响应**：
+
+```json
+{
+    "code": 200,
+    "msg": "操作成功",
+    "data": null
+}
+```
+
+- **说明**：
+  - 删除 SQL 同时带 `id` 与 `user_id` 条件，只能删除自己名下的消息。
+  - 路径参数 `userId` 必须与当前登录用户一致，否则返回 403。
+
+- **错误场景**：
+  - 403：路径 `userId` 与当前登录用户不一致
+  - 404：消息不存在，或该消息的归属用户不是路径中的 `userId`
 
 #### 3.4文章相关接口
 

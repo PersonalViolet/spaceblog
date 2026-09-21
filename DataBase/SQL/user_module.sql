@@ -105,8 +105,9 @@ CREATE TABLE IF NOT EXISTS x_user_follow (
 
 CREATE TABLE IF NOT EXISTS x_user_message (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  user_id BIGINT NOT NULL COMMENT '消息归属的用户ID，-1表示所有用户，-2表示是sender_id的发件箱',
+  user_id BIGINT NOT NULL COMMENT '消息归属的用户ID',
   sender_id BIGINT NOT NULL COMMENT '发送消息的用户ID，-1表示系统消息',
+  is_read TINYINT NOT NULL DEFAULT 0 COMMENT '是否已读：0未读，1已读',
   message_type VARCHAR(50) NOT NULL COMMENT '消息类型',
   target_type VARCHAR(50) DEFAULT NULL COMMENT '关联目标类型',
   target_id BIGINT DEFAULT NULL COMMENT '消息关联的目标ID',
