@@ -39,6 +39,7 @@ public class AdvertisementServiceImpl implements AdvertisementService {
     private AdvertisementVO toVO(Advertisement ad) {
         AdvertisementVO vo = new AdvertisementVO();
         vo.setId(ad.getId());
+        vo.setSortOrder(ad.getSortOrder());
         vo.setTitle(ad.getTitle());
         vo.setContent(ad.getContent());
         vo.setImageUrl(ad.getImageUrl());

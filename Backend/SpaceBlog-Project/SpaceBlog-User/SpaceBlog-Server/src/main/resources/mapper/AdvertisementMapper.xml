@@ -9,6 +9,7 @@
         <result column="content" property="content"/>
         <result column="image_url" property="imageUrl"/>
         <result column="location" property="location"/>
+        <result column="sort_order" property="sortOrder"/>
         <result column="status" property="status"/>
         <result column="link_url" property="linkUrl"/>
         <result column="link_text" property="linkText"/>
@@ -27,6 +28,7 @@
             content,
             image_url,
             location,
+            sort_order,
             status,
             link_url,
             link_text,
@@ -41,7 +43,7 @@
         <if test="location != null and location != ''">
             AND location = #{location}
         </if>
-        ORDER BY create_time DESC
+        ORDER BY sort_order ASC, create_time DESC, id DESC
     </select>
 
 </mapper>

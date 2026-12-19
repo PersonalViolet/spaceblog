@@ -4,6 +4,7 @@ import { ApiPrefixConstant, VersionConstant } from '@/api/Constant'
 /** 广告 VO */
 export interface AdvertisementVO {
   id: number
+  sortOrder: number
   title: string
   content: string
   imageUrl: string

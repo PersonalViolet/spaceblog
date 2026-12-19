@@ -2,6 +2,7 @@ package com.anon.spaceblogserver.modules.auth.service.impl;
 
 import com.alibaba.fastjson.JSON;
 import com.anon.common.POJO.DTO.UserLoginDTO;
+import com.anon.spaceblogserver.modules.auth.POJO.ChangePasswordDTO;
 import com.anon.common.POJO.DTO.UserRegisterDTO;
 import com.anon.common.POJO.Entity.Permission;
 import com.anon.common.POJO.Entity.Role;
@@ -31,6 +32,8 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.authentication.*;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.core.Authentication;
@@ -58,6 +61,9 @@ public class AuthServiceImpl implements AuthService {
 
     @Autowired
     private AuthMapper authMapper;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Autowired
     private AuthenticationConfiguration authenticationConfiguration;
@@ -148,11 +154,16 @@ public class AuthServiceImpl implements AuthService {
             cookieMaxAge = HttpHeaderFieldConstant.COOKIE_MAX_AGE_NOT_REMEMBER;
         }
 
+        // 若认证后发生并发改密，等改密事务结束再确认，避免旧密码创建的会话逃过清理。
+        if (!myUserDetails.getPassword().equals(authMapper.currentPassword(userId))) {
+            redisTemplate.delete(userLoginKey);
+            throw new LoginErrorException("账号或密码错误");
+        }
+
         // 设置 HttpOnly Cookie
         setAuthCookie(response, token, cookieMaxAge);
 
         User user = myUserDetails.getUser();
-        log.info("user属性 -> {}",user);
         UserInfoVO userInfoVO = new UserInfoVO();
         userInfoVO.setRememberMe(remember);
         userInfoVO.setId(user.getId());
@@ -227,7 +238,6 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void register(UserRegisterDTO userRegisterDTO,MultipartFile file) {
         User user = userReadApi.getUserByAccount(userRegisterDTO.getAccount());
-        log.info("查询到的用户是否为空 -> {}",user);
         if (user != null){
             log.info("账号已存在 -> {}",userRegisterDTO.getAccount());
             throw new RegisterErrorException(HttpStatus.BAD_REQUEST,"账号已存在");
@@ -244,7 +254,6 @@ public class AuthServiceImpl implements AuthService {
         //校验注册码是否有效（从 Redis db 8 获取；key 存在即未过期）
         String registerCodeKey = RedisKeyConstants.REGISTER_CODE + registerKey;
         if (!Boolean.TRUE.equals(registerCodeRedisTemplate.hasKey(registerCodeKey))) {
-            log.info("注册码无效或已过期 -> {}", registerKey);
             throw new RegisterErrorException(HttpStatus.BAD_REQUEST, "注册码无效或已过期");
         }
         //邮箱为可选项，填写则校验格式
@@ -335,6 +344,43 @@ public class AuthServiceImpl implements AuthService {
  
         log.info("上传用户头像 -> {}",file);
         return fileWriteApi.uploadImage(file, FilePathConstants.USER + userId + FilePathConstants.USER_AVATAR);
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(ChangePasswordDTO dto, HttpServletResponse response) {
+        Long userId = userReadApi.getCurrentUserId();
+        if (userId == null) {
+            throw new ClientException(HttpStatus.UNAUTHORIZED, "请先登录");
+        }
+        String oldPassword = dto.getOldPassword();
+        String newPassword = dto.getNewPassword();
+        if (oldPassword == null || newPassword == null ||
+                !oldPassword.matches("[0-9a-f]{64}") || !newPassword.matches("[0-9a-f]{64}")) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "密码格式错误");
+        }
+        if (oldPassword.equals(newPassword)) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "新密码不能与当前密码相同");
+        }
+        String previous = authMapper.passwordForChange(userId);
+        if (previous == null || !passwordEncoder.matches(oldPassword, previous)) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "当前密码错误");
+        }
+        if (authMapper.replacePassword(userId, previous, passwordEncoder.encode(newPassword)) != 1) {
+            throw new ClientException(HttpStatus.CONFLICT, "账号已变更，请重新登录");
+        }
+
+        ScanOptions options = ScanOptions.scanOptions()
+                .match(RedisKeyConstants.USER_LOGIN + userId + ":*").count(500).build();
+        List<String> sessions = new ArrayList<>();
+        try (var cursor = redisTemplate.scan(options)) {
+            cursor.forEachRemaining(sessions::add);
+        }
+        if (!sessions.isEmpty()) {
+            redisTemplate.delete(sessions);
+        }
+        clearAuthCookie(response);
+        SecurityContextHolder.clearContext();
     }
 
     @Override

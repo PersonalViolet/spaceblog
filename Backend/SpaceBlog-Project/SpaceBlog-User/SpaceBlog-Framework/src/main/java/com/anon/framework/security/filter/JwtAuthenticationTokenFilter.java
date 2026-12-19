@@ -52,8 +52,6 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
             return;
         }
 
-        log.info("获取到的令牌 -> {}",token);
-
         // 解析 Token（处理过期、无效等异常）
         Claims claims;
         try {
@@ -77,7 +75,6 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
-        log.info("令牌解析出来的数据 -> {}",claims);
         Integer id = (Integer)claims.get("userId");
         log.info("获取令牌中存储的id -> {}",id);
         //登录态 key 按 token 维度存储：user:login:{userId}:{token}，保证不同设备的登录态相互独立
@@ -93,7 +90,6 @@ public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
         }
 
         String redisUser = redisObject.toString();
-        log.info("根据键(userId:token)从redis获取到的值 -> {}",redisUser);
         if (redisUser == null || redisUser.isEmpty()){
             log.info("登录态内容为空,清空浏览器Cookie :{}",requestURI);
             clearAuthCookie(response);

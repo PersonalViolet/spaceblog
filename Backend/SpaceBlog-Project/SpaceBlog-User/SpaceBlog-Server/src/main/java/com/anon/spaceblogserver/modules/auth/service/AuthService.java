@@ -1,6 +1,7 @@
 package com.anon.spaceblogserver.modules.auth.service;
 
 import com.anon.common.POJO.DTO.UserLoginDTO;
+import com.anon.spaceblogserver.modules.auth.POJO.ChangePasswordDTO;
 import com.anon.common.POJO.DTO.UserRegisterDTO;
 import com.anon.common.POJO.VO.UserInfoVO;
 import com.anon.common.POJO.VO.UserLoginVO;
@@ -9,6 +10,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.multipart.MultipartFile;
 
 public interface AuthService {
+
+    void changePassword(ChangePasswordDTO dto, HttpServletResponse response);
 
 //    /**
 //     * 通过角色ID集合查询权限列表(启用状态的权限)

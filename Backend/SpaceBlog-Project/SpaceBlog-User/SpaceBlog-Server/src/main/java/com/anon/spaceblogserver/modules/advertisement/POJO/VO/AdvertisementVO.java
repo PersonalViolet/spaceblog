@@ -26,6 +26,8 @@ public class AdvertisementVO {
     /** 广告位置 */
     private String location;
 
+    private Integer sortOrder;
+
     /** 广告链接URL */
     private String linkUrl;
 

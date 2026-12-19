@@ -7,6 +7,7 @@ CREATE TABLE x_advertisement (
     content TEXT COMMENT '广告内容',
     image_url VARCHAR(1024) COMMENT '广告图片URL',
     location VARCHAR(64) COMMENT '广告位置',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '显示顺序，数值越小越靠前',
     status TINYINT DEFAULT 1 COMMENT '广告状态，1=启用，0=禁用',
     link_url VARCHAR(1024) COMMENT '广告链接URL',
     link_text VARCHAR(255) COMMENT '显示在广告上的按钮文字',

@@ -353,6 +353,14 @@
 }
 ```
 
+##### 3.1.6 修改登录密码
+
+- 已登录用户通过 `PUT /auth/api/v1/password` 修改自己的密码。沿用登录 Cookie 和设备指纹请求头，用户 ID 从会话读取。
+- 请求为 JSON，必填字段 `oldPassword` 和 `newPassword` 分别是当前密码、新密码的 SHA-256 摘要（64 位小写十六进制）。摘要可作为登录凭证，须通过 HTTPS 传输。
+- 个人页要求新密码至少 8 位、不能全为空白，两次输入一致。服务端校验摘要格式、当前密码和新旧密码不同，以 BCrypt 存储新摘要。
+- 成功返回 `{"code":200,"msg":"密码修改成功，请重新登录"}`，撤销该账号所有设备的 Redis 会话并清除当前 Cookie，前端清除用户信息并跳转登录页。
+- 错误码为 400（格式错误、当前密码错误或新旧相同）、401（未登录）、409（账号并发变更）。
+
 #### 3.2文件上传相关接口
 
 ##### 统一Url前缀 -> `file/api/v1`
@@ -3037,7 +3045,7 @@ articleMarkdownDraftDTOJSON: {
 
 ##### [3.7.1] 获取广告列表
 
-- **接口描述**：获取启用的广告列表，可按广告位置（location）筛选。只返回 `status=1`（启用状态）的广告，按创建时间降序排列。
+- **接口描述**：获取启用的广告列表，可按广告位置（location）筛选。只返回 `status=1`（启用状态）的广告，按 `sortOrder` 升序，同值按创建时间、ID 依次降序。管端列表采用相同规则，新增时省略排序值默认为 0，编辑时省略则保留原值。
 
   - 涉及表结构：`x_advertisement`（广告表）
 
@@ -3070,6 +3078,7 @@ articleMarkdownDraftDTOJSON: {
     "data": [
       {
         "id": 1,
+        "sortOrder": 0,
         "title": "Spring Boot 实战课程",
         "content": "从零开始学 Spring Boot，涵盖核心原理与项目实战，限时优惠中！",
         "imageUrl": "https://example.com/ad-spring-boot.jpg",
@@ -3079,6 +3088,7 @@ articleMarkdownDraftDTOJSON: {
       },
       {
         "id": 2,
+        "sortOrder": 1,
         "title": "云服务器特惠",
         "content": "2核4G云服务器低至99元/年，新用户专享。",
         "imageUrl": "https://example.com/ad-cloud-server.jpg",
@@ -3104,6 +3114,7 @@ articleMarkdownDraftDTOJSON: {
 
   | 字段名          | 类型   | 说明                   |
   | --------------- | ------ | ---------------------- |
+  | data[].sortOrder | Integer | 显示顺序，数值越小越靠前 |
   | data[].id       | Long   | 广告ID                 |
   | data[].title    | String | 广告标题               |
   | data[].content  | String | 广告内容               |

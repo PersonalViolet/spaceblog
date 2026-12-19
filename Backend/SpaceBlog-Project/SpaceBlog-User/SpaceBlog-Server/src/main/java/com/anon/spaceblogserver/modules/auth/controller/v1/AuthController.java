@@ -3,6 +3,7 @@ package com.anon.spaceblogserver.modules.auth.controller.v1;
 
 import com.alibaba.fastjson.JSON;
 import com.anon.common.POJO.DTO.UserLoginDTO;
+import com.anon.spaceblogserver.modules.auth.POJO.ChangePasswordDTO;
 import com.anon.common.POJO.DTO.UserRegisterDTO;
 import com.anon.common.POJO.VO.UserInfoVO;
 import com.anon.common.POJO.VO.UserLoginVO;
@@ -46,11 +47,15 @@ public class AuthController extends BaseController {
 
     @PostMapping(value = "/register",consumes = "multipart/form-data")
     public AjaxResult register(@RequestPart("userRegisterDtoJson") String userRegisterDtoJson, @RequestPart(value = "file",required = false) MultipartFile file){
-        log.info("进入请求/user/register -> {}",userRegisterDtoJson);
-        log.info("进入请求/user/register -> {}",file);
         UserRegisterDTO userRegisterDTO = JSON.parseObject(userRegisterDtoJson, UserRegisterDTO.class);
         authService.register(userRegisterDTO,file);
         return success();
+    }
+
+    @PutMapping("/password")
+    public AjaxResult changePassword(@RequestBody ChangePasswordDTO dto, HttpServletResponse response) {
+        authService.changePassword(dto, response);
+        return success("密码修改成功，请重新登录");
     }
 
     @DeleteMapping("/logout")

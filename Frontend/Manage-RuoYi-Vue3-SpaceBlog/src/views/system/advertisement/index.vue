@@ -92,6 +92,7 @@
           <dict-tag :options="x_advertisement_location" :value="scope.row.location"/>
         </template>
       </el-table-column>
+      <el-table-column label="显示顺序" align="center" prop="sortOrder" width="100" />
       <el-table-column label="广告状态" align="center" prop="status">
         <template #default="scope">
           <dict-tag :options="x_advertisement_status" :value="scope.row.status"/>
@@ -136,6 +137,10 @@
               :value="dict.value"
             ></el-option>
           </el-select>
+        </el-form-item>
+        <el-form-item label="显示顺序" prop="sortOrder">
+          <el-input-number v-model="form.sortOrder" :precision="0" :min="-2147483648" :max="2147483647" />
+          <span style="margin-left: 12px">数值越小越靠前</span>
         </el-form-item>
         <el-form-item label="广告状态" prop="status">
           <el-select v-model="form.status" placeholder="请选择广告状态">
@@ -191,6 +196,7 @@ const data = reactive({
     linkUrl: null,
   },
   rules: {
+    sortOrder: [{ required: true, message: "请输入显示顺序", trigger: "blur" }],
     title: [
       { required: true, message: "标题不能为空", trigger: "blur" }
     ],
@@ -227,6 +233,7 @@ function cancel() {
 // 表单重置
 function reset() {
   form.value = {
+    sortOrder: 0,
     id: null,
     title: null,
     content: null,

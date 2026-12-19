@@ -34,6 +34,9 @@ public class XAdvertisement extends BaseEntity
     @Excel(name = "广告位置")
     private String location;
 
+    @Excel(name = "显示顺序")
+    private Integer sortOrder;
+
     /** 广告状态 */
     @Excel(name = "广告状态")
     private Long status;
@@ -57,6 +60,16 @@ public class XAdvertisement extends BaseEntity
 
     /** 用户端更新人ID */
     private Long userUpdateBy;
+
+    public Integer getSortOrder()
+    {
+        return sortOrder;
+    }
+
+    public void setSortOrder(Integer sortOrder)
+    {
+        this.sortOrder = sortOrder;
+    }
 
     public void setId(Long id) 
     {

@@ -28,6 +28,8 @@ public class Advertisement {
     /** 广告位置 */
     private String location;
 
+    private Integer sortOrder;
+
     /** 广告状态：1=启用，0=禁用 */
     private Integer status;
 
