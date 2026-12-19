@@ -20,7 +20,7 @@ const showHeader = computed(() => {
        否则 Footer 会被 flex 横排到右侧一列，把 main 挤到左边 -->
   <el-container class="app-container">
     <Header v-if="showHeader" />
-    <el-main :class="{ 'with-header': showHeader }">
+    <el-main :class="{ 'with-header': showHeader, 'profile-main': route.name === 'Person' }">
       <router-view></router-view>
     </el-main>
     <Footer />
@@ -39,5 +39,10 @@ const showHeader = computed(() => {
    以免破坏其内部页面组件（如 Home 的 flex-row 左右布局） */
 .with-header {
   margin-top: 64px; /* 为固定头部留出空间 */
+}
+@media (max-width: 768px) {
+  .profile-main {
+    padding: 0;
+  }
 }
 </style>

@@ -589,6 +589,25 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    @Transactional
+    public void deleteComment(Long userId, Long articleId, Long commentId) {
+        ArticleComment comment = articleCommentMapper.lockComment(articleId, commentId);
+        if (comment == null || Integer.valueOf(0).equals(comment.getStatus())) {
+            throw new ClientException(HttpStatus.NOT_FOUND, "评论不存在或已删除");
+        }
+        if (!comment.getUserId().equals(userId)) {
+            throw new ClientException(HttpStatus.FORBIDDEN, "只能删除自己的评论");
+        }
+        if (articleCommentMapper.softDeleteComment(articleId, commentId, userId) != 1) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "评论状态已变化，请刷新");
+        }
+        // 已被禁止展示的评论已扣过一次，不重复扣减。
+        if (comment.getParentId() != null && Integer.valueOf(1).equals(comment.getStatus())) {
+            articleCommentMapper.updateCommentReplyCountById(comment.getParentId(), -1);
+        }
+    }
+
+    @Override
     public CommentListVO getRootComments(Long articleId, Integer likeCount, Long createTime, Long id, Integer limit) {
         // 1. 参数校验
         if (limit == null || limit <= 0) {
@@ -708,7 +727,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 我们需要查询的是 queryDTO.getId() 的 子评论
         // 首先查询 queryDTO.getId() 对应的评论信息，确定其 Level
         ArticleComment targetComment = articleCommentMapper.selectArticleCommentById(queryDTO.getId());
-        if (targetComment == null) {
+        if (targetComment == null || !articleId.equals(targetComment.getArticleId())) {
              throw new ClientException(HttpStatus.NOT_FOUND, "评论不存在");
         }
         
@@ -722,7 +741,7 @@ public class ArticleServiceImpl implements ArticleService {
             
         } else if (targetComment.getRootId() != null && targetComment.getParentId() != null && targetComment.getParentId().equals(targetComment.getRootId())) {
             //确认为查看二级评论的回复的逻辑
-             queryParentId = null; // Set to null to trigger Case 2
+             queryParentId = targetComment.getId();
              queryRootId = targetComment.getRootId();
         } else {
             // 确认为查看三级及以上评论的回复的逻辑，只返回该评论的直接子评论

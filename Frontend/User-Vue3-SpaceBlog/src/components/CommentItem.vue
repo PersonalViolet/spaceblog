@@ -48,8 +48,12 @@
           <span class="action-item" @click="toggleReplyBox">
             <el-icon><ChatDotRound /></el-icon> {{ comment.replyCount || 0 }}
           </span>
+          <button v-if="userStore.userInfo?.id && String(userStore.userInfo.id) === String(comment.userId)"
+                  class="delete-comment" type="button" :disabled="deleting" @click="confirmDelete">
+            {{ deleting ? '删除中…' : '删除' }}
+          </button>
         </div>
-        
+
         <!-- Reply Input -->
         <div v-if="showReplyInput" class="reply-input-wrapper">
           <CommentInput 
@@ -95,7 +99,7 @@
 <script setup lang="ts">
 import { ref, computed, inject, provide, watch } from 'vue'
 import { ChatDotRound, ArrowDown, Loading } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { LikeIcon, DislikeIcon } from '@/components/icons'
 import CommentInput from '@/components/CommentInput.vue'
 import UserHoverCard from '@/components/UserHoverCard.vue'
@@ -103,7 +107,7 @@ import UserHoverCard from '@/components/UserHoverCard.vue'
 import CommentItem from './CommentItem.vue'
 import defaultAvatar from '@/assets/icons/defaultAvatar.svg'
 import { formatDate } from '@/utils/format-date'
-import { getCommentReplies, isLevel2Comment, isRootComment, voteComment, type CommentVO, type CommentVoteType, type GetCommentRepliesParams } from '@/api/comment/CommentApi'
+import { deleteComment, getCommentReplies, isLevel2Comment, isRootComment, voteComment, type CommentVO, type CommentVoteType, type GetCommentRepliesParams } from '@/api/comment/CommentApi'
 // import { getUserProfile } from '@/api/user/UserProfileApi'
 import { getCurrentInstance } from 'vue'
 import { isRef, isReactive } from 'vue'
@@ -129,6 +133,31 @@ const emit = defineEmits<{
 const insertOrCleanComment = inject<(node: CommentVO, commentId?: number, isClean?: boolean, isPost?: boolean) => boolean>('insertOrCleanComment')
 const toggleLevel2ShowReplyInput = inject<() => void>('toggleLevel2ShowReplyInput')   // TODO: 临时解决，以后优化
 const userStore = useUserStore()
+const refreshComments = inject<() => void>('refreshComments')
+const deleting = ref(false)
+
+async function confirmDelete() {
+  if (deleting.value) return
+  try {
+    await ElMessageBox.confirm('删除后无法自行恢复，这条评论及其下的回复将不再展示。', '删除评论', {
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+  } catch {
+    return
+  }
+  deleting.value = true
+  try {
+    await deleteComment(props.articleId, props.comment.id)
+    ElMessage.success('评论已删除')
+    refreshComments?.()
+  } catch {
+    // 请求拦截器统一显示错误，保留原评论。
+  } finally {
+    deleting.value = false
+  }
+}
 const { navigate } = useSmartNavigate()
 // State
 const showComments = ref(true)
@@ -417,9 +446,21 @@ async function fetchReplies() {
   word-break: break-word;
 }
 
+.delete-comment {
+  border: 0;
+  background: transparent;
+  color: var(--el-color-danger-dark-2);
+  font: inherit;
+  min-height: 36px;
+  min-width: 44px;
+  cursor: pointer;
+}
+
 .comment-actions {
   display: flex;
-  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   font-size: 13px;
   color: #999;
   margin-bottom: 12px;

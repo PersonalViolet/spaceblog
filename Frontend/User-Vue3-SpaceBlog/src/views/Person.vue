@@ -131,7 +131,7 @@
             <div class="article-header-actions">
               <el-dropdown trigger="click" @command="handleSortFieldCommand">
                 <el-button>
-                  排序字段：{{ currentSortFieldLabel }}
+                  <span class="sort-label">排序字段：</span>{{ currentSortFieldLabel }}
                   <el-icon class="el-icon--right"><ArrowDown /></el-icon>
                 </el-button>
                 <template #dropdown>
@@ -181,6 +181,7 @@
               <el-pagination
                 background
                 layout="prev, pager, next"
+                :pager-count="5"
                 :page-size="articleQueryDTO.pageSize"
                 :current-page="articleQueryDTO.page"
                 :total="totalArticles"
@@ -689,6 +690,7 @@ onMounted(async () => {
 }
 
 .person-card {
+  overflow-wrap: anywhere;
   width: 100%;
   max-width: 900px;
   padding: 30px 24px;
@@ -1016,169 +1018,114 @@ onMounted(async () => {
 
 @media (max-width: 768px) {
   .person-container {
-    padding: 16px 8px;
+    padding: 0;
   }
 
   .person-card {
-    padding: 20px 12px;
-    border-radius: 12px;
+    min-width: 0;
+    padding: 24px 16px;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .person-header {
     flex-direction: column;
-    align-items: center;
     text-align: center;
-    gap: 12px;
+    gap: 14px;
   }
 
   .avatar-wrapper {
-    width: 72px;
-    height: 72px;
+    width: 88px;
+    height: 88px;
   }
 
   .base-info {
+    width: 100%;
     align-items: center;
+    line-height: 1.5;
   }
 
-  .username {
+  .base-info > div {
+    max-width: 100%;
+  }
+
+  .section-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .section-title {
     font-size: 18px;
   }
 
-  .account,
-  .email {
-    font-size: 13px;
+  .intro {
+    font-size: 16px;
+    line-height: 1.75;
+    padding: 4px 0;
+    white-space: pre-wrap;
   }
 
-  /* 统计卡片：三列等宽横向排列 */
   .stats-section {
     gap: 8px;
   }
 
   .stat-item {
-    padding: 10px 6px;
-    border-radius: 10px;
-    gap: 4px;
+    min-width: 0;
+    padding: 14px 4px;
   }
 
   .stat-label {
-    font-size: 11px;
+    font-size: 14px;
+    color: #606266;
   }
 
-  .stat-value {
-    font-size: 17px;
+  .section-header .el-button {
+    min-height: 44px;
+    margin: 0;
+    font-size: 15px;
   }
 
-  /* 安全设置 */
-  .security-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .security-info {
-    width: 100%;
-  }
-
-  /* 文章区域头部操作栏 */
-  .section-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+  .person-card :deep(.el-input__inner),
+  .person-card :deep(.el-textarea__inner) {
+    font-size: 16px;
   }
 
   .article-header-actions {
     width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .article-header-actions .el-dropdown .el-button {
+    width: 100%;
+  }
+
+  .article-header-actions > .el-button--primary {
+    grid-column: 1 / -1;
+  }
+
+  .sort-label {
+    display: none;
+  }
+
+  .article-list :deep(.apc-card) {
+    padding: 14px;
+  }
+
+  .article-list :deep(.apc-meta),
+  .article-list :deep(.apc-stats) {
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px 12px;
   }
 
-  .article-header-actions .el-button {
-    font-size: 12px;
-    padding: 6px 10px;
-  }
-
-  /* 文章列表项 */
-  .article-item {
-    padding: 12px;
-    border-radius: 10px;
-  }
-
-  .article-content-wrapper {
-    flex-direction: column-reverse;
-    gap: 10px;
-  }
-
-  /* 封面移到上方，占满宽度 */
-  .article-cover-wrapper {
-    width: 100%;
-    flex-direction: row-reverse;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .article-cover {
-    width: 80px;
-    height: 56px;
-    flex-shrink: 0;
-    border-radius: 6px;
-    margin-bottom: 0;
-  }
-
-  .article-cover-placeholder {
-    width: 80px;
-    height: 56px;
-    flex-shrink: 0;
-    border-radius: 6px;
-    margin-bottom: 0;
-  }
-
-  .article-time {
-    text-align: left;
-    font-size: 11px;
-    flex-shrink: 0;
-  }
-
-  /* 文字区域 */
-  .article-text-content {
-    width: 100%;
-  }
-
-  .article-title {
-    font-size: 15px;
-    margin-bottom: 4px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .article-summary {
-    font-size: 13px;
-    margin-bottom: 8px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .article-stats {
-    gap: 10px;
-  }
-
-  .article-stats .stat-item {
-    font-size: 11px;
-    padding: 0;
-    background: none;
-  }
-
-  .article-stats .stat-item .el-icon {
-    font-size: 13px;
-  }
-
-  /* 分页 */
-  .pagination-wrapper {
+  .pagination-wrapper :deep(.el-pagination) {
+    flex-wrap: wrap;
     justify-content: center;
+    row-gap: 8px;
+  }
+
+  .pagination-wrapper :deep(.el-pager li) {
+    margin: 0 1px;
   }
 }
 

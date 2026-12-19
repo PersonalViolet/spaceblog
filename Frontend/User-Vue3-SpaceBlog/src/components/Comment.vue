@@ -94,6 +94,7 @@ const commentsTree = ref<CommentVO[]>([])
 const insertOrClean = createInserter(commentsTree)
 // Provide insert function to descendants
 provide('insertOrCleanComment', insertOrClean)
+provide('refreshComments', resetAndFetch)
 
 watch(() => commentsTree.value, () => {
   console.log('评论树源已更新')
@@ -123,6 +124,7 @@ function resetAndFetch() {
   // Cancel pending requests
   if (abortController) {
     abortController.abort()
+    loading.value = false
   }
   
   insertOrClean(undefined, undefined, true) // Clean tree
@@ -137,7 +139,8 @@ async function fetchRootComments(isInitial = false) {
   loading.value = true
   if (isInitial) initialLoading.value = true
   
-  abortController = new AbortController()
+  const controller = new AbortController()
+  abortController = controller
   
   try {
     let res
@@ -160,6 +163,7 @@ async function fetchRootComments(isInitial = false) {
       res = await getArticleCommentsByTime(props.articleId, params)
     }
 
+    if (controller.signal.aborted) return
     if (res.comments && res.comments.length > 0) {
       // Use inserter to add comments to the tree
       res.comments.forEach(c => insertOrClean(c))
@@ -183,14 +187,16 @@ async function fetchRootComments(isInitial = false) {
       hasMore.value = false
     }
   } catch (error: any) {
-    if (error.name !== 'AbortError') {
+    if (!controller.signal.aborted && error.name !== 'AbortError') {
       console.error('Failed to fetch root comments:', error)
       ElMessage.error('获取评论失败')
     }
   } finally {
-    loading.value = false
-    initialLoading.value = false
-    abortController = null
+    if (abortController === controller) {
+      loading.value = false
+      initialLoading.value = false
+      abortController = null
+    }
   }
 }
 

@@ -68,9 +68,10 @@
     </insert>
     <update id="updateCommentReplyCountById">
         UPDATE x_article_comments
-        SET reply_count = reply_count + #{count},
+        SET reply_count = GREATEST(COALESCE(reply_count, 0) + #{count}, 0),
             update_time = NOW()
         WHERE id = #{id}
+        <if test="count > 0">AND status = 1</if>
     </update>
     <update id="updateCommentLikeCountById">
         UPDATE x_article_comments
@@ -84,31 +85,28 @@
             update_time = NOW()
         WHERE id = #{id}
     </update>
-    <update id="updateCommentStatusById">
-        UPDATE x_article_comments
-        SET status = #{status},
-            update_time = NOW()
-        WHERE id = #{id}
+    <select id="lockComment" resultMap="BaseResultMap">
+        SELECT id, parent_id, user_id, status FROM x_article_comments
+        WHERE id = #{id} AND article_id = #{articleId} FOR UPDATE
+    </select>
+
+    <update id="softDeleteComment">
+        UPDATE x_article_comments SET status = 0, update_time = NOW()
+        WHERE id = #{id} AND article_id = #{articleId} AND user_id = #{userId}
+          AND status IN (1, 2, 3)
     </update>
 
-
+    <!-- 直接按 ID 访问时也必须存在一条完整可见的祖先链。 -->
     <select id="selectArticleCommentById" resultMap="BaseResultMap">
-        SELECT
-            id,
-            article_id,
-            parent_id,
-            root_id,
-            user_id,
-            content,
-            status,
-            like_count,
-            dislike_count,
-            reply_count,
-            version,
-            create_time,
-            update_time
-        FROM x_article_comments
-        WHERE id = #{id}
+        WITH RECURSIVE ancestors AS (
+            SELECT id, parent_id, article_id FROM x_article_comments WHERE id = #{id} AND status = 1
+            UNION ALL
+            SELECT p.id, p.parent_id, p.article_id FROM ancestors a
+            JOIN x_article_comments p ON p.id = a.parent_id AND p.article_id = a.article_id
+            WHERE p.status = 1
+        )
+        SELECT * FROM x_article_comments WHERE id = #{id} AND status = 1
+          AND EXISTS (SELECT 1 FROM ancestors WHERE parent_id IS NULL)
     </select>
 
     <resultMap id="ArticleCommentVOResultMap" type="com.anon.spaceblogserver.modules.article.POJO.VO.ArticleCommentVO">
@@ -189,6 +187,16 @@
     </select>
 
     <select id="selectRepliesByHot" resultMap="ArticleCommentVOResultMap">
+        <!-- 仅扁平化当前二级评论的可见子树，遇到隐藏节点停止。 -->
+        <if test="rootId != null">
+            WITH RECURSIVE replies AS (
+                SELECT id FROM x_article_comments
+                WHERE article_id = #{articleId} AND parent_id = #{parentId} AND status = 1
+                UNION ALL
+                SELECT child.id FROM replies r JOIN x_article_comments child ON child.parent_id = r.id
+                WHERE child.article_id = #{articleId} AND child.status = 1
+            )
+        </if>
         SELECT
             c.*,
             up.username,
@@ -210,14 +218,9 @@
         LEFT JOIN x_user_profiles tup ON parent_c.user_id = tup.user_id
         WHERE c.article_id = #{articleId} AND c.status = 1
         <choose>
-            <!-- 情况1：查询三级及以下评论（扁平化展示） -->
-            <!-- 此时 parentId 为空，rootId 有值。查询该 rootId 下所有不等于 rootId 的评论（即排除二级评论，只查三级+） -->
-            <when test="rootId != null and parentId == null">
-                AND c.root_id = #{rootId}
-                AND c.parent_id != #{rootId}
+            <when test="rootId != null">
+                AND c.id IN (SELECT id FROM replies)
             </when>
-            
-            <!-- 情况2：默认查询直接子评论（如查询一级评论下的二级评论） -->
             <otherwise>
                 AND c.parent_id = #{parentId}
             </otherwise>

@@ -1,6 +1,8 @@
 package com.anon.system.mapper;
 
 import java.util.List;
+import java.util.Map;
+import org.apache.ibatis.annotations.Param;
 import com.anon.system.domain.XArticle;
 
 /**
@@ -58,4 +60,11 @@ public interface XArticleMapper
      * @return 结果
      */
     public int deleteXArticleByIds(String[] ids);
+
+    List<Map<String, Object>> listComments(@Param("articleId") Long articleId);
+
+    int changeCommentVisibility(@Param("articleId") Long articleId, @Param("id") Long id,
+                                @Param("visible") boolean visible);
+
+    int adjustParentReplyCount(@Param("id") Long id, @Param("delta") int delta);
 }

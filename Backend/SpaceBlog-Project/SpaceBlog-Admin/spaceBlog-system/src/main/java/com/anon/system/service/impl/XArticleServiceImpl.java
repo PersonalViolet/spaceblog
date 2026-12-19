@@ -1,6 +1,7 @@
 package com.anon.system.service.impl;
 
 import java.util.List;
+import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
 import com.anon.common.utils.DateUtils;
 import com.anon.common.utils.SecurityUtils;
@@ -210,5 +211,20 @@ public class XArticleServiceImpl implements IXArticleService
         newAssets.setCreateTime(DateUtils.getNowDate());
         xArticleAssetsMapper.insertXArticleAssets(newAssets);
         return newAssets.getId();
+    }
+
+    @Override
+    public List<Map<String, Object>> listComments(Long articleId) {
+        return xArticleMapper.listComments(articleId);
+    }
+
+    @Override
+    @Transactional
+    public boolean changeCommentVisibility(Long articleId, Long commentId, boolean visible) {
+        if (xArticleMapper.changeCommentVisibility(articleId, commentId, visible) != 1) {
+            return false;
+        }
+        xArticleMapper.adjustParentReplyCount(commentId, visible ? 1 : -1);
+        return true;
     }
 }

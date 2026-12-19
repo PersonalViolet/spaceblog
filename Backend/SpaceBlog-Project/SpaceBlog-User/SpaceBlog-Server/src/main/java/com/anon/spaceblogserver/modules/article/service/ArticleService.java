@@ -75,6 +75,8 @@ public interface ArticleService {
      */
     ArticleComment postComment(Long userId, Long articleId, CommentPostDTO dto);
 
+    void deleteComment(Long userId, Long articleId, Long commentId);
+
     /**
      * 查询回复（按点赞排序）
      * @param articleId 文章ID

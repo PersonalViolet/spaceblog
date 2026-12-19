@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -110,5 +111,22 @@ public class XArticleController extends BaseController
     public AjaxResult remove(@PathVariable String[] ids)
     {
         return toAjax(xArticleService.deleteXArticleByIds(ids));
+    }
+
+    @PreAuthorize("@ss.hasRole('admin')")
+    @GetMapping("/{articleId}/comments")
+    public TableDataInfo comments(@PathVariable("articleId") Long articleId) {
+        startPage();
+        return getDataTable(xArticleService.listComments(articleId));
+    }
+
+    @PreAuthorize("@ss.hasRole('admin')")
+    @Log(title = "评论展示管理", businessType = BusinessType.UPDATE)
+    @PutMapping("/{articleId}/comments/{commentId}/visibility")
+    public AjaxResult changeVisibility(@PathVariable("articleId") Long articleId,
+                                       @PathVariable("commentId") Long commentId,
+                                       @RequestParam("visible") boolean visible) {
+        return xArticleService.changeCommentVisibility(articleId, commentId, visible)
+                ? success() : error("评论不存在或状态已变化，请刷新");
     }
 }

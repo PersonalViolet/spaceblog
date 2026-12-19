@@ -140,6 +140,13 @@ export function voteComment(commentId: number, type: CommentVoteType): Promise<a
 }
 
 
+export function deleteComment(articleId: number, commentId: number): Promise<void> {
+  return request({
+    url: ApiPrefixConstant.ARTICLE + VersionConstant.V1 + `/${articleId}/comments/${commentId}`,
+    method: 'delete'
+  })
+}
+
 /**
  * 维护评论树
  * @param treeArray 评论树数组
@@ -176,10 +183,8 @@ export function createInserter(treeArrayRef: Ref<CommentVO[]>) {
 
 
   function cleanCommentTree() {
-    for (const node of treeArray) {
-      idMap.delete(node.id);
-      pending.delete(node.id);
-    }
+    idMap.clear();
+    pending.clear();
     treeArray.length = 0;
   }
 

@@ -1062,6 +1062,12 @@ Content-Type: application/json
 
 ##### 3.4.6文章评论
 
+**可见性规则**（适用于 v1、v2 文章共用的评论区）
+
+- `x_article_comments.status` 取值为 1 正常、0 用户已删除或历史隐藏、2 待审核、3 管理员禁止展示。旧数据中的 0 不自动恢复。
+- 仅当评论及其全部上级均正常时才公开展示。展开二级评论时，只将该分支内可见的后代扁平化到第三级。不可见的评论不能被回复、投票或继续展开。
+- 删除或禁止展示会隐藏整个分支，保留其他人的回复及其原状态。直接父评论的 `replyCount` 按直接回复自身状态增减一次。恢复时仍须满足上级可见条件。
+
 ###### 3.4.6.1发表评论
 
 - **接口描述**：只有登录的用户能使用该接口；发表n级评论，当parent_id为null表示顶级评论，否则是回复。若为回复，需要给root_id赋值
@@ -1880,6 +1886,28 @@ comments: [
 - [(1 封私信) SQL里的WITH RECURSIVE 语句 - 知乎](https://zhuanlan.zhihu.com/p/700786743)
 - [26-进阶SQL-递归查询（with recursive） - 马铃薯1 - 博客园](https://www.cnblogs.com/REN-Murphy/p/17895024.html)
 - [分页优化之——游标分页-CSDN博客](https://blog.csdn.net/PhilipJ0303/article/details/146342326)
+
+###### 3.4.6.7 用户删除本人评论
+
+`DELETE /api/article/v1/{articleId}/comments/{commentId}`
+
+需用户端登录，两个路径参数均为 Long，无请求体。服务端从登录态获取用户 ID，校验文章归属关系及评论作者。仅将本人评论的状态改为 0，保留原文和关联记录。已被管理员隐藏的评论仍允许本人删除，不重复扣减回复数。
+
+成功返回 AjaxResult，`code=200`。未登录为 401，非评论作者为 403，评论不存在、文章不匹配或已经删除为 404。用户端无恢复接口。
+
+###### 3.4.6.8 管端查询文章评论
+
+`GET /system/article/{articleId}/comments?pageNum=1&pageSize=10`
+
+仅管端 `admin` 角色可用。按评论 ID 倒序分页，列出文章下自身状态为 1 或 3 的评论（含回复），不返回用户已删除或待审核的内容。返回 TableDataInfo，`total` 为总数，`rows` 包含 `id`、`userId`（均为字符串）、`username`（可空）、`content`、`status`、`createTime`。
+
+###### 3.4.6.9 管端禁止或恢复展示
+
+`PUT /system/article/{articleId}/comments/{commentId}/visibility?visible=false`
+
+仅管端 `admin` 角色可用。路径参数均为 Long，必填布尔查询参数 `visible=false` 将 1 改为 3，`visible=true` 仅将 3 恢复为 1。操作记录到管端操作日志。返回 AjaxResult，成功时 `code=200`。无权限拒绝访问，文章不匹配或当前状态不允许转换时返回失败，刷新列表后再操作。
+
+**上线兼容性**：沿用现有字段，无需变更表结构。递归查询使用 MySQL 8.0。上线前确认存量状态 3 未用于其他业务，建议先更新用户端后端，再更新管端和前端。回滚应用不会改变已写入的状态，旧版列表仍按 1 展示，但旧版不检查完整上级链。
 
 ##### 3.4.7 文章点赞
 

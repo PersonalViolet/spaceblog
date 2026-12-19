@@ -141,7 +141,7 @@ CREATE TABLE IF NOT EXISTS x_article_comments (
   root_id BIGINT UNSIGNED NULL,                 -- 同一Thread的Root评论 id（便于查询整个Thread）
   user_id BIGINT UNSIGNED NOT NULL,             -- 评论作者
   content TEXT NOT NULL,
-  status TINYINT DEFAULT 1,            -- 1=显示,0=已删除/隐藏,2=待审核 等
+  status TINYINT DEFAULT 1,            -- 1=显示,0=用户已删除或历史隐藏,2=待审核,3=管理员禁止展示 等
   like_count INT DEFAULT 0,
   dislike_count INT DEFAULT 0,
   reply_count INT DEFAULT 0, -- 该层孩子的数量

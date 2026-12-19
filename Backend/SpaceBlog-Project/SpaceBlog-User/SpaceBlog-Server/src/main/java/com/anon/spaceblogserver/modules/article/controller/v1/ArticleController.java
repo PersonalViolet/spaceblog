@@ -256,6 +256,17 @@ public class ArticleController extends BaseController {
         return AjaxResult.success();
     }
 
+    @DeleteMapping("/{articleId}/comments/{commentId}")
+    public AjaxResult deleteComment(@PathVariable("articleId") Long articleId,
+                                    @PathVariable("commentId") Long commentId) {
+        Long userId = userReadApi.getCurrentUserId();
+        if (userId == null) {
+            return AjaxResult.error(HttpStatus.UNAUTHORIZED, "请先登录");
+        }
+        articleService.deleteComment(userId, articleId, commentId);
+        return AjaxResult.success();
+    }
+
     // ==================== 文章 Feed 流 ====================
 
     /**

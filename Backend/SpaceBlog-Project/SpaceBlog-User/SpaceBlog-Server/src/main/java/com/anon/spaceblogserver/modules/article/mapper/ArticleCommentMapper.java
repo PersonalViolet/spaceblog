@@ -60,8 +60,8 @@ public interface ArticleCommentMapper {
     /**
      * 查询回复（按点赞排序，懒加载）
      * 针对一级和二级，其他级评论统一扁平化为三级评论
-     * rootId！= null && parentId == null 代表查找针对二级评论回复(扁平化三级)
-     * 不满足上述条件代表查找针对一级评论回复(二级评论)
+     * parentId 是当前展开的评论 ID。rootId 非空时查询该二级评论的可见后代，
+     * 否则只查询直接回复。
      */
     List<ArticleCommentVO> selectRepliesByHot(@Param("articleId") Long articleId,
                                             @Param("rootId") Long rootId,
@@ -95,12 +95,8 @@ public interface ArticleCommentMapper {
      */
     int updateCommentDislikeCountById(@Param("id") Long id, @Param("count") Integer count);
 
-    /**
-     * 根据评论ID更新评论状态
-     * @param id 评论ID
-     * @param status 新的状态
-     * @return 更新的行数
-     */
-    int updateCommentStatusById(@Param("id") Long id, @Param("status") Integer status);
+    ArticleComment lockComment(@Param("articleId") Long articleId, @Param("id") Long id);
 
+    int softDeleteComment(@Param("articleId") Long articleId, @Param("id") Long id,
+                          @Param("userId") Long userId);
 }

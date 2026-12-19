@@ -1,6 +1,7 @@
 package com.anon.system.service;
 
 import java.util.List;
+import java.util.Map;
 import com.anon.system.domain.XArticle;
 import com.anon.system.domain.XArticleContent;
 
@@ -67,4 +68,8 @@ public interface IXArticleService
      * @return 结果
      */
     public int deleteXArticleById(String id);
+
+    List<Map<String, Object>> listComments(Long articleId);
+
+    boolean changeCommentVisibility(Long articleId, Long commentId, boolean visible);
 }

@@ -176,10 +176,11 @@
           <span>{{ parseTime(scope.row.updateTime, '{y}-{m}-{d}') }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="150">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="276" fixed="right">
         <template #default="scope">
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:article:edit']">修改</el-button>
           <el-button link type="primary" icon="View" @click="handleViewContent(scope.row)" v-hasPermi="['system:article:query']">查看内容</el-button>
+          <el-button v-hasRole="['admin']" link type="primary" icon="ChatDotRound" @click="openComments(scope.row)">评论管理</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -237,6 +238,32 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="commentsOpen" :title="'评论管理 · ' + selectedArticle.title" width="min(900px, 94vw)" append-to-body>
+      <el-table v-loading="commentsLoading" :data="comments" max-height="55vh" empty-text="暂无可管理的评论">
+        <el-table-column label="用户" width="130">
+          <template #default="{ row }">{{ row.username || row.userId }}</template>
+        </el-table-column>
+        <el-table-column label="评论内容" prop="content" min-width="200" />
+        <el-table-column label="发表时间" width="165">
+          <template #default="{ row }">{{ parseTime(row.createTime) }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="96">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '正常' : '禁止展示' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="110">
+          <template #default="{ row }">
+            <el-button link :type="row.status === 1 ? 'danger' : 'primary'" @click="toggleVisibility(row)">
+              {{ row.status === 1 ? '禁止展示' : '恢复展示' }}
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <pagination v-if="commentTotal" :total="commentTotal" v-model:page="commentQuery.pageNum"
+                  v-model:limit="commentQuery.pageSize" @pagination="loadComments" />
+    </el-dialog>
+
     <!-- 查看文章内容对话框 -->
     <el-dialog v-model="contentOpen" :title="contentTitle" width="700px" append-to-body>
       <el-scrollbar max-height="500px">
@@ -247,10 +274,57 @@
 </template>
 
 <script setup name="Article">
-import { listArticle, getArticle, getArticleContent, addArticle, updateArticle } from "@/api/system/article"
+import { listComments, changeCommentVisibility, listArticle, getArticle, getArticleContent, addArticle, updateArticle } from "@/api/system/article"
 
 const { proxy } = getCurrentInstance()
 const { x_article_status, x_atricle_is_show } = proxy.useDict('x_article_status', 'x_atricle_is_show')
+
+const commentsOpen = ref(false)
+const selectedArticle = ref({})
+const comments = ref([])
+const commentsLoading = ref(false)
+const commentTotal = ref(0)
+const commentQuery = reactive({ pageNum: 1, pageSize: 10 })
+let commentRequest = 0
+
+function openComments(row) {
+  selectedArticle.value = row
+  commentQuery.pageNum = 1
+  comments.value = []
+  commentTotal.value = 0
+  commentsOpen.value = true
+  loadComments()
+}
+
+async function loadComments() {
+  const current = ++commentRequest
+  commentsLoading.value = true
+  try {
+    const result = await listComments(selectedArticle.value.id, { ...commentQuery })
+    if (current !== commentRequest) return
+    comments.value = result.rows
+    commentTotal.value = result.total
+  } finally {
+    if (current === commentRequest) commentsLoading.value = false
+  }
+}
+
+async function toggleVisibility(row) {
+  const articleId = selectedArticle.value.id
+  const visible = row.status === 3
+  const action = visible ? '恢复展示' : '禁止展示'
+  try {
+    await proxy.$modal.confirm(visible ? '确认恢复展示此评论？上级评论隐藏时仍不可见。' : '确认禁止展示此评论？其下的回复也会暂时隐藏。')
+  } catch {
+    return
+  }
+  try {
+    await changeCommentVisibility(articleId, row.id, visible)
+    proxy.$modal.msgSuccess('已' + action)
+  } finally {
+    if (articleId === selectedArticle.value.id) loadComments()
+  }
+}
 
 const articleList = ref([])
 const open = ref(false)

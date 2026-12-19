@@ -45,7 +45,7 @@ public class ArticleComment {
     private String content;
 
     /**
-     * 状态：1=显示,0=已删除/隐藏,2=待审核
+     * 状态：1=显示,0=用户已删除或历史隐藏,2=待审核,3=管理员禁止展示
      */
     private Integer status;
 
