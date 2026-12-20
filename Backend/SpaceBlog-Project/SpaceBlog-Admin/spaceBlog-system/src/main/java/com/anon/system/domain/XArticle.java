@@ -81,6 +81,25 @@ public class XArticle extends BaseEntity
     @Excel(name = "用户创建人ID")
     private Long userCreateBy;
 
+    /** 用户端作者名称，用于列表展示和筛选 */
+    private String authorName;
+
+    public String getAuthorName()
+    {
+        return authorName;
+    }
+
+    public void setAuthorName(String authorName)
+    {
+        this.authorName = authorName;
+    }
+
+    // 保留原有 userCreateBy 类型，另提供不丢失精度的 ID。
+    public String getAuthorId()
+    {
+        return userCreateBy == null ? null : userCreateBy.toString();
+    }
+
     /** 后台更新人ID */
     @Excel(name = "后台更新人ID")
     private Long adminUpdateBy;

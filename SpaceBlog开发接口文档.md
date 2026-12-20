@@ -1910,6 +1910,8 @@ comments: [
 
 仅管端 `admin` 角色可用。按评论 ID 倒序分页，列出文章下自身状态为 1 或 3 的评论（含回复），不返回用户已删除或待审核的内容。返回 TableDataInfo，`total` 为总数，`rows` 包含 `id`、`userId`（均为字符串）、`username`（可空）、`content`、`status`、`createTime`。
 
+评论还包含头像 `avatarUrl`、字符串父评论 ID `parentId`、数据库中的 `likeCount`、`dislikeCount`、`replyCount`。点赞和点踩数可能存在写回延迟。仅当同一文章的直接父评论状态为 1 或 3 时，返回 `targetUserId`（字符串）、`targetUsername`、`parentStatus` 和 `parentPreview`（正文前 100 个字符）。空字段可能省略。管端在当前页内按回复关系排列，父评论不在本页时展示可用的摘要。
+
 ###### 3.4.6.9 管端禁止或恢复展示
 
 `PUT /system/article/{articleId}/comments/{commentId}/visibility?visible=false`
@@ -2243,6 +2245,8 @@ score = likes × 2 + stars × 3 + views × 0.5
 ##### 
 
 ##### 管理员隐藏与恢复文章
+
+管端 `GET /system/article/list` 和 `POST /system/article/export` 分别沿用 `system:article:list` 和 `system:article:export` 权限。可选参数 `authorName` 按用户端用户名做子串匹配，`userCreateBy` 按用户 ID 精确匹配，两项同时提供时均需满足。列表的 `rows` 增加 `authorName`（可空）和 `authorId`（字符串，可空），保留原有 `userCreateBy`。无用户资料的文章仍可按 ID 查询。
 
 管端 `PUT /system/article` 沿用 `system:article:edit` 权限。将 `isShow` 从 1 改为 0 后，仅作者可通过个人主页和详情查看文章。恢复为 1 时按原发布状态决定可见范围，草稿仍仅作者可见。隐藏和恢复均通过同一事务向原作者的收件箱新增一条未读系统消息，包含文章标题和当前展示范围。消息使用 `senderId=-1`、`messageType=normal`、`targetType=article`、`targetId=文章 ID`。重复保存相同状态、无用户作者和历史隐藏记录不发送通知。
 
@@ -2595,7 +2599,21 @@ articleMarkdownDraftDTOJSON: {
 
 #### 3.5搜索相关接口
 
-##### 统一Url前缀 -> `/api/search/v1`
+##### 综合搜索（默认）
+
+用户端桌面和移动端搜索框默认选择「综合」。访问 `/search?keyword=Spring` 或指定 `type=all` 时，前端并行请求以下三个公开接口，各分区独立加载和重试。
+
+- 文章使用 `GET /api/search/v1/article`，按相关度排序，每次加载 10 篇，支持滚动加载。
+- 用户使用 `GET /api/search/v1/user`，预览前 4 位，纯数字关键词优先匹配 ID。更多结果可进入用户搜索查看。
+- 标签使用 `GET /api/tag/v1/search`，点击标签进入原有的按标签筛选文章页面。
+
+仍可指定 `type=article`、`type=user` 或 `type=tag` 单独搜索。
+
+##### 标签名称搜索
+
+`GET /api/tag/v1/search?keyword=Spring`，无需登录。必填字符串参数 `keyword` 沿用标签 slug 规范化规则（转小写、空白转连字符），按字面子串匹配。空白关键词返回参数错误，规范化后为空或超过 120 个字符时返回空数组。
+
+仅返回可见且至少关联一篇已发布、可展示、未删除文章的标签。完全匹配优先，其次按匹配位置和 slug 升序，最多 10 个。成功响应的 `data` 为标签字符串数组，例如 `["spring","spring-boot"]`，无匹配时为 `[]`。
 
 ##### [3.5.1] 文章搜索
 

@@ -161,11 +161,17 @@ const props = withDefaults(
     searchTypes?: SearchTypeOption[]
     /** 默认选中的搜索类型 */
     defaultType?: string
+    initialKeyword?: string
   }>(),
   {
     mode: 'compact',
-    placeholder: '搜索文章...',
-    searchTypes: () => [],
+    placeholder: '搜索文章、用户、标签',
+    searchTypes: () => [
+      { key: 'all', label: '综合' },
+      { key: 'article', label: '文章' },
+      { key: 'tag', label: '标签' },
+      { key: 'user', label: '用户' },
+    ],
     defaultType: '',
   },
 )
@@ -191,7 +197,7 @@ const { searchHistory: history, add, clear: clearHistory } = useSearchHistory()
 const rootRef = ref<HTMLDivElement>()
 const inputRef = ref<HTMLInputElement>()
 const typeRef = ref<HTMLDivElement>()
-const keyword = ref('')
+const keyword = ref(props.initialKeyword ?? '')
 const isFocused = ref(false)
 const showPanel = ref(false)
 const showTypeMenu = ref(false)

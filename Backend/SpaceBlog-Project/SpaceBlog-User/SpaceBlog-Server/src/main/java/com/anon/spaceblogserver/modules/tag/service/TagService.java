@@ -14,6 +14,8 @@ import java.util.List;
  */
 public interface TagService {
 
+    List<String> searchTags(String keyword);
+
     /**
      * 保存标签（新增或更新）
      * 并建立某表记录与标签记录的关联关系

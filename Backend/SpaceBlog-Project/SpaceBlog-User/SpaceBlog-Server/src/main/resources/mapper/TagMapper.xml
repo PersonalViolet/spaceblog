@@ -12,6 +12,22 @@
         <result column="create_time" property="createTime"/>
     </resultMap>
 
+    <select id="searchPublicSlugs" resultType="string">
+        SELECT t.slug
+        FROM x_tag t
+        WHERE t.status = 1 AND LOCATE(#{keyword}, t.slug) > 0
+          AND EXISTS (
+              SELECT 1
+              FROM x_article_tag rel
+              JOIN x_article a ON a.id = rel.article_id
+              JOIN x_user_profiles u ON u.user_id = a.user_create_by
+              WHERE rel.tag_id = t.id
+                AND a.status = 1 AND a.is_show = 1 AND a.deleted_at IS NULL
+          )
+        ORDER BY (t.slug = #{keyword}) DESC, LOCATE(#{keyword}, t.slug), t.slug
+        LIMIT 10
+    </select>
+
     <select id="selectBySlug" resultMap="TagResultMap">
         SELECT
             id,

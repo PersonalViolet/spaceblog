@@ -38,6 +38,18 @@ public class TagServiceImpl implements TagService {
     @Autowired
     private TagMapper tagMapper;
 
+    @Override
+    public List<String> searchTags(String keyword) {
+        if (StringUtils.isBlank(keyword)) {
+            throw new ClientException(HttpStatus.BAD_REQUEST, "搜索关键词不能为空");
+        }
+        String slug = normalizeSlug(keyword);
+        if (StringUtils.isBlank(slug) || slug.length() > MAX_SLUG_LENGTH) {
+            return List.of();
+        }
+        return tagMapper.searchPublicSlugs(slug);
+    }
+
     @Autowired
     private UserReadApi userReadApi;
 

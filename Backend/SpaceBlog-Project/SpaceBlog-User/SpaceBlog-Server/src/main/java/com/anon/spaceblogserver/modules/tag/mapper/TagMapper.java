@@ -9,6 +9,8 @@ import java.util.List;
 @Mapper
 public interface TagMapper {
 
+    List<String> searchPublicSlugs(@Param("keyword") String keyword);
+
     Tag selectBySlug(@Param("slug") String slug);
 
     /**

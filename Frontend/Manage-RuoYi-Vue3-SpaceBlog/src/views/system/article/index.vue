@@ -9,6 +9,14 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
+      <el-form-item label="作者" prop="authorName">
+        <el-input v-model.trim="queryParams.authorName" placeholder="输入部分用户名" clearable
+                  @keyup.enter="handleQuery" @clear="handleQuery" />
+      </el-form-item>
+      <el-form-item label="作者 ID" prop="userCreateBy">
+        <el-input v-model.trim="queryParams.userCreateBy" placeholder="精确匹配用户 ID" clearable
+                  @keyup.enter="handleQuery" @clear="handleQuery" />
+      </el-form-item>
       <el-form-item label="是否显示" prop="isShow">
         <el-select v-model="queryParams.isShow" placeholder="请选择是否显示" clearable style="width: 100px">
           <el-option
@@ -44,14 +52,6 @@
           <el-input
             v-model="queryParams.adminCreateBy"
             placeholder="请输入后台创建人ID"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item label="用户创建人ID" prop="userCreateBy">
-          <el-input
-            v-model="queryParams.userCreateBy"
-            placeholder="请输入用户创建人ID"
             clearable
             @keyup.enter="handleQuery"
           />
@@ -135,8 +135,19 @@
     <el-table v-loading="loading" :data="articleList" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="文章ID" align="center" prop="id" />
-      <el-table-column label="标题" align="center" prop="title" />
-      <el-table-column label="概要" align="center" prop="summary" />
+      <el-table-column label="标题" align="center" prop="title" min-width="160" show-overflow-tooltip />
+      <el-table-column label="作者" min-width="174">
+        <template #default="{ row }">
+          <template v-if="row.authorId != null">
+            <el-link type="primary" title="按该作者筛选" @click="filterAuthor(row.authorId)">
+              {{ row.authorName || '未知用户' }}
+            </el-link>
+            <div class="author-id">ID {{ row.authorId }}</div>
+          </template>
+          <span v-else>{{ row.adminCreateBy != null ? '后台发布' : '—' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="概要" align="center" prop="summary" min-width="140" show-overflow-tooltip />
       <el-table-column label="封面图 ID" align="center" prop="coverAssetId" />
       <el-table-column label="封面图 URL" align="center" prop="coverAssetUrl" width="100">
         <template #default="scope">
@@ -163,7 +174,6 @@
       </el-table-column>
       <el-table-column label="备注" align="center" prop="remark" />
       <el-table-column label="后台创建人ID" align="center" prop="adminCreateBy" />
-      <el-table-column label="用户创建人ID" align="center" prop="userCreateBy" />
       <el-table-column label="创建时间" align="center" prop="createTime" width="180">
         <template #default="scope">
           <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
@@ -239,29 +249,40 @@
     </el-dialog>
 
     <el-dialog v-model="commentsOpen" :title="'评论管理 · ' + selectedArticle.title" width="min(900px, 94vw)" append-to-body>
-      <el-table v-loading="commentsLoading" :data="comments" max-height="55vh" empty-text="暂无可管理的评论">
-        <el-table-column label="用户" width="130">
-          <template #default="{ row }">{{ row.username || row.userId }}</template>
-        </el-table-column>
-        <el-table-column label="评论内容" prop="content" min-width="200" />
-        <el-table-column label="发表时间" width="165">
-          <template #default="{ row }">{{ parseTime(row.createTime) }}</template>
-        </el-table-column>
-        <el-table-column label="状态" width="96">
-          <template #default="{ row }">
-            <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '正常' : '禁止展示' }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="110">
-          <template #default="{ row }">
-            <el-button link :type="row.status === 1 ? 'danger' : 'primary'" @click="toggleVisibility(row)">
-              {{ row.status === 1 ? '禁止展示' : '恢复展示' }}
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+      <div v-loading="commentsLoading" class="comment-list" ref="commentList">
+        <el-empty v-if="!commentsLoading && !comments.length" description="暂无可管理的评论" />
+        <article v-for="{ row, depth, quoted } in commentRows" :key="row.id"
+                 class="comment" :class="{ reply: depth, nested: depth > 1 }">
+          <el-avatar :size="depth ? 32 : 40" :src="row.avatarUrl">
+            {{ row.username?.slice(0, 1) || '用' }}
+          </el-avatar>
+          <div class="comment-body">
+            <header>
+              <strong :title="'用户 ID ' + row.userId">{{ row.username || '用户' + row.userId }}</strong>
+              <span v-if="row.parentId">回复
+                <span v-if="row.targetUserId" class="target">@{{ row.targetUsername || '用户' + row.targetUserId }}</span>
+                <span v-else>不可用的评论</span>
+              </span>
+              <el-tag v-if="row.status === 3" type="info" size="small">禁止展示</el-tag>
+              <el-tag v-else-if="row.parentStatus === 3" type="warning" size="small">上级已隐藏</el-tag>
+              <time>{{ parseTime(row.createTime) }}</time>
+            </header>
+            <blockquote v-if="quoted && row.parentPreview">{{ row.parentPreview }}</blockquote>
+            <div class="comment-text">{{ row.content }}</div>
+            <footer>
+              <span>赞 {{ row.likeCount || 0 }}</span>
+              <span>踩 {{ row.dislikeCount || 0 }}</span>
+              <span>回复 {{ row.replyCount || 0 }}</span>
+              <el-button link :type="row.status === 1 ? 'danger' : 'primary'" @click="toggleVisibility(row)">
+                {{ row.status === 1 ? '禁止展示' : '恢复展示' }}
+              </el-button>
+            </footer>
+          </div>
+        </article>
+      </div>
       <pagination v-if="commentTotal" :total="commentTotal" v-model:page="commentQuery.pageNum"
-                  v-model:limit="commentQuery.pageSize" @pagination="loadComments" />
+                  v-model:limit="commentQuery.pageSize" :auto-scroll="false" layout="total, prev, pager, next"
+                  :pager-count="5" @pagination="loadComments" />
     </el-dialog>
 
     <!-- 查看文章内容对话框 -->
@@ -286,6 +307,25 @@ const commentsLoading = ref(false)
 const commentTotal = ref(0)
 const commentQuery = reactive({ pageNum: 1, pageSize: 10 })
 let commentRequest = 0
+const commentList = ref(null)
+
+// 保留后端分页，同页回复跟随父评论，跨页回复单独展示原文摘要。
+const commentRows = computed(() => {
+  const byId = new Map(comments.value.map(row => [row.id, { row, children: [] }]))
+  const roots = []
+  for (const item of byId.values()) {
+    const parent = byId.get(item.row.parentId)
+    if (parent) parent.children.push(item)
+    else roots.push(item)
+  }
+  const rows = []
+  function append(item, depth) {
+    rows.push({ row: item.row, depth, quoted: depth === 0 && !!item.row.parentId })
+    item.children.forEach(child => append(child, depth + 1))
+  }
+  roots.forEach(item => append(item, 0))
+  return rows
+})
 
 function openComments(row) {
   selectedArticle.value = row
@@ -293,10 +333,10 @@ function openComments(row) {
   comments.value = []
   commentTotal.value = 0
   commentsOpen.value = true
-  loadComments()
+  loadComments(true)
 }
 
-async function loadComments() {
+async function loadComments(pageChange) {
   const current = ++commentRequest
   commentsLoading.value = true
   try {
@@ -304,6 +344,7 @@ async function loadComments() {
     if (current !== commentRequest) return
     comments.value = result.rows
     commentTotal.value = result.total
+    if (pageChange) commentList.value?.scrollTo(0, 0)
   } finally {
     if (current === commentRequest) commentsLoading.value = false
   }
@@ -347,6 +388,7 @@ const data = reactive({
   queryParams: {
     pageNum: 1,
     pageSize: 10,
+    authorName: null,
     title: null,
     summary: null,
     coverAssetId: null,
@@ -382,15 +424,15 @@ const { queryParams, form, rules } = toRefs(data)
 function getList() {
   loading.value = true
   queryParams.value.params = {}
-  if (null != daterangePublishedAt && '' != daterangePublishedAt) {
+  if (daterangePublishedAt.value?.length === 2) {
     queryParams.value.params["beginPublishedAt"] = daterangePublishedAt.value[0]
     queryParams.value.params["endPublishedAt"] = daterangePublishedAt.value[1]
   }
-  if (null != daterangeCreateTime && '' != daterangeCreateTime) {
+  if (daterangeCreateTime.value?.length === 2) {
     queryParams.value.params["beginCreateTime"] = daterangeCreateTime.value[0]
     queryParams.value.params["endCreateTime"] = daterangeCreateTime.value[1]
   }
-  if (null != daterangeUpdateTime && '' != daterangeUpdateTime) {
+  if (daterangeUpdateTime.value?.length === 2) {
     queryParams.value.params["beginUpdateTime"] = daterangeUpdateTime.value[0]
     queryParams.value.params["endUpdateTime"] = daterangeUpdateTime.value[1]
   }
@@ -434,6 +476,13 @@ function reset() {
     updateTime: null
   }
   proxy.resetForm("articleRef")
+}
+
+function filterAuthor(id) {
+  showSearch.value = true
+  queryParams.value.authorName = null
+  queryParams.value.userCreateBy = id
+  handleQuery()
 }
 
 /** 搜索按钮操作 */
@@ -526,6 +575,62 @@ getList()
 </script>
 
 <style scoped>
+.author-id, .comment header, .comment footer {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+.comment-list {
+  min-height: 120px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 0 12px;
+}
+.comment {
+  display: flex;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+.comment.reply {
+  margin-left: min(56px, 6vw);
+  padding: 12px 0;
+  border: 0;
+}
+.comment.nested { margin-left: min(104px, 12vw); }
+.comment-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.comment header, .comment footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.comment strong {
+  font-size: 14px;
+  color: var(--el-text-color-primary);
+}
+.comment time, .comment footer .el-button { margin-left: auto; }
+.comment time { font-size: 12px; }
+.target { color: var(--el-color-primary); }
+.comment blockquote {
+  margin: 8px 0;
+  padding: 6px 10px;
+  background: var(--el-fill-color-light);
+  border-left: 3px solid var(--el-border-color);
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+}
+.comment-text {
+  margin: 6px 0 10px;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--el-text-color-regular);
+}
+
 .content-preview {
   margin: 0;
   padding: 12px;

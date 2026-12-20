@@ -23,7 +23,7 @@
       <!-- 中间：桌面端搜索框 -->
       <div class="center desktop-only">
         <div class="header-search">
-          <SearchBox mode="compact" placeholder="搜索文章..." :search-types="headerSearchTypes" default-type="article" @search="onSearch" />
+          <SearchBox mode="compact" placeholder="搜索文章、用户、标签" @search="onSearch" />
         </div>
       </div>
 
@@ -121,7 +121,7 @@
         <div class="mobile-menu-content">
           <!-- 移动端搜索 -->
           <div class="mobile-search-section">
-            <SearchBox mode="compact" placeholder="搜索文章..." :search-types="headerSearchTypes" default-type="article" @search="onMobileSearch" />
+            <SearchBox mode="compact" placeholder="搜索文章、用户、标签" @search="onMobileSearch" />
           </div>
 
           <!-- 移动端导航 -->
@@ -194,7 +194,6 @@ import { openLogin, openRegister } from '@/utils/authModal'
 import { logout } from '@/api/auth'
 import { removeUserInfoItem } from '@/utils/Storage'
 import SearchBox from '@/components/search/SearchBox.vue'
-import type { SearchTypeOption } from '@/components/search/SearchBox.vue'
 import { getUnreadMessageCount } from '@/api/user/MessageApi'
 
 // ======================== 路由 & 状态 ========================
@@ -265,12 +264,6 @@ function handleButtonClick(text: string, event?: MouseEvent) {
 }
 
 // ======================== 搜索 ========================
-
-const headerSearchTypes: SearchTypeOption[] = [
-  { key: 'article', label: '文章', disabled: false },
-  { key: 'tag', label: '标签', disabled: false },
-  { key: 'user', label: '用户', disabled: false },
-]
 
 function onSearch(keyword: string, type?: string) {
   const query: Record<string, string> = { keyword }

@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -23,6 +24,11 @@ public class TagController extends BaseController {
 
     @Autowired
     private TagService tagService;
+
+    @GetMapping("/search")
+    public AjaxResult searchTags(@RequestParam("keyword") String keyword) {
+        return AjaxResult.success(tagService.searchTags(keyword));
+    }
 
     /**
      * 按标签过滤内容（游标分页）

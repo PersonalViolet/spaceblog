@@ -122,3 +122,10 @@ export function filterArticlesByTag(params: TagFilterQueryDTO): Promise<TagFilte
     method: 'get'
   })
 }
+
+export function searchTags(keyword: string): Promise<string[]> {
+  return request({
+    url: `${ApiPrefixConstant.TAG}${VersionConstant.V1}/search?${new URLSearchParams({ keyword })}`,
+    method: 'get'
+  })
+}
