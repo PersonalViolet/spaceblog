@@ -143,4 +143,10 @@ public class ArticleController extends BaseController {
         result.put("markdown", "![](" + url + ")");
         return AjaxResult.success(result);
     }
+
+    @DeleteMapping("/{articleId}")
+    public AjaxResult deleteArticle(@PathVariable("articleId") Long articleId) {
+        articleService.deleteArticle(articleId);
+        return AjaxResult.success();
+    }
 }

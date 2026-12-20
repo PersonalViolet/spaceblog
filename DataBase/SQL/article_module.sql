@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS x_article (
   likes BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '点赞数',
   stars BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '收藏数',
   views BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '浏览量',
+  deleted_at DATETIME DEFAULT NULL COMMENT '作者软删除时间（UTC）',
   is_show TINYINT NOT NULL DEFAULT 1 COMMENT '是否显示,0=隐藏,1=显示',
   status TINYINT NOT NULL DEFAULT 0 COMMENT '0=draft,1=published,2=archived',
   content_format ENUM('blocks','json', 'markdown') NOT NULL DEFAULT 'blocks',

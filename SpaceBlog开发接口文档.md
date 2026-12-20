@@ -792,9 +792,10 @@ Content-Type: application/json
 - **错误场景**：
   - 400：参数缺失（如未传 title）
 
-##### 3.4.2查询指定用户的公开文章群
+##### 3.4.2 查询指定用户的文章列表
 
-- **接口描述**：查询指定用户的公开文章群
+- 作者本人可查看自己的所有未删除文章，包括草稿及管理员隐藏的文章。当前用户由登录凭证确定。作者主页对 `isShow=0` 的记录标注“管理员已隐藏 · 仅自己可见”。
+- 其他用户和游客只能查看该作者已发布、允许展示且未删除的文章。首页、推荐、标签和站内搜索对所有人均只展示公开文章。
 - **请求 URL**：`/{userId}`
 - **请求方法**：GET
 - **请求头**：
@@ -990,8 +991,8 @@ Content-Type: application/json
 
 ##### 3.4.4修改指定文章状态
 
-- **接口描述**：修改指定文章的status字段，利用SpringSecurity校验操作者是否为作者本人，不是则非法。操作的表对象为x_article表
-- **请求 URL**：`/{userId}/{articleId}`
+- 仅作者可修改发布状态。管理员隐藏期间拒绝切换状态（403），已删除文章返回 404。
+- **请求 URL**：`/{userId}/{articleId}/status`
 - **请求方法**：patch
 - **请求头**：
   - 无
@@ -2231,15 +2232,27 @@ score = likes × 2 + stars × 3 + views × 0.5
 
 - **说明**：
   - `data` 为文章作者的用户 ID，可直接用于拼文章详情路由。
-  - 接口**复用了文章详情的可见性校验**：非发布状态（草稿等）的文章只有作者本人能查到作者 ID，其他人返回 403。这样该接口不会沦为「凭文章ID探测未发布文章作者」的入口。
+  - 接口**复用了文章详情的可见性校验**：非发布状态或管理员隐藏的文章只有作者本人能查到作者 ID，其他人返回 403。这样该接口不会沦为「凭文章ID探测未发布文章作者」的入口。
   - 消息中心点击消息时正是靠它拿到作者 ID，再跳转到 `/article/{authorId}/{articleId}`。
 
 - **错误场景**：
   - 400：`articleId` 为空
-  - 403：文章未发布且当前用户不是作者
+  - 403：文章未发布或管理员已隐藏，且当前用户不是作者
   - 404：文章不存在
 
 ##### 
+
+##### 管理员隐藏与恢复文章
+
+管端 `PUT /system/article` 沿用 `system:article:edit` 权限。将 `isShow` 从 1 改为 0 后，仅作者可通过个人主页和详情查看文章。恢复为 1 时按原发布状态决定可见范围，草稿仍仅作者可见。隐藏和恢复均通过同一事务向原作者的收件箱新增一条未读系统消息，包含文章标题和当前展示范围。消息使用 `senderId=-1`、`messageType=normal`、`targetType=article`、`targetId=文章 ID`。重复保存相同状态、无用户作者和历史隐藏记录不发送通知。
+
+##### 作者软删除文章
+
+`DELETE /api/article/v2/{articleId}`，无需请求体。登录作者可删除自己的公开文章、草稿和管理员隐藏的文章。成功返回 `{"code":200,"msg":"操作成功"}`，未登录返回 401，非作者返回 403，文章不存在或重复删除返回 404。
+
+删除记录在 `x_article.deleted_at`（UTC）。保留正文、评论、标签及资源，文章从列表和搜索中移除，作者也无法查看详情、编辑、互动或恢复展示。文章详情、作者反查、评论列表及互动均按数据库最新可见性校验。旧收件箱消息保留，目标文章删除后无法打开。
+
+已有数据库先执行 `DataBase/SQL/article_soft_delete.sql`，再部署两端后端和用户端前端。新库使用更新后的 `article_module.sql`。回滚先备份删除记录及原状态，将已删除文章转私密并隐藏，回退应用后再按脚本注释移除列，避免旧版重新公开。
 
 ##### 统一Url前缀 -> `/api/article/v2`
 
@@ -2379,7 +2392,7 @@ coverImage: (binary, optional)
 
 ##### 3.4.9 查询指定 Markdown 文章（v2）
 
-- **接口描述**：查询指定 Markdown 格式的文章详情。后端通过 `x_article` 表查找文章数据，校验 `status` 字段：若不为 1（已发布），则只有文章作者本人可查看。通过 `x_article_content` 表获取 Markdown 原文，通过 `x_article_tag` + `x_tag` 获取标签列表。与 v1 接口的区别：v2 返回 `contentMd`（Markdown 字符串）而非 `articleBlockVO`（Block 数组）。前端需使用 `markdown-it` + `highlight.js` 将 Markdown 渲染为 HTML 展示。
+- **接口描述**：查询指定 Markdown 格式的文章详情。后端通过 `x_article` 表查找文章数据，已删除返回 404。仅当 `status=1` 且 `isShow=1` 时公开，否则仅作者可查看。即使正文命中缓存，权限和 `isOwner` 仍按数据库作者与登录用户判定。通过 `x_article_content` 表获取 Markdown 原文，通过 `x_article_tag` + `x_tag` 获取标签列表。与 v1 接口的区别：v2 返回 `contentMd`（Markdown 字符串）而非 `articleBlockVO`（Block 数组）。前端需使用 `markdown-it` + `highlight.js` 将 Markdown 渲染为 HTML 展示。
 - **请求 URL**：`/{userId}/{articleId}`
 - **请求方法**：GET
 - **请求头**：无
@@ -2457,7 +2470,7 @@ GET /api/article/v2/1/4
 
 - **错误场景**：
   - 400：参数缺失（如未传 userId / articleId）
-  - 403：文章为草稿/仅自己可见且当前用户非作者
+  - 403：文章为草稿或管理员已隐藏，且当前用户非作者
   - 404：文章不存在
 
 ---
@@ -2556,7 +2569,7 @@ articleMarkdownDraftDTOJSON: {
 | 500    | 服务器内部错误                 |
 
 - **业务逻辑说明**：
-  - 仅文章作者可编辑自己的文章，通过 `user_create_by` 字段校验
+  - 仅文章作者可编辑自己的未删除文章，通过 `user_create_by` 字段校验。管理员隐藏期间可保存修改，传 `isPublished=true` 返回 403
   - `isPublished = true` 时：若文章之前未发布，设置 `published_at` 为当前时间；若已发布，保留原有发布时间
   - `isPublished = false/null` 时：保留文章原有状态不变
   - `coverImage` 不传或为空时保留原封面图，传入新文件时上传到 OSS 并替换
@@ -2586,7 +2599,7 @@ articleMarkdownDraftDTOJSON: {
 
 ##### [3.5.1] 文章搜索
 
-- **接口描述**：通过 Meilisearch 对文章进行全文搜索，支持对 `title`（标题）和 `summary`（摘要）字段进行全文检索，返回高亮匹配结果。支持按相关度、创建时间、浏览量、点赞量排序，使用 `offset/limit` 偏移分页。仅返回已发布（`status=1`）且可见（`isShow=1`）的文章。
+- **接口描述**：通过 Meilisearch 对文章进行全文搜索，支持对 `title`（标题）和 `summary`（摘要）字段进行全文检索，返回高亮匹配结果。支持按相关度、创建时间、浏览量、点赞量排序，使用 `offset/limit` 偏移分页。返回前按 MySQL 批量复核，仅返回已发布（`status=1`）、可见（`isShow=1`）且未删除的文章。恢复展示后需等待索引同步才能重新搜到，命中总数为估算值。
 
   - 涉及 Meilisearch 索引：`article`
   - 涉及 Document 类：`ArticleDocument`
@@ -2699,7 +2712,7 @@ articleMarkdownDraftDTOJSON: {
   | data.records[].publishedAt      | String(ISO8601) | 发布时间                                                     |
   | data.records[].highlightTitle   | String\|null    | 高亮标题，匹配关键词用 `<em>` 标签包裹，无匹配时为 null      |
   | data.records[].highlightSummary | String\|null    | 高亮摘要，匹配关键词用 `<em>` 标签包裹，无匹配时为 null      |
-  | data.offset                     | Integer         | 下一页偏移量（当前 offset + 返回条数），翻页时作为 offset 参数回传 |
+  | data.offset                     | Integer         | 下一页偏移量（当前 offset + 索引扫描条数），翻页时作为 offset 参数回传 |
   | data.hasMore                    | Boolean         | 是否还有更多结果，false 表示已加载全部                         |
 
   **关键词为空时的响应**

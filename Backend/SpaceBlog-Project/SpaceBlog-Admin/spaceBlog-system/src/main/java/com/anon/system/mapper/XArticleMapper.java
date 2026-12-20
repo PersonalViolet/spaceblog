@@ -67,4 +67,8 @@ public interface XArticleMapper
                                 @Param("visible") boolean visible);
 
     int adjustParentReplyCount(@Param("id") Long id, @Param("delta") int delta);
+
+    XArticle lockArticle(@Param("id") String id);
+
+    int notifyVisibility(@Param("id") String id);
 }

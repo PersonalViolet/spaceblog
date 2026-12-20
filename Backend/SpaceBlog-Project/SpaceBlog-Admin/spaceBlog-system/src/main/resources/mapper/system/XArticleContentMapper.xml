@@ -19,6 +19,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectXArticleContentByArticleId" parameterType="Long" resultMap="XArticleContentResult">
         <include refid="selectXArticleContentVo"/>
         where article_id = #{articleId}
+          and exists (select 1 from x_article where id = #{articleId} and deleted_at is null)
     </select>
 
     <insert id="insertXArticleContent" parameterType="XArticleContent" useGeneratedKeys="true" keyProperty="id">

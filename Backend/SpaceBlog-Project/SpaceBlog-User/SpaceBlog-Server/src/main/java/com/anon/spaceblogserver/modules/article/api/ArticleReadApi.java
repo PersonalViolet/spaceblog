@@ -18,4 +18,6 @@ public interface ArticleReadApi {
      * @return 包含 username 的文章列表
      */
     List<ArticleWithUsernameVO> getArticlesForEsSync(Instant lastSyncTime, List<Long> failedIds);
+
+    List<Long> getPublicIds(List<Long> ids);
 }

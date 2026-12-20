@@ -34,7 +34,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="selectXArticleList" parameterType="XArticle" resultMap="XArticleResult">
         <include refid="selectXArticleVo"/>
-        <where>  
+        <where>
+            deleted_at IS NULL
             <if test="title != null  and title != ''"> and title = #{title}</if>
             <if test="summary != null  and summary != ''"> and summary = #{summary}</if>
             <if test="coverAssetId != null  and coverAssetId != ''"> and cover_asset_id = #{coverAssetId}</if>
@@ -55,7 +56,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     
     <select id="selectXArticleById" parameterType="String" resultMap="XArticleResult">
         <include refid="selectXArticleVo"/>
-        where id = #{id}
+        where id = #{id} and deleted_at is null
     </select>
 
     <insert id="insertXArticle" parameterType="XArticle" useGeneratedKeys="true" keyProperty="id">
@@ -130,15 +131,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="userUpdateBy != null">user_update_by = #{userUpdateBy},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
         </trim>
-        where id = #{id}
+        where id = #{id} and deleted_at is null
     </update>
 
     <delete id="deleteXArticleById" parameterType="String">
-        delete from x_article where id = #{id}
+        delete from x_article where id = #{id} and deleted_at is null
     </delete>
 
     <delete id="deleteXArticleByIds" parameterType="String">
-        delete from x_article where id in 
+        delete from x_article where deleted_at is null and id in
         <foreach item="id" collection="array" open="(" separator="," close=")">
             #{id}
         </foreach>
@@ -165,4 +166,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         SET p.reply_count = GREATEST(COALESCE(p.reply_count, 0) + #{delta}, 0), p.update_time = NOW()
         WHERE c.id = #{id}
     </update>
+    <select id="lockArticle" resultMap="XArticleResult">
+        <include refid="selectXArticleVo"/>
+        WHERE id = #{id} AND deleted_at IS NULL FOR UPDATE
+    </select>
+
+    <insert id="notifyVisibility">
+        INSERT INTO x_user_message (user_id, sender_id, message_type, target_type, target_id, title, content)
+        SELECT user_create_by, -1, 'normal', 'article', id,
+               IF(is_show = 0, '文章已被管理员隐藏', '管理员已恢复文章展示'),
+               CONCAT('你的文章《', title, '》',
+                   IF(is_show = 0, '已被后台管理员隐藏，仅自己可见。',
+                      IF(status = 1, '已由后台管理员恢复展示，现已公开。', '已解除后台展示限制，当前仍仅自己可见。')))
+        FROM x_article WHERE id = #{id} AND user_create_by IS NOT NULL
+    </insert>
 </mapper>

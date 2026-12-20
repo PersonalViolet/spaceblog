@@ -52,7 +52,7 @@ public interface ArticleMapper {
     Article selectArticleById(@Param("id") Long id);
 
     /**
-     * 查询全部文章 ID（含草稿/归档/已删除等所有状态）
+     * 查询未删除文章的 ID（含草稿和归档）
      * <p>用于启动时全量初始化文章布隆过滤器</p>
      *
      * @return 全部文章 ID 列表
@@ -171,6 +171,8 @@ public interface ArticleMapper {
     List<ArticleFeedVO> selectRecommendedArticlesCursor(@Param("lastScore") Long lastScore,
                                                           @Param("lastId") Long lastId,
                                                           @Param("limit") Integer limit);
+
+    int softDeleteArticle(@Param("articleId") Long articleId, @Param("userId") Long userId);
+
+    List<Long> selectPublicIds(@Param("ids") List<Long> ids);
 }
-
-

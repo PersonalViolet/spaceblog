@@ -13,7 +13,8 @@
         <el-button @click="handleSave(false)" :loading="saving">
           保存草稿
         </el-button>
-        <el-button type="primary" @click="handleSave(true)" :loading="saving">
+        <el-tag v-if="hiddenByAdmin" type="warning">管理员已隐藏 · 仅自己可见</el-tag>
+        <el-button v-else type="primary" @click="handleSave(true)" :loading="saving">
           发布
         </el-button>
       </div>
@@ -312,6 +313,7 @@ const userStore = useUserStore()
 const editingArticleId = ref<number | null>(null)
 const editingUserId = ref<number | null>(null)
 const loadingArticle = ref(false)
+const hiddenByAdmin = ref(false)
 const isEditMode = computed(() => editingArticleId.value !== null)
 
 // 从路由 query 中获取编辑参数
@@ -539,6 +541,7 @@ async function loadExistingArticle(userId: number, articleId: number) {
   try {
     const detail = await getMarkdownArticleDetail(userId, articleId)
 
+    hiddenByAdmin.value = detail.article.isShow === 0
     articleTitle.value = detail.article.title || ''
     articleSummary.value = detail.article.summary || ''
     articleTags.value = detail.tagVOs?.map((t) => t.displayName) || []

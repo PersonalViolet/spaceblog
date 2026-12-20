@@ -533,6 +533,7 @@ function toPreviewItem(article: Article): ArticlePreviewItem {
   return {
     id: article.id,
     title: article.title,
+    hiddenByAdmin: isSelf.value && article.isShow === 0,
     summary: article.summary,
     coverAssetUrl: article.coverAssetUrl,
     userCreateBy: article.userCreateBy,

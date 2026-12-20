@@ -70,7 +70,7 @@
         WHERE t.slug = #{slug}
           AND t.status = 1
           AND a.status = 1
-          AND a.is_show = 1
+          AND a.is_show = 1 AND a.deleted_at IS NULL
         <if test="lastCreateTime != null and lastId != null">
             AND (
                 a.create_time &lt; #{lastCreateTime}
@@ -113,7 +113,7 @@
         WHERE t.slug = #{slug}
           AND t.status = 1
           AND a.status = 1
-          AND a.is_show = 1
+          AND a.is_show = 1 AND a.deleted_at IS NULL
         <if test="lastLikes != null and lastId != null">
             AND (
                 CAST(IFNULL(a.likes, '0') AS SIGNED) &lt; #{lastLikes}

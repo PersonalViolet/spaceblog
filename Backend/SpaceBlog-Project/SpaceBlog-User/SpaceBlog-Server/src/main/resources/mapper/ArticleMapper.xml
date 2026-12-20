@@ -170,7 +170,7 @@
             update_time
         FROM x_article
         WHERE user_create_by = #{userId}
-        AND is_show = 1
+        AND deleted_at IS NULL
     </select>
 
     <select id="selectPublicArticlesByUserId" resultMap="ArticleWithUsernameResultMap">
@@ -198,6 +198,7 @@
             update_time
         FROM x_article
         WHERE user_create_by = #{userId}
+          AND deleted_at IS NULL
           AND is_show = 1
           AND status = 1
     </select>
@@ -227,7 +228,7 @@
             update_time
         FROM x_article
         WHERE user_create_by = #{userId}
-          AND is_show = 0
+          AND deleted_at IS NOT NULL
     </select>
 
     <!-- 查询指定用户的文章总数 -->
@@ -235,7 +236,8 @@
         SELECT COUNT(*)
         FROM x_article
         WHERE (user_create_by = #{userId} OR admin_create_by = #{userId})
-        AND is_show = 1
+        AND deleted_at IS NULL
+          AND is_show = 1
         AND status = 1
     </select>
 
@@ -267,6 +269,7 @@
         FROM x_article a
                  LEFT JOIN x_user_profiles up ON a.user_create_by = up.user_id
         WHERE user_create_by = #{userId}
+          AND deleted_at IS NULL
           AND is_show = 1
           AND status = 1
     </select>
@@ -307,7 +310,7 @@
             user_update_by,
             update_time
         FROM x_article
-        WHERE id = #{id}
+        WHERE id = #{id} AND deleted_at IS NULL
     </select>
 
     <select id="selectArticleBlocksWithUrlByArticleId" resultMap="ArticleBlockVOResultMap">
@@ -327,6 +330,17 @@
         ORDER BY b.seq ASC
     </select>
 
+    <update id="softDeleteArticle">
+        UPDATE x_article SET deleted_at = UTC_TIMESTAMP(), user_update_by = #{userId}, update_time = UTC_TIMESTAMP()
+        WHERE id = #{articleId} AND user_create_by = #{userId} AND deleted_at IS NULL
+    </update>
+
+    <select id="selectPublicIds" resultType="long">
+        SELECT id FROM x_article WHERE deleted_at IS NULL AND status = 1 AND is_show = 1
+        AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
     <update id="updateArticleStatus">
         UPDATE x_article
         SET status = #{status},
@@ -335,7 +349,7 @@
                                    THEN UTC_TIMESTAMP()
                                ELSE published_at
                 END
-        WHERE id = #{articleId}
+        WHERE id = #{articleId} AND deleted_at IS NULL AND is_show = 1
     </update>
 
     <update id="batchUpdateArticleViews" parameterType="map">
@@ -362,7 +376,7 @@
             a.likes,
             a.stars,
             a.views,
-            a.is_show,
+            IF(a.deleted_at IS NULL, a.is_show, 0) AS is_show,
             a.status,
             a.content_format,
             a.content_json,
@@ -380,7 +394,7 @@
         LEFT JOIN x_user_profiles up ON a.user_create_by = up.user_id
         <where>
             <if test="lastSyncTime != null">
-                a.update_time &gt; #{lastSyncTime}
+                a.update_time &gt;= #{lastSyncTime}
             </if>
             <if test="failedIds != null and failedIds.size() > 0">
                 OR a.id IN
@@ -443,7 +457,7 @@
             remark          = #{remark},
             user_update_by  = #{userUpdateBy},
             update_time     = #{updateTime}
-        WHERE id = #{id}
+        WHERE id = #{id} AND deleted_at IS NULL
     </update>
 
     <!-- 更新文章 Markdown 内容（v2 编辑接口使用） -->
@@ -512,7 +526,7 @@
             SUM(a.likes) AS likeCount,
             SUM(a.stars) AS starCount
         FROM x_article a
-        WHERE a.user_create_by IS NOT NULL
+        WHERE a.deleted_at IS NULL AND a.user_create_by IS NOT NULL
           AND a.user_create_by IN (
             SELECT DISTINCT t.user_create_by
             FROM x_article t
@@ -592,7 +606,7 @@
         FROM x_article a
         LEFT JOIN x_user_profiles up ON a.user_create_by = up.user_id
         WHERE a.status = 1
-          AND a.is_show = 1
+          AND a.is_show = 1 AND a.deleted_at IS NULL
         <if test="lastPublishedAt != null and lastId != null">
             AND (
                 a.published_at &lt; #{lastPublishedAt}
@@ -637,7 +651,7 @@
         FROM x_article a
         LEFT JOIN x_user_profiles up ON a.user_create_by = up.user_id
         WHERE a.status = 1
-          AND a.is_show = 1
+          AND a.is_show = 1 AND a.deleted_at IS NULL
         <if test="lastScore != null and lastId != null">
             AND (
                 (COALESCE(a.likes, 0) * 2 + COALESCE(a.stars, 0) * 3 + COALESCE(a.views, 0) * 0.5) &lt; #{lastScore}
@@ -650,7 +664,7 @@
 
     <!-- 查询全部文章 ID（用于启动时初始化布隆过滤器，含所有状态） -->
     <select id="selectAllArticleIds" resultType="java.lang.Long">
-        SELECT id FROM x_article
+        SELECT id FROM x_article WHERE deleted_at IS NULL
     </select>
 </mapper>
 

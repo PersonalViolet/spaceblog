@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
  * 文章 Meilisearch 同步定时任务
  * <p>
  * 每5分钟执行一次：
- * 1. 从 MySQL 读取 update_time > lastSyncTime 的增量文章，以及上次写入失败的文章
+ * 1. 从 MySQL 读取 update_time >= lastSyncTime 的增量文章，以及上次写入失败的文章
  * 2. 批量写入 Meilisearch
  * 3. 批量写入失败则逐条重试，单条失败的 ID 记入 Redis Set，下次调度重试
  */
@@ -46,6 +46,8 @@ public class ArticleMeiliSyncScheduler {
         log.info("开始执行文章 Meilisearch 同步任务...");
 
         // 1. 从 Redis 读取上次同步时间
+        // 以查询前的时间为界，避免同步过程中恢复的文章被跳过。DATETIME 精度为秒。
+        Instant syncStart = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
         Instant lastSyncTime = getLastSyncTime();
 
         // 2. 从 Redis Set 读取上次失败的文章 ID
@@ -55,7 +57,7 @@ public class ArticleMeiliSyncScheduler {
         List<ArticleWithUsernameVO> articles = articleReadApi.getArticlesForEsSync(lastSyncTime, failedIds);
         if (articles == null || articles.isEmpty()) {
             log.info("无需同步的文章数据，任务结束。");
-            updateLastSyncTime();
+            updateLastSyncTime(syncStart);
             return;
         }
 
@@ -70,7 +72,7 @@ public class ArticleMeiliSyncScheduler {
         List<Long> newFailedIds = batchSaveToMeilisearch(documents);
 
         // 6. 更新 Redis 状态
-        updateSyncState(failedIds, newFailedIds);
+        updateSyncState(failedIds, newFailedIds, syncStart);
 
         log.info("文章 Meilisearch 同步任务执行完成。成功: {}, 失败: {}",
                 documents.size() - newFailedIds.size(), newFailedIds.size());
@@ -133,7 +135,7 @@ public class ArticleMeiliSyncScheduler {
      * 2. 写入新的失败 ID
      * 3. 更新同步时间戳
      */
-    private void updateSyncState(List<Long> oldFailedIds, List<Long> newFailedIds) {
+    private void updateSyncState(List<Long> oldFailedIds, List<Long> newFailedIds, Instant syncStart) {
         // 清除旧的失败集合中已成功的 ID
         if (!oldFailedIds.isEmpty()) {
             List<Long> succeededIds = oldFailedIds.stream()
@@ -156,16 +158,16 @@ public class ArticleMeiliSyncScheduler {
         }
 
         // 更新同步时间戳
-        updateLastSyncTime();
+        updateLastSyncTime(syncStart);
     }
 
     /**
-     * 更新 Redis 中的同步时间戳为当前时间
+     * 保存本轮查询的起始时间
      */
-    private void updateLastSyncTime() {
+    private void updateLastSyncTime(Instant syncStart) {
         stringRedisTemplate.opsForValue().set(
                 SearchRedisKeyConstants.MEILI_SYNC_LAST_TIME,
-                Instant.now().toString()
+                syncStart.toString()
         );
     }
 

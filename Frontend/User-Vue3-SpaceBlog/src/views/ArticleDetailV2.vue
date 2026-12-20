@@ -100,7 +100,8 @@
             <!-- 作者操作 -->
             <div class="owner-actions" v-if="isOwner">
               <el-button text type="primary" @click="goToEdit($event)">编辑</el-button>
-              <el-dropdown @command="handleStatusChange">
+              <el-tag v-if="article.isShow === 0" type="warning">管理员已隐藏 · 仅自己可见</el-tag>
+              <el-dropdown v-else @command="handleStatusChange">
                 <el-button text type="info">
                   {{ statusLabel }}
                   <el-icon><ArrowDown /></el-icon>
@@ -113,6 +114,7 @@
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
+              <DeleteArticleButton :article-id="article.id" />
             </div>
 
             <!-- 封面图 -->
@@ -206,6 +208,7 @@
 </template>
 
 <script setup lang="ts">
+import DeleteArticleButton from '@/components/DeleteArticleButton.vue'
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSmartNavigate } from '@/composables/useSmartNavigate'
@@ -625,6 +628,8 @@ watch(() => route.params.articleId, () => {
 
 .owner-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-bottom: 16px;
   padding-bottom: 16px;

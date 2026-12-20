@@ -21,6 +21,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import com.anon.spaceblogserver.modules.article.api.ArticleReadApi;
 
 /**
  * 文章搜索服务实现（基于 Meilisearch）
@@ -34,6 +36,16 @@ import java.util.Map;
 public class ArticleSearchServiceImpl implements ArticleSearchService {
 
     private final Client meilisearchClient;
+    private final ArticleReadApi articleReadApi;
+
+    // 索引异步更新，返回前批量排除已隐藏、转私密或已删除的文章。
+    private Set<Long> publicIds(com.meilisearch.sdk.model.SearchResult result) {
+        List<Long> ids = new ArrayList<>();
+        for (Map<String, Object> hit : result.getHits()) {
+            ids.add(toLong(hit.get("id")));
+        }
+        return Set.copyOf(articleReadApi.getPublicIds(ids));
+    }
 
     /**
      * 获取 article 索引实例
@@ -111,7 +123,9 @@ public class ArticleSearchServiceImpl implements ArticleSearchService {
                     (com.meilisearch.sdk.model.SearchResult) getIndex().search(request);
 
             List<ArticleDocument> list = new ArrayList<>();
+            Set<Long> visible = publicIds(result);
             for (Map<String, Object> hit : result.getHits()) {
+                if (!visible.contains(toLong(hit.get("id")))) continue;
                 list.add(mapToDocument(hit));
             }
             return list;
@@ -139,7 +153,9 @@ public class ArticleSearchServiceImpl implements ArticleSearchService {
                     (com.meilisearch.sdk.model.SearchResult) getIndex().search(request);
 
             List<ArticleDocument> list = new ArrayList<>();
+            Set<Long> visible = publicIds(result);
             for (Map<String, Object> hit : result.getHits()) {
+                if (!visible.contains(toLong(hit.get("id")))) continue;
                 list.add(mapToDocument(hit));
             }
             return list;
@@ -191,58 +207,68 @@ public class ArticleSearchServiceImpl implements ArticleSearchService {
                 break;
         }
 
-        // 3. 执行搜索
-        com.meilisearch.sdk.model.SearchResult result;
-        try {
-            result = (com.meilisearch.sdk.model.SearchResult) getIndex().search(request);
-        } catch (MeilisearchException e) {
-            log.error("Meilisearch 搜索失败，keyword: {}", keyword, e);
-            return new ArticleSearchResultVO(0L, Collections.emptyList(), offset, false);
-        }
-
-        // 4. 映射结果
+        // 按实际扫描条数推进游标。整页都被过滤时继续取下一页。
         List<ArticleSearchVO> records = new ArrayList<>();
-        for (Map<String, Object> hit : result.getHits()) {
-            ArticleSearchVO vo = new ArticleSearchVO();
-            vo.setId(toLong(hit.get("id")));
-            vo.setTitle((String) hit.get("title"));
-            vo.setSummary((String) hit.get("summary"));
-            vo.setCoverAssetId(toLong(hit.get("coverAssetId")));
-            vo.setCoverAssetUrl((String) hit.get("coverAssetUrl"));
-            vo.setLikes(toLong(hit.get("likes")));
-            vo.setStars(toLong(hit.get("stars")));
-            vo.setViews(toLong(hit.get("views")));
-            vo.setAuthorId(toLong(hit.get("authorId")));
-            vo.setAuthor((String) hit.get("author"));
-            vo.setCreateTime(parseInstant(hit.get("createTime")));
-            vo.setPublishedAt(parseInstant(hit.get("publishedAt")));
-
-            // 高亮字段：从 _formatted 中提取，仅当包含 <em> 标签时才赋值
-            @SuppressWarnings("unchecked")
-            Map<String, Object> formatted = (Map<String, Object>) hit.get("_formatted");
-            if (formatted != null) {
-                String hlTitle = (String) formatted.get("title");
-                if (hlTitle != null && hlTitle.contains("<em>")) {
-                    vo.setHighlightTitle(hlTitle);
-                }
-                String hlSummary = (String) formatted.get("summary");
-                if (hlSummary != null && hlSummary.contains("<em>")) {
-                    vo.setHighlightSummary(hlSummary);
+        int nextOffset = offset;
+        long totalHits;
+        boolean hasMore;
+        do {
+            com.meilisearch.sdk.model.SearchResult result;
+            try {
+                request.setOffset(nextOffset);
+                result = (com.meilisearch.sdk.model.SearchResult) getIndex().search(request);
+            } catch (MeilisearchException e) {
+                log.error("Meilisearch 搜索失败，keyword: {}", keyword, e);
+                return new ArticleSearchResultVO(0L, Collections.emptyList(), offset, false);
+            }
+            Set<Long> visible = publicIds(result);
+            for (Map<String, Object> hit : result.getHits()) {
+                if (visible.contains(toLong(hit.get("id")))) {
+                    records.add(toSearchVO(hit));
                 }
             }
-
-            records.add(vo);
-        }
-
-        // 5. 计算分页信息
-        long totalHits = result.getEstimatedTotalHits();
-        int nextOffset = offset + records.size();
-        boolean hasMore = nextOffset < totalHits && records.size() >= limit;
+            int scanned = result.getHits().size();
+            nextOffset += scanned;
+            totalHits = Math.max(0L, result.getEstimatedTotalHits() - (nextOffset - offset - records.size()));
+            hasMore = scanned >= limit && nextOffset < result.getEstimatedTotalHits();
+        } while (records.isEmpty() && hasMore);
 
         log.info("Meilisearch 搜索结果 -> keyword={}, total={}, offset={}, nextOffset={}, hasMore={}",
                 keyword, totalHits, offset, nextOffset, hasMore);
 
         return new ArticleSearchResultVO(totalHits, records, nextOffset, hasMore);
+    }
+
+    private ArticleSearchVO toSearchVO(Map<String, Object> hit) {
+        ArticleSearchVO vo = new ArticleSearchVO();
+        vo.setId(toLong(hit.get("id")));
+        vo.setTitle((String) hit.get("title"));
+        vo.setSummary((String) hit.get("summary"));
+        vo.setCoverAssetId(toLong(hit.get("coverAssetId")));
+        vo.setCoverAssetUrl((String) hit.get("coverAssetUrl"));
+        vo.setLikes(toLong(hit.get("likes")));
+        vo.setStars(toLong(hit.get("stars")));
+        vo.setViews(toLong(hit.get("views")));
+        vo.setAuthorId(toLong(hit.get("authorId")));
+        vo.setAuthor((String) hit.get("author"));
+        vo.setCreateTime(parseInstant(hit.get("createTime")));
+        vo.setPublishedAt(parseInstant(hit.get("publishedAt")));
+
+        // 高亮字段：从 _formatted 中提取，仅当包含 <em> 标签时才赋值
+        @SuppressWarnings("unchecked")
+        Map<String, Object> formatted = (Map<String, Object>) hit.get("_formatted");
+        if (formatted != null) {
+            String hlTitle = (String) formatted.get("title");
+            if (hlTitle != null && hlTitle.contains("<em>")) {
+                vo.setHighlightTitle(hlTitle);
+            }
+            String hlSummary = (String) formatted.get("summary");
+            if (hlSummary != null && hlSummary.contains("<em>")) {
+                vo.setHighlightSummary(hlSummary);
+            }
+        }
+
+        return vo;
     }
 
     // ==================== 私有工具方法 ====================

@@ -19,4 +19,9 @@ public class ArticleApiImpl implements ArticleApi {
     public List<ArticleWithUsernameVO> getArticlesForEsSync(Instant lastSyncTime, List<Long> failedIds) {
         return articleService.selectArticlesForEsSync(lastSyncTime, failedIds);
     }
+
+    @Override
+    public List<Long> getPublicIds(List<Long> ids) {
+        return articleService.getPublicIds(ids);
+    }
 }

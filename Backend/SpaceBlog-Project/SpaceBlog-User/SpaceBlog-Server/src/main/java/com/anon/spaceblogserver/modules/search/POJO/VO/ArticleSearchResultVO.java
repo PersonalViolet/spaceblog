@@ -25,7 +25,7 @@ public class ArticleSearchResultVO {
     private List<ArticleSearchVO> records;
 
     /**
-     * 下一页偏移量（当前 offset + 当前返回条数），前端回传即可翻页
+     * 下一页偏移量（当前 offset + 索引扫描条数），前端回传即可翻页
      */
     private Integer offset;
 

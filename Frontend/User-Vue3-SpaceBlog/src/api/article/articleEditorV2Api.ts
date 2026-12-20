@@ -117,3 +117,7 @@ export async function updateMarkdownArticle(
     headers: { 'Content-Type': 'multipart/form-data' },
   })
 }
+
+export async function deleteArticle(articleId: number): Promise<void> {
+  await request.delete(`${BASE}/${articleId}`)
+}

@@ -239,7 +239,8 @@ public interface ArticleService {
      * @return 游标分页结果（包含文章列表和下一页游标）
      */
     ArticleCursorPageVO<ArticleFeedVO> getArticleFeed(ArticleFeedQueryDTO queryDTO);
+
+    void deleteArticle(Long articleId);
+
+    List<Long> getPublicIds(List<Long> ids);
 }
-
-
-

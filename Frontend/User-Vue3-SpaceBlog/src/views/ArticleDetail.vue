@@ -82,7 +82,8 @@
                 <!-- Owner 操作区 -->
                 <div v-if="articleDetail.isOwner" class="owner-actions">
                   <el-button type="primary" :icon="Edit" circle @click="handleEdit($event)" title="编辑文章" />
-                  <el-dropdown @command="handleVisibilityChange">
+                  <el-tag v-if="articleDetail.article.isShow === 0" type="warning">管理员已隐藏 · 仅自己可见</el-tag>
+                  <el-dropdown v-else @command="handleVisibilityChange">
                     <el-button>
                       {{ articleDetail.article.status === 1 ? '公开' : '私密' }}
                       <el-icon class="el-icon--right"><ArrowDown /></el-icon>
@@ -94,6 +95,7 @@
                       </el-dropdown-menu>
                     </template>
                   </el-dropdown>
+                  <DeleteArticleButton :article-id="articleDetail.article.id" />
                 </div>
               </div>
 
@@ -162,6 +164,7 @@
 </template>
 
 <script lang="ts" setup>
+import DeleteArticleButton from '@/components/DeleteArticleButton.vue'
 import { ref, computed, onMounted, nextTick, onUnmounted, watch, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSmartNavigate } from '@/composables/useSmartNavigate'
@@ -485,9 +488,9 @@ function handleEdit(event?: MouseEvent) {
 async function handleVisibilityChange(command: number) {
   // TODO: 调用 API 更新文章可见性
   if (articleDetail.value && articleDetail.value.article) {
-    articleDetail.value.article.status = command
     try {
       await updateArticleStatus(userId, articleId, command)
+      articleDetail.value.article.status = command
       ElMessage.success(`已切换为${command === 1 ? '公开' : '仅自己可见'}`)
     } catch (error: any) {
       console.error('Failed to update article status:', error)
@@ -853,6 +856,7 @@ onUnmounted(() => {
 
 .owner-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }

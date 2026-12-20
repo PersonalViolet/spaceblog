@@ -2,6 +2,7 @@
   <article class="apc-card" @click="handleClick">
     <div class="apc-body">
       <div class="apc-text">
+        <el-tag v-if="article.hiddenByAdmin" size="small" type="warning">管理员已隐藏 · 仅自己可见</el-tag>
         <h3 class="apc-title" v-html="displayTitle"></h3>
         <p class="apc-summary" v-html="displaySummary"></p>
 
@@ -56,6 +57,7 @@ import { formatDate } from '@/utils/format-date'
 /** 通用的文章预览数据接口，兼容搜索、标签筛选、个人文章列表等多种数据源 */
 export interface ArticlePreviewItem {
   id: number | string
+  hiddenByAdmin?: boolean
   title?: string | null
   summary?: string | null
   coverAssetUrl?: string | null

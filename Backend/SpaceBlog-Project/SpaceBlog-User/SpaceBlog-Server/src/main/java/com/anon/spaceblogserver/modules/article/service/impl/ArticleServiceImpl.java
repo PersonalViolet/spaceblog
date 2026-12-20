@@ -372,58 +372,22 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     @Deprecated
     public ArticleDetailVO getArticleByArticleId(Long userId, Long articleId) {
-        // 0. 优先读取热点缓存（缓存频繁被访问的文章，减轻数据库压力）
+        if (!articleBloomFilterService.maybeContains(articleId)) {
+            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
+        }
+        // 管端使用独立 Redis，权限与作者信息始终以 MySQL 为准。
+        Article article = requireReadableArticle(articleId);
+        boolean isOwner = isAuthor(article, userReadApi.getCurrentUserId());
         ArticleHotCacheData cacheData = articleCacheService.get(articleId);
         if (cacheData != null) {
-            // 缓存中不含 isOwner，按当前请求用户动态计算；同时基于缓存数据再次校验权限
-            Article cachedArticle = cacheData.getArticle();
-            Long cachedCurrentUserId = userReadApi.getCurrentUserId();
-            checkArticleViewPermission(cachedArticle, cachedCurrentUserId);
-            Boolean cachedIsOwner = cachedCurrentUserId != null && cachedCurrentUserId.equals(userId);
+            articleCacheService.recordRead(articleId, cacheData);
             ArticleDetailVO cachedVO = new ArticleDetailVO();
-            cachedVO.setIsOwner(cachedIsOwner);
-            cachedVO.setArticle(cachedArticle);
+            cachedVO.setIsOwner(isOwner);
+            cachedVO.setArticle(article);
             cachedVO.setArticleBlockVO(cacheData.getArticleBlockVO());
             cachedVO.setTagVOs(cacheData.getTagVOs());
             log.info("文章 {} 命中热点缓存，直接返回", articleId);
             return cachedVO;
-        }
-
-        // 布隆过滤器预判：ID 一定不存在时直接拦截，避免缓存未命中后穿透到 MySQL（缓存穿透防护）
-        if (!articleBloomFilterService.maybeContains(articleId)) {
-            log.info("文章 {} 未通过布隆过滤器预判，直接返回不存在（拦截缓存穿透）", articleId);
-            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
-        }
-
-        // 1. 获取文章
-        Article article = articleMapper.selectArticleById(articleId);
-        log.info("获取文章 -> {}",article);
-        if (article == null) {
-            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
-        }
-
-        // 2. 获取当前登录用户ID
-        Long currentUserId = null;
-        try {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            if (authentication != null && authentication.getPrincipal() instanceof MyUserDetails) {
-                MyUserDetails userDetails = (MyUserDetails) authentication.getPrincipal();
-                currentUserId = userDetails.getUser().getId();
-            }
-        } catch (Exception e) {
-            // 忽略异常，currentUserId 保持 null
-        }
-
-        // 3. 权限校验
-        // 校验status字段值，若不为1，则只有发表文章的用户能看
-        // 注意：article.getUserCreateBy() 返回的是String类型
-        checkArticleViewPermission(article, currentUserId);
-
-        // 4. 判断是否为Owner
-        // 利用SpringSecurity校验当前请求的用户ID是否和userId一致，若一致，isOwner则设为True
-        Boolean isOwner = false;
-        if (currentUserId != null && currentUserId.equals(userId)) {
-            isOwner = true;
         }
 
         // 5. 获取文章内容块（已包含图片URL处理）
@@ -515,6 +479,9 @@ public class ArticleServiceImpl implements ArticleService {
             throw new ClientException(HttpStatus.FORBIDDEN, "非法操作");
         }
 
+        if (!Integer.valueOf(1).equals(article.getIsShow())) {
+            throw new ClientException(HttpStatus.FORBIDDEN, "管理员已隐藏该文章，仅自己可见");
+        }
         // 4. 更新状态
         int updated = articleMapper.updateArticleStatus(articleId, status);
         if (updated <= 0) {
@@ -534,10 +501,7 @@ public class ArticleServiceImpl implements ArticleService {
         }
         
         // 2. 校验文章是否存在
-        Article article = articleMapper.selectArticleById(articleId);
-        if (article == null) {
-            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
-        }
+        requireReadableArticle(articleId);
 
         // 3. 处理 rootId
         Long rootId = null;
@@ -609,6 +573,7 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public CommentListVO getRootComments(Long articleId, Integer likeCount, Long createTime, Long id, Integer limit) {
+        requireReadableArticle(articleId);
         // 1. 参数校验
         if (limit == null || limit <= 0) {
             limit = 5; // 默认值
@@ -655,6 +620,7 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public CommentListVO getRootCommentsByTime(Long articleId, Long createTime, Long id, Integer limit) {
+        requireReadableArticle(articleId);
         // 1. 参数校验
         if (limit == null || limit <= 0) {
             limit = 5; // 默认值
@@ -701,6 +667,7 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public CommentListVO getRepliesByHot(Long articleId, CommentReplyQueryDTO queryDTO) {
+        requireReadableArticle(articleId);
         // 1. 参数校验
         if (queryDTO.getLimit() == null || queryDTO.getLimit() <= 0) {
             queryDTO.setLimit(5); // 默认值
@@ -811,6 +778,7 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public void incrementArticleViews(Long articleId) {
+        requireReadableArticle(articleId);
         // 1. 获取当前登录用户ID
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || authentication.getPrincipal() == null) {
@@ -860,6 +828,7 @@ public class ArticleServiceImpl implements ArticleService {
             throw new ClientException(HttpStatus.NOT_FOUND, "评论不存在");
         }
 
+        requireReadableArticle(comment.getArticleId());
         // 3. 构建 Redis 键
         String likeKey = RedisKeyConstants.ARTICLES_COMMENTS_LIKES_USERS_KEY + userId;
         String dislikeKey = RedisKeyConstants.ARTICLES_COMMENTS_DISLIKES_USERS_KEY + userId;
@@ -1293,42 +1262,18 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public ArticleMarkdownDetailVO getMarkdownArticleByArticleId(Long userId, Long articleId) {
-        // 0. 优先读取热点缓存（缓存频繁被访问的文章，减轻数据库压力）
+        if (!articleBloomFilterService.maybeContains(articleId)) {
+            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
+        }
+        // 管端使用独立 Redis，权限与作者信息始终以 MySQL 为准。
+        Article article = requireReadableArticle(articleId);
+        boolean isOwner = isAuthor(article, userReadApi.getCurrentUserId());
         ArticleHotCacheData cacheData = articleCacheService.get(articleId);
         if (cacheData != null) {
-            // 记录访问次数，达到阈值后重置文章缓存TTL
             articleCacheService.recordRead(articleId, cacheData);
-            // 缓存中不含 isOwner，按当前请求用户动态计算；同时基于缓存数据再次校验权限
-            Article cachedArticle = cacheData.getArticle();
-            Long cachedCurrentUserId = userReadApi.getCurrentUserId();
-            checkArticleViewPermission(cachedArticle, cachedCurrentUserId);
-            Boolean cachedIsOwner = cachedCurrentUserId != null && cachedCurrentUserId.equals(userId);
-            log.info("文章 {} 命中热点缓存，直接返回", articleId);
-            return new ArticleMarkdownDetailVO(cachedIsOwner, cacheData.getTagVOs(),
-                    cacheData.getContentMd(), cachedArticle);
+            return new ArticleMarkdownDetailVO(isOwner, cacheData.getTagVOs(),
+                    cacheData.getContentMd(), article);
         }
-
-        // 布隆过滤器预判：ID 一定不存在时直接拦截，避免缓存未命中后穿透到 MySQL（缓存穿透防护）
-        if (!articleBloomFilterService.maybeContains(articleId)) {
-            log.info("文章 {} 未通过布隆过滤器预判，直接返回不存在（拦截缓存穿透）", articleId);
-            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
-        }
-
-        // 1. 获取文章
-        Article article = articleMapper.selectArticleById(articleId);
-        if (article == null) {
-            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
-        }
-
-        // 2. 获取当前登录用户 ID（允许匿名访问）
-        Long currentUserId = null;
-        currentUserId = userReadApi.getCurrentUserId();
-
-        // 3. 权限校验：非公开文章仅作者可看
-        checkArticleViewPermission(article, currentUserId);
-
-        // 4. 判断是否为作者
-        Boolean isOwner = currentUserId != null && currentUserId.equals(userId);
 
         // 5. 获取 Markdown 内容
         ArticleContent articleContent = articleMapper.selectArticleContentByArticleId(articleId);
@@ -1384,6 +1329,9 @@ public class ArticleServiceImpl implements ArticleService {
             throw new ClientException(HttpStatus.FORBIDDEN, "无权编辑该文章");
         }
 
+        if (!Integer.valueOf(1).equals(existingArticle.getIsShow()) && Boolean.TRUE.equals(dto.getIsPublished())) {
+            throw new ClientException(HttpStatus.FORBIDDEN, "管理员已隐藏该文章，暂时无法发布");
+        }
         // 4. 可选：上传新封面图片
         Long coverAssetId = existingArticle.getCoverAssetId();
         String coverAssetUrl = existingArticle.getCoverAssetUrl();
@@ -1475,10 +1423,7 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         // 2. 校验文章是否存在
-        Article article = articleMapper.selectArticleById(articleId);
-        if (article == null) {
-            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
-        }
+        requireReadableArticle(articleId);
 
         // 3. 执行原子设置（Redis Lua 脚本，Hash 结构）
         String userLikeKey = RedisKeyConstants.ARTICLES_LIKES_USERS_KEY + userId;
@@ -1506,6 +1451,7 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public boolean getArticleLikeStatus(Long userId, Long articleId) {
+        requireReadableArticle(articleId);
         if (userId == null || articleId == null) {
             return false;
         }
@@ -1529,10 +1475,7 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         // 2. 校验文章是否存在
-        Article article = articleMapper.selectArticleById(articleId);
-        if (article == null) {
-            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
-        }
+        requireReadableArticle(articleId);
 
         // 3. 执行原子设置（Redis Lua 脚本，Hash 结构）
         String userStarKey = RedisKeyConstants.ARTICLES_STARS_USERS_KEY + userId;
@@ -1560,6 +1503,7 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public boolean getArticleStarStatus(Long userId, Long articleId) {
+        requireReadableArticle(articleId);
         if (userId == null || articleId == null) {
             return false;
         }
@@ -1757,18 +1701,54 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     /**
-     * 检查文章的查看权限
+     * 判断当前用户是否为数据库中记录的作者
      * @param article 文章实体
      * @param currentUserId 当前登录用户ID
      */
-    private void checkArticleViewPermission(Article article, Long currentUserId) {
-        String articleOwnerIdStr = article.getUserCreateBy();
-        Long articleOwnerId = articleOwnerIdStr != null ? Long.valueOf(articleOwnerIdStr) : null;
-        if (article.getStatus() != ArticleStatusConstant.STATUS_PUBLISHED) {
-            if (currentUserId == null || !currentUserId.equals(articleOwnerId)) {
-                throw new ClientException(HttpStatus.FORBIDDEN, "无权查看该文章");
-            }
+    private boolean isAuthor(Article article, Long userId) {
+        return userId != null && userId.toString().equals(article.getUserCreateBy());
+    }
+
+    private Article requireReadableArticle(Long articleId) {
+        Article article = articleMapper.selectArticleById(articleId);
+        if (article == null) {
+            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
         }
+        checkArticleViewPermission(article, userReadApi.getCurrentUserId());
+        return article;
+    }
+
+    private void checkArticleViewPermission(Article article, Long currentUserId) {
+        if (!isAuthor(article, currentUserId)
+                && (!Integer.valueOf(1).equals(article.getIsShow())
+                || !Objects.equals(article.getStatus(), ArticleStatusConstant.STATUS_PUBLISHED))) {
+            throw new ClientException(HttpStatus.FORBIDDEN, "无权查看该文章");
+        }
+    }
+
+    @Override
+    public List<Long> getPublicIds(List<Long> ids) {
+        return ids.isEmpty() ? List.of() : articleMapper.selectPublicIds(ids);
+    }
+
+    @Override
+    @Transactional
+    public void deleteArticle(Long articleId) {
+        Long userId = userReadApi.getCurrentUserId();
+        if (userId == null) {
+            throw new ClientException(HttpStatus.UNAUTHORIZED, "请先登录");
+        }
+        Article article = articleMapper.selectArticleById(articleId);
+        if (article == null) {
+            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
+        }
+        if (!isAuthor(article, userId)) {
+            throw new ClientException(HttpStatus.FORBIDDEN, "只能删除自己的文章");
+        }
+        if (articleMapper.softDeleteArticle(articleId, userId) != 1) {
+            throw new ClientException(HttpStatus.NOT_FOUND, "文章不存在");
+        }
+        articleCacheService.remove(articleId);
     }
 
     /**

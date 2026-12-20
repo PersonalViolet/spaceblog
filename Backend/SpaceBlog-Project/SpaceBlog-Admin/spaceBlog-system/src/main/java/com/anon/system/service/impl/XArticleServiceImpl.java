@@ -108,12 +108,19 @@ public class XArticleServiceImpl implements IXArticleService
     @Transactional
     public int updateXArticle(XArticle xArticle)
     {
+        XArticle origin = xArticleMapper.lockArticle(xArticle.getId());
+        if (origin == null) {
+            return 0;
+        }
+        if (xArticle.getIsShow() != null && xArticle.getIsShow() != 0L && xArticle.getIsShow() != 1L) {
+            throw new com.anon.common.exception.ServiceException("文章展示状态只能为 0 或 1");
+        }
+        xArticle.setUserCreateBy(origin.getUserCreateBy());
         xArticle.setAdminUpdateBy(SecurityUtils.getUserId());
         // 文章状态由非发布改为发布时，更新发表时间；原本已是发布则保持不变
         if (xArticle.getStatus() != null && xArticle.getStatus() == 1L && StringUtils.isNotBlank(xArticle.getId()))
         {
-            XArticle origin = xArticleMapper.selectXArticleById(xArticle.getId());
-            if (origin == null || origin.getStatus() == null || origin.getStatus() != 1L)
+            if (origin.getStatus() == null || origin.getStatus() != 1L)
             {
                 xArticle.setPublishedAt(DateUtils.getNowDate());
             }
@@ -130,6 +137,10 @@ public class XArticleServiceImpl implements IXArticleService
         }
         xArticle.setUpdateTime(DateUtils.getNowDate());
         int rows = xArticleMapper.updateXArticle(xArticle);
+        if (rows > 0 && origin.getUserCreateBy() != null && xArticle.getIsShow() != null
+                && !xArticle.getIsShow().equals(origin.getIsShow())) {
+            xArticleMapper.notifyVisibility(xArticle.getId());
+        }
         // 正文 upsert 到 x_article_content（article_id 一对一）
         if (StringUtils.isNotBlank(xArticle.getContentMd()) && StringUtils.isNotBlank(xArticle.getId()))
         {
