@@ -382,7 +382,7 @@ async function fetchReplies() {
   display: flex;
   gap: 16px;
   padding: 20px 0;
-  border-bottom: 1px solid #f9f9f9;
+  border-bottom: 1px solid var(--el-border-color-light);
 }
 
 .comment-content-wrapper {
@@ -413,12 +413,12 @@ async function fetchReplies() {
 .username {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--el-text-color-primary);
 }
 
 .reply-to {
   font-size: 13px;
-  color: #999;
+  color: var(--el-text-color-secondary);
 }
 
 .target-username {
@@ -428,18 +428,18 @@ async function fetchReplies() {
 }
 
 .target-username:hover {
-  color: #337ecc;
+  color: var(--el-color-primary);
   text-decoration: underline;
 }
 
 .time {
   font-size: 12px;
-  color: #999;
+  color: var(--el-text-color-secondary);
 }
 
 .comment-text {
   font-size: 14px;
-  color: #4a4a4a;
+  color: var(--el-text-color-regular);
   line-height: 1.6;
   margin-bottom: 10px;
   white-space: pre-wrap;
@@ -462,7 +462,7 @@ async function fetchReplies() {
   flex-wrap: wrap;
   gap: 4px 16px;
   font-size: 13px;
-  color: #999;
+  color: var(--el-text-color-secondary);
   margin-bottom: 12px;
 }
 
@@ -502,14 +502,14 @@ async function fetchReplies() {
 }
 
 .sub-comments-list {
-  background-color: #fafafa;
+  background-color: var(--el-fill-color-light);
   border-radius: 8px;
   padding: 0 16px;
   margin-top: 12px;
 }
 
 .sub-comments-list .comment-item {
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--el-border-color-light);
   padding: 16px 0;
 }
 
@@ -519,7 +519,7 @@ async function fetchReplies() {
 
 .loading-replies {
   font-size: 13px;
-  color: #999;
+  color: var(--el-text-color-secondary);
   padding: 8px 0;
   display: flex;
   align-items: center;
@@ -611,7 +611,7 @@ async function fetchReplies() {
 
   .comment-item.level3-plus .time {
     font-size: 11px;
-    color: #b0b3b8;
+    color: var(--el-text-color-secondary);
   }
 
   .comment-item.level3-plus .comment-text {

@@ -177,10 +177,10 @@ watch(() => props.location, () => {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--el-border-color-light);
   border-radius: 50%;
-  background: #fff;
-  color: #606266;
+  background: var(--el-bg-color);
+  color: var(--el-text-color-regular);
   cursor: pointer;
   flex-shrink: 0;
   transition: all 0.2s;
@@ -189,7 +189,7 @@ watch(() => props.location, () => {
 }
 
 .ad-arrow:not(:disabled):hover {
-  background: #ecf5ff;
+  background: var(--el-color-primary-light-9);
   border-color: #409eff;
   color: #409eff;
 }
@@ -209,7 +209,7 @@ watch(() => props.location, () => {
 
 /* ===== 卡片 ===== */
 .ad-card {
-  background: #fff;
+  background: var(--el-bg-color);
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
@@ -225,7 +225,7 @@ watch(() => props.location, () => {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #f5f7fa;
+  background: var(--el-fill-color-light);
 }
 
 .ad-image {
@@ -244,7 +244,7 @@ watch(() => props.location, () => {
   margin: 0 0 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--el-text-color-primary);
   line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -254,7 +254,7 @@ watch(() => props.location, () => {
 .ad-content {
   margin: 0 0 14px;
   font-size: 14px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   line-height: 1.6;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -278,7 +278,7 @@ watch(() => props.location, () => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #c0c4cc;
+  background: var(--el-border-color-darker);
   cursor: pointer;
   transition: background 0.2s, transform 0.2s;
 }
@@ -289,7 +289,7 @@ watch(() => props.location, () => {
 }
 
 .ad-dot:hover:not(.active) {
-  background: #909399;
+  background: var(--el-text-color-secondary);
 }
 
 /* ===== 卡片切换动画 ===== */

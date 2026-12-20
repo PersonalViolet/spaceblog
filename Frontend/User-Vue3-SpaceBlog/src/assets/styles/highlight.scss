@@ -1,0 +1,7 @@
+@use 'sass:meta';
+
+@include meta.load-css('highlight.js/styles/github.css');
+
+html.dark {
+  @include meta.load-css('highlight.js/styles/github-dark.css');
+}

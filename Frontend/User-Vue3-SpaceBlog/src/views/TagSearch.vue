@@ -384,7 +384,7 @@ useIntersectionObserver(
   background:
     radial-gradient(circle at 12% 12%, rgba(111, 195, 255, 0.2), transparent 40%),
     radial-gradient(circle at 88% 16%, rgba(255, 218, 142, 0.24), transparent 34%),
-    linear-gradient(180deg, #f5f8ff 0%, #f7fafc 64%, #f2f7ff 100%);
+    linear-gradient(180deg, var(--el-color-primary-light-9) 0%, var(--el-fill-color-light) 64%, var(--el-color-primary-light-9) 100%);
   padding: 28px 20px 36px;
 }
 
@@ -396,7 +396,7 @@ useIntersectionObserver(
 .hero-panel {
   border-radius: 20px;
   padding: 24px;
-  background: rgba(255, 255, 255, 0.88);
+  background: color-mix(in srgb, var(--el-bg-color-overlay) 88%, transparent);
   box-shadow: 0 12px 40px rgba(32, 61, 95, 0.08);
   backdrop-filter: blur(8px);
 }
@@ -404,17 +404,17 @@ useIntersectionObserver(
 .hero-text h1 {
   margin: 2px 0 8px;
   font-size: 28px;
-  color: #17233a;
+  color: var(--el-text-color-primary);
 }
 
 .hero-text p {
   margin: 0;
-  color: #5c667a;
+  color: var(--el-text-color-regular);
 }
 
 .hero-kicker {
   margin: 0;
-  color: #2e7ae6;
+  color: var(--el-color-primary);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-size: 12px;
@@ -451,7 +451,7 @@ useIntersectionObserver(
   margin-top: 18px;
   border-radius: 20px;
   padding: 22px;
-  background: rgba(255, 255, 255, 0.9);
+  background: color-mix(in srgb, var(--el-bg-color-overlay) 90%, transparent);
   box-shadow: 0 10px 32px rgba(24, 55, 90, 0.08);
 }
 
@@ -470,13 +470,13 @@ useIntersectionObserver(
 
 .header-left h2 {
   margin: 0;
-  color: #162136;
+  color: var(--el-text-color-primary);
   font-size: 20px;
 }
 
 .total-text {
   margin: 0;
-  color: #5f6b7b;
+  color: var(--el-text-color-regular);
   font-size: 14px;
 }
 
@@ -499,7 +499,7 @@ useIntersectionObserver(
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #78869b;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
   gap: 8px;
 }

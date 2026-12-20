@@ -145,9 +145,9 @@ function handleCardClick(event: MouseEvent) {
   align-items: center;
   gap: 18px;
   padding: 20px 24px;
-  border: 1px solid #edf0f4;
+  border: 1px solid var(--el-border-color-light);
   border-radius: 16px;
-  background: #ffffff;
+  background: var(--el-bg-color);
   transition: border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
 }
 
@@ -157,7 +157,7 @@ function handleCardClick(event: MouseEvent) {
 }
 
 .message-card:hover {
-  border-color: #d6e7ff;
+  border-color: var(--el-color-primary-light-7);
   box-shadow: 0 8px 24px rgba(64, 158, 255, 0.12);
 }
 
@@ -167,8 +167,8 @@ function handleCardClick(event: MouseEvent) {
 
 /* 未读：浅色底 + 左侧蓝点 */
 .message-card.is-unread {
-  background: #f5f9ff;
-  border-color: #dbe9ff;
+  background: var(--el-color-primary-light-9);
+  border-color: var(--el-color-primary-light-7);
 }
 
 .unread-dot {
@@ -205,7 +205,7 @@ function handleCardClick(event: MouseEvent) {
 
 .message-title {
   margin: 0;
-  color: #1f2937;
+  color: var(--el-text-color-primary);
   font-size: 17px;
   font-weight: 700;
   line-height: 1.45;
@@ -216,7 +216,7 @@ function handleCardClick(event: MouseEvent) {
 .navigable-hint {
   margin-left: 4px;
   vertical-align: -2px;
-  color: #a9b6c9;
+  color: var(--el-text-color-secondary);
   font-size: 14px;
   transition: transform 0.2s ease, color 0.2s ease;
 }
@@ -228,7 +228,7 @@ function handleCardClick(event: MouseEvent) {
 
 .message-content {
   margin: 8px 0 0;
-  color: #6b7280;
+  color: var(--el-text-color-regular);
   font-size: 14px;
   line-height: 1.65;
   display: -webkit-box;
@@ -242,17 +242,17 @@ function handleCardClick(event: MouseEvent) {
 /* 已读消息整体降低对比度 */
 .message-card:not(.is-unread) .message-title {
   font-weight: 600;
-  color: #4b5563;
+  color: var(--el-text-color-regular);
 }
 
 .message-card:not(.is-unread) .message-content {
-  color: #9aa3b0;
+  color: var(--el-text-color-secondary);
 }
 
 .message-time {
   display: inline-block;
   margin-top: 8px;
-  color: #9aa3b0;
+  color: var(--el-text-color-secondary);
   font-size: 12px;
 }
 
@@ -274,7 +274,7 @@ function handleCardClick(event: MouseEvent) {
   gap: 4px;
   min-width: 74px;
   justify-content: center;
-  color: #a0a9b8;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 
@@ -307,7 +307,7 @@ function handleCardClick(event: MouseEvent) {
     width: 100%;
     justify-content: flex-end;
     padding-top: 4px;
-    border-top: 1px dashed #eef1f5;
+    border-top: 1px dashed var(--el-border-color-light);
   }
 }
 </style>

@@ -59,17 +59,17 @@ function handleClick(event: MouseEvent) {
 
 <style scoped>
 .uc-card {
-  border: 1px solid #edf0f4;
+  border: 1px solid var(--el-border-color-light);
   border-radius: 14px;
   padding: 16px 20px;
-  background: #fff;
+  background: var(--el-bg-color);
   transition: all 0.24s ease;
   cursor: pointer;
   margin-bottom: 12px;
 }
 
 .uc-card:hover {
-  border-color: #d6e7ff;
+  border-color: var(--el-color-primary-light-7);
   box-shadow: 0 8px 24px rgba(64, 158, 255, 0.14);
 }
 
@@ -87,9 +87,9 @@ function handleClick(event: MouseEvent) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f0f2f5;
+  background: var(--el-fill-color);
   flex-shrink: 0;
-  color: #c0c4cc;
+  color: var(--el-text-color-secondary);
 }
 
 .uc-avatar-img {
@@ -106,7 +106,7 @@ function handleClick(event: MouseEvent) {
   margin: 0 0 4px;
   font-size: 17px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--el-text-color-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -115,7 +115,7 @@ function handleClick(event: MouseEvent) {
 .uc-id {
   margin: 0;
   font-size: 13px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
 }
 
 @media (max-width: 768px) {

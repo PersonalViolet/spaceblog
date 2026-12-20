@@ -246,7 +246,7 @@ onUnmounted(() => {
   display: flex;
   gap: 12px;
   margin-bottom: 24px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--el-border-color-light);
   padding-bottom: 12px;
 }
 
@@ -255,20 +255,20 @@ onUnmounted(() => {
   border: none;
   background: none;
   font-size: 16px;
-  color: #666;
+  color: var(--el-text-color-regular);
   cursor: pointer;
   border-radius: 6px;
   transition: all 0.2s;
 }
 
 .tab-btn:hover {
-  color: #333;
-  background: #f5f5f5;
+  color: var(--el-text-color-primary);
+  background: var(--el-fill-color-light);
 }
 
 .tab-btn.active {
   color: #409eff;
-  background: #ecf5ff;
+  background: var(--el-color-primary-light-9);
   font-weight: 600;
 }
 
@@ -282,13 +282,13 @@ onUnmounted(() => {
   display: flex;
   gap: 16px;
   padding: 20px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--el-border-color-light);
   cursor: pointer;
   transition: background 0.15s;
 }
 
 .article-card:hover {
-  background: #fafafa;
+  background: var(--el-fill-color-light);
   margin: 0 -12px;
   padding-left: 12px;
   padding-right: 12px;
@@ -301,7 +301,7 @@ onUnmounted(() => {
   height: 94px;
   border-radius: 8px;
   overflow: hidden;
-  background: #f5f5f5;
+  background: var(--el-fill-color-light);
 }
 
 .card-cover img {
@@ -321,7 +321,7 @@ onUnmounted(() => {
 .card-title {
   font-size: 18px;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--el-text-color-primary);
   margin: 0 0 6px 0;
   line-height: 1.4;
   display: -webkit-box;
@@ -332,7 +332,7 @@ onUnmounted(() => {
 
 .card-summary {
   font-size: 14px;
-  color: #888;
+  color: var(--el-text-color-secondary);
   margin: 0 0 10px 0;
   line-height: 1.5;
   display: -webkit-box;
@@ -368,7 +368,7 @@ onUnmounted(() => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #f0f0f0;
+  background: var(--el-fill-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -377,14 +377,14 @@ onUnmounted(() => {
 
 .author-name {
   font-size: 13px;
-  color: #555;
+  color: var(--el-text-color-regular);
 }
 
 .article-stats {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #aaa;
+  color: var(--el-text-color-secondary);
 }
 
 .stat-item {
@@ -396,14 +396,14 @@ onUnmounted(() => {
 .empty-state {
   text-align: center;
   padding: 60px 0;
-  color: #bbb;
+  color: var(--el-text-color-secondary);
   font-size: 15px;
 }
 
 .load-more {
   text-align: center;
   padding: 24px 0;
-  color: #ccc;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 

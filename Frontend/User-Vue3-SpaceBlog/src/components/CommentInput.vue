@@ -202,7 +202,7 @@ onMounted(() => {
 
         .toolbar-btn {
           cursor: pointer;
-          color: #909399;
+          color: var(--el-text-color-secondary);
           font-size: 20px;
           display: flex;
           align-items: center;
@@ -238,7 +238,7 @@ onMounted(() => {
     border-radius: 4px;
 
     &:hover {
-      background-color: #f5f7fa;
+      background-color: var(--el-fill-color-light);
     }
   }
 }

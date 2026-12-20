@@ -803,7 +803,7 @@ async function handleSubmit(isPublish: boolean = false) {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 64px); /* 减去 Header 高度 */
-  background-color: #f5f7fa;
+  background-color: var(--el-fill-color-light);
   padding: 20px;
   box-sizing: border-box;
 }
@@ -845,7 +845,7 @@ async function handleSubmit(isPublish: boolean = false) {
 
 .editor-content, .preview-content {
   flex: 1;
-  background: white;
+  background: var(--el-bg-color);
   border-radius: 8px;
   box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1);
   padding: 20px;
@@ -862,10 +862,10 @@ async function handleSubmit(isPublish: boolean = false) {
 }
 
 .block-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--el-border-color-light);
   border-radius: 4px;
   padding: 12px;
-  background: #fff;
+  background: var(--el-bg-color);
   transition: all 0.3s;
 }
 
@@ -886,7 +886,7 @@ async function handleSubmit(isPublish: boolean = false) {
 }
 
 .image-uploader {
-  border: 2px dashed #d9d9d9;
+  border: 2px dashed var(--el-border-color-light);
   border-radius: 6px;
   cursor: pointer;
   position: relative;
@@ -904,7 +904,7 @@ async function handleSubmit(isPublish: boolean = false) {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  color: #8c939d;
+  color: var(--el-text-color-secondary);
 }
 
 .image-preview {
@@ -923,7 +923,7 @@ async function handleSubmit(isPublish: boolean = false) {
   position: absolute;
   bottom: 10px;
   right: 10px;
-  background: rgba(255,255,255,0.8);
+  background: color-mix(in srgb, var(--el-bg-color-overlay) 80%, transparent);
   padding: 4px;
   border-radius: 4px;
 }
@@ -961,7 +961,7 @@ async function handleSubmit(isPublish: boolean = false) {
   display: flex;
   align-items: center;
   gap: 2px;
-  background: #f0f2f5;
+  background: var(--el-fill-color);
   border-radius: 4px;
   padding: 2px 4px;
 }
@@ -975,7 +975,7 @@ async function handleSubmit(isPublish: boolean = false) {
 .mini-divider {
   width: 1px;
   height: 14px;
-  background-color: #dcdfe6;
+  background-color: var(--el-border-color);
   margin: 0 4px;
 }
 
@@ -997,7 +997,7 @@ async function handleSubmit(isPublish: boolean = false) {
   border-radius: 4px;
   cursor: pointer;
   font-size: 14px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   transition: all 0.2s;
   display: flex;
   align-items: center;
@@ -1005,8 +1005,8 @@ async function handleSubmit(isPublish: boolean = false) {
 }
 
 .tool-btn:hover {
-  background-color: #e6e8eb;
-  color: #303133;
+  background-color: var(--el-fill-color);
+  color: var(--el-text-color-primary);
 }
 
 .cover-preview-dialog {

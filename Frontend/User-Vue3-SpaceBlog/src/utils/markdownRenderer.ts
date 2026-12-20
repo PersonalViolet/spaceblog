@@ -1,6 +1,6 @@
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js/lib/core'
-import 'highlight.js/styles/github.css'
+import '@/assets/styles/highlight.scss'
 
 // ==================== 按需注册常用代码语言 ====================
 // highlight.js 完整版会打包约 190 种语言，这里只注册博客常用的语言，

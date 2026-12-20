@@ -669,7 +669,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #f5f7fa;
+  background: var(--el-fill-color-light);
 }
 
 .editor-v2-header {
@@ -682,8 +682,8 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   padding: 0 24px;
   height: 56px;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
+  background: var(--el-bg-color);
+  border-bottom: 1px solid var(--el-border-color-light);
 }
 
 .header-left {
@@ -695,7 +695,7 @@ onBeforeUnmount(() => {
 .header-title {
   font-size: 15px;
   font-weight: 500;
-  color: #303133;
+  color: var(--el-text-color-primary);
 }
 
 .header-right {
@@ -743,7 +743,7 @@ onBeforeUnmount(() => {
   width: 56px;
   line-height: 32px;
   font-size: 14px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
 }
 
 .meta-row > :not(.meta-label) {
@@ -765,7 +765,7 @@ onBeforeUnmount(() => {
   height: 80px;
   object-fit: cover;
   border-radius: 6px;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--el-border-color-light);
 }
 
 /* ========== 工具栏（滚动到该位置时吸顶，始终显示在屏幕内） ========== */
@@ -779,8 +779,8 @@ onBeforeUnmount(() => {
   gap: 2px;
   padding: 10px 16px;
   margin-top: 24px;
-  background: #fafbfc;
-  border-bottom: 1px solid #e4e7ed;
+  background: var(--el-fill-color-light);
+  border-bottom: 1px solid var(--el-border-color-light);
   border-radius: 8px 8px 0 0;
 }
 
@@ -791,7 +791,7 @@ onBeforeUnmount(() => {
 
 /* ========== TipTap 编辑器 ========== */
 .tiptap-wrapper {
-  background: #fff;
+  background: var(--el-bg-color);
   border-radius: 0 0 8px 8px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
@@ -805,7 +805,7 @@ onBeforeUnmount(() => {
 .toolbar-divider {
   width: 1px;
   height: 20px;
-  background: #d0d5dd;
+  background: var(--el-border-color);
   margin: 0 6px;
 }
 
@@ -818,20 +818,20 @@ onBeforeUnmount(() => {
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: #4b5563;
+  color: var(--el-text-color-regular);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .toolbar-btn:hover {
-  background: #e5e7eb;
-  color: #1f2937;
+  background: var(--el-fill-color);
+  color: var(--el-text-color-primary);
 }
 
 .toolbar-btn.active {
-  background: #dbeafe;
-  color: #2563eb;
+  background: var(--el-color-primary-light-8);
+  color: var(--el-color-primary);
 }
 
 .toolbar-btn--wide {
@@ -864,13 +864,13 @@ onBeforeUnmount(() => {
   min-height: 380px;
   font-size: 16px;
   line-height: 1.8;
-  color: #303133;
+  color: var(--el-text-color-primary);
   word-break: break-word;
 }
 
 .editor-content :deep(.ProseMirror p.is-editor-empty:first-child::before) {
   content: attr(data-placeholder);
-  color: #adb5bd;
+  color: var(--el-text-color-secondary);
   pointer-events: none;
   float: inline-start;
   height: 0;
@@ -915,12 +915,12 @@ onBeforeUnmount(() => {
   border-left: 4px solid #409eff;
   padding: 8px 16px;
   margin: 12px 0;
-  background: #ecf5ff;
+  background: var(--el-color-primary-light-9);
   border-radius: 0 4px 4px 0;
 }
 
 .editor-content :deep(.ProseMirror pre) {
-  background: #f6f8fa;
+  background: var(--el-fill-color-light);
   border-radius: 6px;
   padding: 16px;
   overflow-x: auto;
@@ -933,7 +933,7 @@ onBeforeUnmount(() => {
 }
 
 .editor-content :deep(.ProseMirror p code) {
-  background: #f0f0f0;
+  background: var(--el-fill-color);
   padding: 2px 6px;
   border-radius: 3px;
   color: #e74c3c;
@@ -951,7 +951,7 @@ onBeforeUnmount(() => {
 
 .editor-content :deep(.ProseMirror hr) {
   border: none;
-  border-top: 1px solid #e4e7ed;
+  border-top: 1px solid var(--el-border-color-light);
   margin: 20px 0;
 }
 

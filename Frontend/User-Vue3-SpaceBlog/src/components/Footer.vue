@@ -58,7 +58,7 @@ const icpLink = 'https://beian.miit.gov.cn/'
   height: auto;
   padding: 14px 0 20px;
   border-top: 1px solid var(--el-border-color-lighter);
-  background: #fff;
+  background: var(--el-bg-color);
   text-align: center;
 
   .footer-content {
@@ -68,13 +68,13 @@ const icpLink = 'https://beian.miit.gov.cn/'
     gap: 20px;
     flex-wrap: wrap;
     font-size: 13px;
-    color: #909399;
+    color: var(--el-text-color-secondary);
 
     .footer-link {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      color: #909399;
+      color: var(--el-text-color-secondary);
       text-decoration: none;
       transition: color 0.2s;
 

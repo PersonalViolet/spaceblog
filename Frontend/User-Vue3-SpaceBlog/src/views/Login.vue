@@ -226,7 +226,7 @@ function rulesDialogCancel() {
   width: 100%;
   max-width: 400px;
   padding: 40px 30px;
-  background: rgba(255, 255, 255, 0.9);
+  background: color-mix(in srgb, var(--el-bg-color-overlay) 90%, transparent);
   border-radius: 20px;
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
   backdrop-filter: blur(10px);
@@ -251,7 +251,7 @@ function rulesDialogCancel() {
 .login-title {
   text-align: center;
   margin-bottom: 30px;
-  color: #333;
+  color: var(--el-text-color-primary);
   font-size: 24px;
 }
 

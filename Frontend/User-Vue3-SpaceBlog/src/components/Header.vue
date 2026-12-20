@@ -29,6 +29,7 @@
 
       <!-- 右侧 -->
       <div class="right">
+        <ThemeToggle />
         <!-- 桌面端头像 -->
         <div class="nav-items desktop-only">
           <el-dropdown trigger="hover" placement="bottom-end">
@@ -82,12 +83,12 @@
           @click="toggleTocPanel"
           title="目录"
         >
-          <el-icon :size="24" color="#606266"><List /></el-icon>
+          <el-icon :size="24" color="var(--el-text-color-regular)"><List /></el-icon>
         </div>
 
         <!-- 移动端菜单开关 -->
         <div class="mobile-toggle mobile-only" @click="toggleMobileMenu">
-          <el-icon :size="24" color="#606266">
+          <el-icon :size="24" color="var(--el-text-color-regular)">
             <Close v-if="isMobileMenuOpen" />
             <IconMenu v-else />
           </el-icon>
@@ -193,6 +194,7 @@ import { useArticleTocStore } from '@/stores/articleToc'
 import { openLogin, openRegister } from '@/utils/authModal'
 import { logout } from '@/api/auth'
 import { removeUserInfoItem } from '@/utils/Storage'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import SearchBox from '@/components/search/SearchBox.vue'
 import { getUnreadMessageCount } from '@/api/user/MessageApi'
 
@@ -410,7 +412,7 @@ function handleRequireAuth(action: () => void) {
   left: 0;
   right: 0;
   height: 64px !important;
-  background-color: #ffffff;
+  background-color: var(--el-bg-color);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   z-index: 1000;
   padding: 0 20px;
@@ -490,6 +492,7 @@ function handleRequireAuth(action: () => void) {
   }
 
   .right {
+    gap: 6px;
     justify-content: flex-end;
   }
 }
@@ -505,7 +508,7 @@ function handleRequireAuth(action: () => void) {
 }
 
 .mobile-toggle:active {
-  background-color: #f5f5f5;
+  background-color: var(--el-fill-color-light);
 }
 
 /* 移动端目录入口（默认隐藏，<1024px 且文章有目录时显示） */
@@ -520,7 +523,7 @@ function handleRequireAuth(action: () => void) {
 }
 
 .mobile-toc-toggle:active {
-  background-color: #f5f5f5;
+  background-color: var(--el-fill-color-light);
 }
 
 @media (max-width: 1024px) {
@@ -536,12 +539,12 @@ function handleRequireAuth(action: () => void) {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #fff;
+  background-color: var(--el-bg-color);
   z-index: 999;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--el-border-color-light);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
@@ -550,28 +553,28 @@ function handleRequireAuth(action: () => void) {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--el-border-color-light);
   position: sticky;
   top: 0;
-  background: #fff;
+  background: var(--el-bg-color);
   z-index: 1;
 }
 
 .mobile-toc-panel-title {
   font-size: 15px;
   font-weight: 600;
-  color: #303133;
+  color: var(--el-text-color-primary);
 }
 
 .toc-panel-close {
   cursor: pointer;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 18px;
   padding: 4px;
 }
 
 .toc-panel-close:active {
-  color: #303133;
+  color: var(--el-text-color-primary);
 }
 
 .mobile-toc-panel-list {
@@ -582,7 +585,7 @@ function handleRequireAuth(action: () => void) {
 
 .mobile-toc-panel-list .toc-item {
   font-size: 15px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   padding: 11px 16px;
   cursor: pointer;
   transition: all 0.15s;
@@ -592,14 +595,14 @@ function handleRequireAuth(action: () => void) {
 }
 
 .mobile-toc-panel-list .toc-item:active {
-  background-color: #ecf5ff;
+  background-color: var(--el-color-primary-light-9);
   color: #409eff;
 }
 
 .mobile-toc-panel-list .toc-item.active {
   color: #409eff;
   font-weight: 600;
-  background-color: #ecf5ff;
+  background-color: var(--el-color-primary-light-9);
 }
 
 .mobile-toc-panel-list .toc-level-2 { padding-left: 28px; }
@@ -613,12 +616,12 @@ function handleRequireAuth(action: () => void) {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #fff;
+  background-color: var(--el-bg-color);
   z-index: 999;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--el-border-color-light);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
@@ -643,10 +646,10 @@ function handleRequireAuth(action: () => void) {
 .mobile-nav-item {
   font-size: 16px;
   font-weight: 500;
-  color: #303133;
+  color: var(--el-text-color-primary);
   padding: 16px;
   border-radius: 8px;
-  background-color: #f9fafc;
+  background-color: var(--el-fill-color-light);
   cursor: pointer;
   transition: all 0.2s;
   min-height: 48px;
@@ -656,14 +659,14 @@ function handleRequireAuth(action: () => void) {
 }
 
 .mobile-nav-item:active {
-  background-color: #ecf5ff;
+  background-color: var(--el-color-primary-light-9);
   color: #409eff;
 }
 
 .mobile-user-section {
   margin-top: auto;
   padding-top: 24px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--el-border-color-light);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -680,13 +683,13 @@ function handleRequireAuth(action: () => void) {
 }
 
 .mobile-user-profile:active {
-  background-color: #f5f7fa;
+  background-color: var(--el-fill-color-light);
 }
 
 .username {
   font-size: 16px;
   font-weight: 500;
-  color: #303133;
+  color: var(--el-text-color-primary);
 }
 
 .message-badge {
@@ -706,7 +709,7 @@ function handleRequireAuth(action: () => void) {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #303133;
+  color: var(--el-text-color-primary);
   padding: 16px 12px;
   cursor: pointer;
   font-size: 16px;
@@ -714,7 +717,7 @@ function handleRequireAuth(action: () => void) {
 }
 
 .mobile-message-entry:active {
-  background-color: #f5f7fa;
+  background-color: var(--el-fill-color-light);
 }
 
 .mobile-message-entry .message-badge {
@@ -733,7 +736,7 @@ function handleRequireAuth(action: () => void) {
 }
 
 .mobile-logout:active {
-  background-color: #fef0f0;
+  background-color: var(--el-color-danger-light-9);
 }
 
 .mobile-auth-actions {

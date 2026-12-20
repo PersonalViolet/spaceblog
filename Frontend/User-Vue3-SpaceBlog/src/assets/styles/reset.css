@@ -4,7 +4,6 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
-  
 }
 *,
 *::before,
@@ -12,4 +11,14 @@ body {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+body {
+  color: var(--el-text-color-primary);
+  background: var(--el-bg-color);
+}
+
+html.dark {
+  --el-text-color-secondary: #a6a9b0;
+  --login-bg: linear-gradient(135deg, var(--el-bg-color), var(--el-bg-color-page));
 }

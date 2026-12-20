@@ -168,7 +168,7 @@ function removeTag(tag: string) {
 
 .tag-count {
   margin-left: auto;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 12px;
 }
 

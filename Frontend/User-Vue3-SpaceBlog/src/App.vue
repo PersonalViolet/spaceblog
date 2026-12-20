@@ -2,6 +2,7 @@
 import './assets/styles/reset.css' // 引入全局样式
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import Header from '@/components/Header.vue'
 import Footer from '@/components/Footer.vue'
 import AuthModalHost from '@/components/auth/AuthModalHost.vue'
@@ -20,6 +21,7 @@ const showHeader = computed(() => {
        否则 Footer 会被 flex 横排到右侧一列，把 main 挤到左边 -->
   <el-container class="app-container">
     <Header v-if="showHeader" />
+    <ThemeToggle v-else class="auth-theme-toggle" />
     <el-main :class="{ 'with-header': showHeader, 'profile-main': route.name === 'Person' }">
       <router-view></router-view>
     </el-main>
@@ -29,6 +31,14 @@ const showHeader = computed(() => {
 </template>
 
 <style scoped>
+.auth-theme-toggle {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 1000;
+  background: var(--el-bg-color);
+}
+
 .app-container {
   /* el-container 默认 flex-direction:row，子项会横排；
      改成 column 让 Header/main/Footer 纵向堆叠，Footer 落在底部 */

@@ -418,7 +418,7 @@ useIntersectionObserver(
 
 .messages-title {
   margin: 0;
-  color: #1f2937;
+  color: var(--el-text-color-primary);
   font-size: 28px;
   font-weight: 800;
   letter-spacing: 0.01em;
@@ -433,12 +433,12 @@ useIntersectionObserver(
   background: transparent;
   box-shadow: none;
   font-size: 16px;
-  color: #4b5563;
+  color: var(--el-text-color-regular);
   padding: 4px 8px;
 }
 
 .type-select :deep(.el-select__wrapper:hover) {
-  background: #f1f6fd;
+  background: var(--el-color-primary-light-9);
   border-radius: 10px;
 }
 
@@ -454,8 +454,8 @@ useIntersectionObserver(
   height: 20px;
   padding: 0 7px;
   border-radius: 10px;
-  background: #eef1f5;
-  color: #8b95a5;
+  background: var(--el-fill-color);
+  color: var(--el-text-color-secondary);
   font-size: 12px;
   display: inline-flex;
   align-items: center;
@@ -470,7 +470,7 @@ useIntersectionObserver(
 .messages-divider {
   margin: 18px 0 22px;
   height: 1px;
-  background: #eaedf2;
+  background: var(--el-fill-color);
 }
 
 .messages-alert {
@@ -495,7 +495,7 @@ useIntersectionObserver(
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: #78869b;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 

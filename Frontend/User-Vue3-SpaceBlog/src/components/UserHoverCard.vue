@@ -132,7 +132,7 @@ function handleClick(event: MouseEvent) {
 
 .user-hover-card {
   padding: 20px;
-  background: #fff;
+  background: var(--el-bg-color);
   min-height: 120px;
 }
 
@@ -148,7 +148,7 @@ function handleClick(event: MouseEvent) {
     .username {
       font-size: 16px;
       font-weight: 600;
-      color: #333;
+      color: var(--el-text-color-primary);
       margin-bottom: 4px;
       white-space: nowrap;
       overflow: hidden;
@@ -157,7 +157,7 @@ function handleClick(event: MouseEvent) {
 
     .intro {
       font-size: 12px;
-      color: #999;
+      color: var(--el-text-color-secondary);
       line-height: 1.4;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -177,13 +177,13 @@ function handleClick(event: MouseEvent) {
     .count {
       font-size: 16px;
       font-weight: 600;
-      color: #333;
+      color: var(--el-text-color-primary);
       margin-bottom: 2px;
     }
 
     .label {
       font-size: 12px;
-      color: #999;
+      color: var(--el-text-color-secondary);
     }
   }
 }

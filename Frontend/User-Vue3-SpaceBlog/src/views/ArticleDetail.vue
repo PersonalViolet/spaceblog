@@ -512,7 +512,7 @@ onUnmounted(() => {
   justify-content: center;
   padding: 40px 20px;
   min-height: calc(100vh - 64px);
-  background-color: #f9fafb;
+  background-color: var(--el-fill-color-light);
 }
 
 .page-content {
@@ -545,7 +545,7 @@ onUnmounted(() => {
   background: transparent;
   border-radius: 8px;
   padding: 16px 20px;
-  border-left: 1px solid #f0f0f0; 
+  border-left: 1px solid var(--el-border-color-light);
   box-shadow: none; 
   transition: box-shadow 0.3s, background-color 0.3s; /* 添加平滑过渡 */
   
@@ -555,7 +555,7 @@ onUnmounted(() => {
   
   /* 滚动条样式优化 */
   scrollbar-width: thin;
-  scrollbar-color: #e0e0e0 transparent;
+  scrollbar-color: var(--el-border-color) transparent;
 }
 
 /* Webkit 浏览器滚动条样式 */
@@ -563,7 +563,7 @@ onUnmounted(() => {
   width: 4px;
 }
 .toc-card::-webkit-scrollbar-thumb {
-  background: #e0e0e0;
+  background: var(--el-border-color);
   border-radius: 2px;
 }
 .toc-card::-webkit-scrollbar-track {
@@ -574,7 +574,7 @@ onUnmounted(() => {
 .toc-card.is-fixed {
   position: fixed; /* 用户要求的 fixed */
   z-index: 10;
-  background-color: #fff; /* 吸顶时显示背景色 */
+  background-color: var(--el-bg-color); /* 吸顶时显示背景色 */
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); /* 吸顶时显示阴影 */
   border-left: none; /* 吸顶时移除左侧线，或者保留看设计需求，这里移除以减少视觉噪音 */
   border-radius: 8px;
@@ -584,7 +584,7 @@ onUnmounted(() => {
 /* 适配 is-fixed 下的内部样式 */
 .toc-card.is-fixed .toc-list::before {
   /* 在 fixed 状态下，可能需要调整轨道线的位置或颜色 */
-  background-color: #f5f5f5;
+  background-color: var(--el-fill-color-light);
 }
 
 /* 如果还是想要卡片风格，可以恢复上面的样式，这里我按照“侧边栏”风格优化 */
@@ -597,7 +597,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #999;
+  color: var(--el-text-color-secondary);
   text-transform: uppercase;
   letter-spacing: 1px;
 }
@@ -617,13 +617,13 @@ onUnmounted(() => {
   bottom: 0;
   left: 0;
   width: 2px;
-  background-color: #f0f0f0;
+  background-color: var(--el-fill-color);
 }
 
 .toc-item {
   padding: 8px 0 8px 16px; /* 左侧留出空间给轨道线 */
   cursor: pointer;
-  color: #666;
+  color: var(--el-text-color-regular);
   font-size: 14px;
   line-height: 1.5;
   transition: all 0.2s;
@@ -669,7 +669,7 @@ onUnmounted(() => {
 .article-container {
   width: 100%;
   min-width: 0;
-  background: #fff;
+  background: var(--el-bg-color);
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   padding: 40px;
@@ -678,7 +678,7 @@ onUnmounted(() => {
 
 .author-card {
   border-radius: 8px;
-  background: #fff;
+  background: var(--el-bg-color);
 }
 
 .author-header {
@@ -699,13 +699,13 @@ onUnmounted(() => {
 .author-name {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--el-text-color-primary);
   margin: 0 0 8px;
 }
 
 .author-intro {
   font-size: 13px;
-  color: #666;
+  color: var(--el-text-color-regular);
   line-height: 1.5;
   margin: 0;
   display: -webkit-box;
@@ -719,8 +719,8 @@ onUnmounted(() => {
   justify-content: space-around;
   margin-bottom: 24px;
   padding: 12px 0;
-  border-top: 1px solid #f0f0f0;
-  border-bottom: 1px solid #f0f0f0;
+  border-top: 1px solid var(--el-border-color-light);
+  border-bottom: 1px solid var(--el-border-color-light);
 }
 
 .stat-item {
@@ -733,12 +733,12 @@ onUnmounted(() => {
 .stat-item .count {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--el-text-color-primary);
 }
 
 .stat-item .label {
   font-size: 12px;
-  color: #999;
+  color: var(--el-text-color-secondary);
 }
 
 .author-actions {
@@ -763,13 +763,13 @@ onUnmounted(() => {
   bottom: 80px;
   width: 48px;
   height: 48px;
-  background-color: #fff;
+  background-color: var(--el-bg-color);
   border-radius: 50%;
   box-shadow: 0 4px 12px rgba(0,0,0,0.15);
   justify-content: center;
   align-items: center;
   font-size: 24px;
-  color: #333;
+  color: var(--el-text-color-primary);
   cursor: pointer;
   z-index: 99;
   transition: transform 0.2s;
@@ -821,14 +821,14 @@ onUnmounted(() => {
 
 .article-header {
   margin-bottom: 40px;
-  border-bottom: 1px solid #eaeaea;
+  border-bottom: 1px solid var(--el-border-color-light);
   padding-bottom: 20px;
 }
 
 .title {
   font-size: 32px;
   font-weight: 700;
-  color: #333;
+  color: var(--el-text-color-primary);
   margin: 0 0 20px;
   line-height: 1.4;
 }
@@ -844,7 +844,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 20px;
-  color: #999;
+  color: var(--el-text-color-secondary);
   font-size: 14px;
 }
 
@@ -862,18 +862,18 @@ onUnmounted(() => {
 }
 
 .summary-box {
-  background-color: #f8f9fa;
+  background-color: var(--el-fill-color-light);
   padding: 16px;
   border-radius: 6px;
-  color: #666;
+  color: var(--el-text-color-regular);
   font-size: 14px;
   line-height: 1.6;
-  border-left: 4px solid #e0e0e0;
+  border-left: 4px solid var(--el-border-color-light);
 }
 
 .article-content {
   line-height: 1.8;
-  color: #2c3e50;
+  color: var(--el-text-color-primary);
 }
 
 /* 简单的 Markdown 样式适配 (可以引入 github-markdown-css 等库) */
@@ -883,7 +883,7 @@ onUnmounted(() => {
 }
 
 :deep(pre) {
-  background-color: #f6f8fa;
+  background-color: var(--el-fill-color-light);
   padding: 16px;
   border-radius: 6px;
   overflow-x: auto;
@@ -892,8 +892,8 @@ onUnmounted(() => {
 :deep(blockquote) {
   margin: 0;
   padding: 0 1em;
-  color: #6a737d;
-  border-left: 0.25em solid #dfe2e5;
+  color: var(--el-text-color-regular);
+  border-left: 0.25em solid var(--el-border-color-light);
 }
 
 :deep(h1), :deep(h2), :deep(h3) {
@@ -917,7 +917,7 @@ onUnmounted(() => {
 
 /* Comment Section Styles */
 .comment-container {
-  background: #fff;
+  background: var(--el-bg-color);
   border-radius: 8px;
   padding: 32px 40px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -928,20 +928,20 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--el-border-color-light);
   padding-bottom: 16px;
 }
 
 .comment-title {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--el-text-color-primary);
   margin: 0;
 }
 
 .comment-sort {
   font-size: 14px;
-  color: #999;
+  color: var(--el-text-color-secondary);
 }
 
 .comment-sort span {
@@ -963,20 +963,20 @@ onUnmounted(() => {
 
 .comment-sort .divider {
   margin: 0 4px;
-  color: #eee;
+  color: var(--el-border-color);
   cursor: default;
   padding: 0;
 }
 
 .comment-sort .divider:hover {
-  color: #eee; /* 分隔符不需要变色 */
+  color: var(--el-border-color); /* 分隔符不需要变色 */
 }
 
 .comment-item {
   display: flex;
   gap: 16px;
   padding: 20px 0;
-  border-bottom: 1px solid #f9f9f9;
+  border-bottom: 1px solid var(--el-border-color-light);
 }
 
 .comment-item:last-child {
@@ -997,17 +997,17 @@ onUnmounted(() => {
 .comment-user-info .username {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--el-text-color-primary);
 }
 
 .comment-user-info .time {
   font-size: 12px;
-  color: #999;
+  color: var(--el-text-color-secondary);
 }
 
 .comment-content {
   font-size: 14px;
-  color: #4a4a4a;
+  color: var(--el-text-color-regular);
   line-height: 1.6;
   margin-bottom: 12px;
 }
@@ -1016,7 +1016,7 @@ onUnmounted(() => {
   display: flex;
   gap: 20px;
   font-size: 13px;
-  color: #999;
+  color: var(--el-text-color-secondary);
 }
 
 .action-item {
@@ -1039,20 +1039,20 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: #f0f7ff;
+  background: var(--el-color-primary-light-9);
   padding: 8px 12px;
   border-radius: 4px;
   width: fit-content;
 }
 
 .view-replies-btn:hover {
-  background: #e1efff;
+  background: var(--el-color-primary-light-8);
 }
 
 .no-comments {
   text-align: center;
   padding: 40px 0;
-  color: #999;
+  color: var(--el-text-color-secondary);
   font-size: 14px;
 }
 
@@ -1069,7 +1069,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #999;
+  color: var(--el-text-color-secondary);
   font-size: 14px;
 }
 
@@ -1081,7 +1081,7 @@ onUnmounted(() => {
 .no-more-comments {
   text-align: center;
   padding: 24px 0;
-  color: #ccc;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 

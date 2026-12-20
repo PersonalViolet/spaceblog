@@ -126,8 +126,8 @@ function handleLoginSuccess() {
   height: 28px;
   border: none;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.88);
-  color: #4a4a4a;
+  background: color-mix(in srgb, var(--el-bg-color-overlay) 88%, transparent);
+  color: var(--el-text-color-regular);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -137,7 +137,7 @@ function handleLoginSuccess() {
 
 .auth-close-btn:hover {
   transform: scale(1.06);
-  background: #ffffff;
+  background: var(--el-bg-color);
 }
 
 .auth-switch-forward-enter-active,

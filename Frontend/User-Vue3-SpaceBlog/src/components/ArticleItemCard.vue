@@ -240,14 +240,14 @@ function handleSelect(event: MouseEvent) {
 <style scoped>
 .article-item-card {
   margin-bottom: 14px;
-  border: 1px solid #edf0f4;
+  border: 1px solid var(--el-border-color-light);
   border-radius: 14px;
   transition: all 0.24s ease;
   cursor: pointer;
 }
 
 .article-item-card:hover {
-  border-color: #d6e7ff;
+  border-color: var(--el-color-primary-light-7);
   box-shadow: 0 8px 24px rgba(64, 158, 255, 0.14);
 }
 
@@ -276,7 +276,7 @@ function handleSelect(event: MouseEvent) {
 
 .result-title {
   margin: 0;
-  color: #1f2937;
+  color: var(--el-text-color-primary);
   font-size: 19px;
   font-weight: 700;
   line-height: 1.45;
@@ -284,7 +284,7 @@ function handleSelect(event: MouseEvent) {
 
 .result-summary {
   margin: 10px 0;
-  color: #4b5563;
+  color: var(--el-text-color-regular);
   line-height: 1.7;
   font-size: 14px;
   display: -webkit-box;
@@ -298,7 +298,7 @@ function handleSelect(event: MouseEvent) {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #7b8696;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 
@@ -309,7 +309,7 @@ function handleSelect(event: MouseEvent) {
 }
 
 .meta-dot {
-  color: #c7cfdb;
+  color: var(--el-text-color-secondary);
 }
 
 .stats-row {
@@ -317,7 +317,7 @@ function handleSelect(event: MouseEvent) {
   display: flex;
   align-items: center;
   gap: 18px;
-  color: #5f6b7c;
+  color: var(--el-text-color-regular);
   font-size: 13px;
 }
 
@@ -335,7 +335,7 @@ function handleSelect(event: MouseEvent) {
 .cover-column {
   width: 150px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #f2f6ff, #e6f1ff);
+  background: linear-gradient(135deg, var(--el-color-primary-light-9), var(--el-color-primary-light-8));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -344,7 +344,7 @@ function handleSelect(event: MouseEvent) {
 }
 
 .cover-column.placeholder {
-  border: 1px dashed #c8d8f0;
+  border: 1px dashed var(--el-color-primary-light-7);
 }
 
 .cover-image {
@@ -359,7 +359,7 @@ function handleSelect(event: MouseEvent) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #6b7e9a;
+  color: var(--el-text-color-regular);
   font-size: 12px;
   gap: 6px;
   text-align: center;

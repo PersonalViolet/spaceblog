@@ -61,8 +61,8 @@ function handleAuxClick(tag: TagVO, event: MouseEvent) {
 }
 
 .tag-chip {
-  border: 1px solid #d9ecff;
-  background-color: #ecf5ff;
+  border: 1px solid var(--el-color-primary-light-7);
+  background-color: var(--el-color-primary-light-9);
   color: #409eff;
   border-radius: 999px;
   padding: 4px 12px;
@@ -74,7 +74,7 @@ function handleAuxClick(tag: TagVO, event: MouseEvent) {
 
 .tag-chip:hover {
   border-color: #409eff;
-  background-color: #d9ecff;
+  background-color: var(--el-color-primary-light-7);
 }
 
 .tag-chip:focus-visible {

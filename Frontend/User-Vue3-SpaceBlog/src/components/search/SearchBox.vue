@@ -311,7 +311,7 @@ onClickOutside(rootRef, () => {
 .searchbox-icon {
   position: absolute;
   left: 12px;
-  color: #86868b;
+  color: var(--el-text-color-secondary);
   cursor: pointer;
   transition: color 0.2s ease;
   flex-shrink: 0;
@@ -319,7 +319,7 @@ onClickOutside(rootRef, () => {
 }
 
 .searchbox-icon--focus {
-  color: #1d1d1f;
+  color: var(--el-text-color-primary);
 }
 
 /* ======================== 输入框 ======================== */
@@ -328,8 +328,8 @@ onClickOutside(rootRef, () => {
   padding: 0 36px 0 40px;
   height: var(--sb-input-height, 40px);
   font-size: var(--sb-font-size, 14px);
-  color: #1d1d1f;
-  background: rgba(0, 0, 0, 0.04);
+  color: var(--el-text-color-primary);
+  background: var(--el-fill-color);
   border: 1.5px solid transparent;
   border-radius: var(--sb-radius, 10px);
   outline: none;
@@ -343,11 +343,11 @@ onClickOutside(rootRef, () => {
 }
 
 .searchbox-input::placeholder {
-  color: #aeaeb2;
+  color: var(--el-text-color-secondary);
 }
 
 .searchbox-input:focus {
-  background: #ffffff;
+  background: var(--el-bg-color);
   border-color: rgba(0, 122, 255, 0.45);
   box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.08);
 }
@@ -378,14 +378,14 @@ onClickOutside(rootRef, () => {
 .searchbox-type-label {
   font-size: 12px;
   font-weight: 600;
-  color: #6e6e73;
+  color: var(--el-text-color-regular);
   white-space: nowrap;
   transition: color 0.15s ease;
 }
 
 .searchbox-type-drop:hover .searchbox-type-label,
 .searchbox-type-drop--open .searchbox-type-label {
-  color: #0071e3;
+  color: var(--el-color-primary);
 }
 
 .searchbox-type-chevron {
@@ -403,10 +403,10 @@ onClickOutside(rootRef, () => {
   top: calc(100% + 6px);
   right: 0;
   min-width: 110px;
-  background: rgba(255, 255, 255, 0.98);
+  background: color-mix(in srgb, var(--el-bg-color-overlay) 98%, transparent);
   backdrop-filter: blur(24px) saturate(200%);
   -webkit-backdrop-filter: blur(24px) saturate(200%);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--el-border-color-light);
   border-radius: 10px;
   box-shadow:
     0 8px 28px rgba(0, 0, 0, 0.1),
@@ -419,7 +419,7 @@ onClickOutside(rootRef, () => {
   padding: 8px 14px;
   font-size: 13px;
   font-weight: 500;
-  color: #1d1d1f;
+  color: var(--el-text-color-primary);
   cursor: pointer;
   transition: background 0.12s ease;
   white-space: nowrap;
@@ -427,11 +427,11 @@ onClickOutside(rootRef, () => {
 
 .searchbox-type-option:hover:not(.disabled) {
   background: rgba(0, 122, 255, 0.08);
-  color: #0071e3;
+  color: var(--el-color-primary);
 }
 
 .searchbox-type-option.active {
-  color: #0071e3;
+  color: var(--el-color-primary);
   background: rgba(0, 122, 255, 0.06);
 }
 
@@ -467,8 +467,8 @@ onClickOutside(rootRef, () => {
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.08);
-  color: #8e8e93;
+  background: var(--el-fill-color);
+  color: var(--el-text-color-secondary);
   cursor: pointer;
   transition: all 0.15s ease;
   z-index: 2;
@@ -479,8 +479,8 @@ onClickOutside(rootRef, () => {
 }
 
 .searchbox-clear:hover {
-  background: rgba(0, 0, 0, 0.14);
-  color: #1d1d1f;
+  background: var(--el-fill-color-dark);
+  color: var(--el-text-color-primary);
 }
 
 /* ======================== 搜索历史面板 ======================== */
@@ -489,10 +489,10 @@ onClickOutside(rootRef, () => {
   top: calc(var(--sb-input-height, 40px) + 6px);
   left: 0;
   right: 0;
-  background: rgba(255, 255, 255, 0.96);
+  background: color-mix(in srgb, var(--el-bg-color-overlay) 96%, transparent);
   backdrop-filter: blur(24px) saturate(200%);
   -webkit-backdrop-filter: blur(24px) saturate(200%);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--el-border-color-light);
   border-radius: 12px;
   box-shadow:
     0 12px 40px rgba(0, 0, 0, 0.08),
@@ -510,14 +510,14 @@ onClickOutside(rootRef, () => {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #aeaeb2;
+  color: var(--el-text-color-secondary);
 }
 
 .panel-action {
   padding: 2px 6px;
   font-size: 12px;
   font-weight: 500;
-  color: #0071e3;
+  color: var(--el-color-primary);
   background: none;
   border: none;
   border-radius: 4px;
@@ -536,7 +536,7 @@ onClickOutside(rootRef, () => {
   padding: 20px 16px;
   text-align: center;
   font-size: 13px;
-  color: #aeaeb2;
+  color: var(--el-text-color-secondary);
 }
 
 .panel-item {
@@ -545,17 +545,17 @@ onClickOutside(rootRef, () => {
   gap: 10px;
   padding: 10px 16px;
   font-size: 14px;
-  color: #1d1d1f;
+  color: var(--el-text-color-primary);
   cursor: pointer;
   transition: background-color 0.12s ease;
 }
 
 .panel-item:hover {
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--el-fill-color);
 }
 
 .panel-item-icon {
-  color: #c7c7cc;
+  color: var(--el-text-color-secondary);
   flex-shrink: 0;
 }
 
@@ -582,12 +582,12 @@ onClickOutside(rootRef, () => {
 }
 
 .searchbox--hero .searchbox-input {
-  background: rgba(0, 0, 0, 0.03);
-  border-color: rgba(0, 0, 0, 0.06);
+  background: var(--el-fill-color);
+  border-color: var(--el-border-color-light);
 }
 
 .searchbox--hero .searchbox-input:focus {
-  background: #ffffff;
+  background: var(--el-bg-color);
   border-color: rgba(0, 122, 255, 0.5);
   box-shadow:
     0 0 0 4px rgba(0, 122, 255, 0.08),

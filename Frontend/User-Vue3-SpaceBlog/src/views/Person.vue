@@ -685,7 +685,7 @@ onMounted(async () => {
   width: 100%;
   max-width: 900px;
   padding: 30px 24px;
-  background: rgba(255, 255, 255, 0.95);
+  background: color-mix(in srgb, var(--el-bg-color-overlay) 95%, transparent);
   border-radius: 20px;
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
   backdrop-filter: blur(10px);
@@ -702,11 +702,11 @@ onMounted(async () => {
   height: 96px;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid #e5e5e5;
+  border: 2px solid var(--el-border-color-light);
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: #f5f5f5;
+  background-color: var(--el-fill-color-light);
   position: relative;
   cursor: pointer;
 }
@@ -753,7 +753,7 @@ onMounted(async () => {
 .username {
   margin: 0;
   font-size: 22px;
-  color: #333;
+  color: var(--el-text-color-primary);
   cursor: pointer;
   transition: color 0.2s;
   display: inline-block;
@@ -776,7 +776,7 @@ onMounted(async () => {
 .email {
   margin: 0;
   font-size: 14px;
-  color: #666;
+  color: var(--el-text-color-regular);
 }
 
 .section {
@@ -800,13 +800,13 @@ onMounted(async () => {
 .section-title {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--el-text-color-primary);
 }
 
 .intro {
   margin: 0;
   font-size: 14px;
-  color: #666;
+  color: var(--el-text-color-regular);
   line-height: 1.6;
   cursor: pointer;
   padding: 8px;
@@ -815,7 +815,7 @@ onMounted(async () => {
 }
 
 .intro:hover {
-  background-color: #f0f2f5;
+  background-color: var(--el-fill-color);
 }
 
 .stats-section {
@@ -827,7 +827,7 @@ onMounted(async () => {
   flex: 1;
   padding: 12px 16px;
   border-radius: 12px;
-  background-color: #f8f9fb;
+  background-color: var(--el-fill-color-light);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -837,7 +837,7 @@ onMounted(async () => {
 
 .stat-label {
   font-size: 13px;
-  color: #888;
+  color: var(--el-text-color-secondary);
 }
 
 .stat-value {
@@ -852,7 +852,7 @@ onMounted(async () => {
   align-items: center;
   padding: 10px 12px;
   border-radius: 10px;
-  background-color: #f8f9fb;
+  background-color: var(--el-fill-color-light);
 }
 
 .security-info {
@@ -863,12 +863,12 @@ onMounted(async () => {
 
 .security-label {
   font-size: 14px;
-  color: #333;
+  color: var(--el-text-color-primary);
 }
 
 .security-desc {
   font-size: 12px;
-  color: #888;
+  color: var(--el-text-color-secondary);
 }
 
 .article-list {
@@ -878,7 +878,7 @@ onMounted(async () => {
 .article-item {
   padding: 16px;
   border-radius: 12px;
-  background-color: #f8f9fb;
+  background-color: var(--el-fill-color-light);
   transition: transform 0.3s ease, box-shadow 0.3s ease;
   cursor: pointer;
   & + .article-item {
@@ -927,12 +927,12 @@ onMounted(async () => {
   width: 100%;
   height: 80px;
   border-radius: 6px;
-  background-color: #e6e6e6;
+  background-color: var(--el-fill-color);
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  color: #999;
+  color: var(--el-text-color-secondary);
   font-size: 12px;
   margin-bottom: 8px;
 }
@@ -944,7 +944,7 @@ onMounted(async () => {
 
 .article-time {
   font-size: 12px;
-  color: #999;
+  color: var(--el-text-color-secondary);
   text-align: right;
   margin-top: auto;
 }
@@ -953,13 +953,13 @@ onMounted(async () => {
   margin: 0 0 6px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--el-text-color-primary);
 }
 
 .article-summary {
   margin: 0 0 12px;
   font-size: 14px;
-  color: #666;
+  color: var(--el-text-color-regular);
   line-height: 1.5;
   flex: 1;
 }
@@ -973,7 +973,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   font-size: 12px;
-  color: #666;
+  color: var(--el-text-color-regular);
   gap: 2px;
 }
 
@@ -986,7 +986,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   gap: 10px;
   font-size: 12px;
-  color: #999;
+  color: var(--el-text-color-secondary);
 }
 
 .meta-item {
@@ -1060,7 +1060,7 @@ onMounted(async () => {
 
   .stat-label {
     font-size: 14px;
-    color: #606266;
+    color: var(--el-text-color-regular);
   }
 
   .section-header .el-button {

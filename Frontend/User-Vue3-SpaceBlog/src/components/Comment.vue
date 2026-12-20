@@ -246,7 +246,7 @@ onUnmounted(() => {
 
 <style scoped>
 .comment-component {
-  background: #fff;
+  background: var(--el-bg-color);
   border-radius: 8px;
   padding: 32px 40px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -258,20 +258,20 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--el-border-color-light);
   padding-bottom: 16px;
 }
 
 .comment-title {
   font-size: 20px;
   font-weight: 600;
-  color: #333;
+  color: var(--el-text-color-primary);
   margin: 0;
 }
 
 .comment-sort {
   font-size: 14px;
-  color: #999;
+  color: var(--el-text-color-secondary);
 }
 
 .comment-sort span {
@@ -293,7 +293,7 @@ onUnmounted(() => {
 
 .comment-sort .divider {
   margin: 0 4px;
-  color: #eee;
+  color: var(--el-border-color);
   cursor: default;
 }
 
@@ -304,7 +304,7 @@ onUnmounted(() => {
 .no-comments {
   text-align: center;
   padding: 40px 0;
-  color: #999;
+  color: var(--el-text-color-secondary);
   font-size: 14px;
 }
 
@@ -319,14 +319,14 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #999;
+  color: var(--el-text-color-secondary);
   font-size: 14px;
 }
 
 .no-more-comments {
   text-align: center;
   padding: 24px 0;
-  color: #ccc;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 

@@ -750,7 +750,7 @@ useIntersectionObserver(
 /* ======================== 页面基础 ======================== */
 .search-page {
   min-height: calc(100dvh - 64px);
-  background: #f5f5f7;
+  background: var(--el-fill-color-light);
   padding: 60px 20px 64px;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -765,10 +765,10 @@ useIntersectionObserver(
 .search-card {
   border-radius: 20px;
   padding: 32px 32px 28px;
-  background: rgba(255, 255, 255, 0.72);
+  background: color-mix(in srgb, var(--el-bg-color-overlay) 72%, transparent);
   backdrop-filter: blur(40px) saturate(180%);
   -webkit-backdrop-filter: blur(40px) saturate(180%);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--el-border-color-light);
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
 }
 
@@ -788,14 +788,14 @@ useIntersectionObserver(
 .sort-label {
   font-size: 13px;
   font-weight: 500;
-  color: #86868b;
+  color: var(--el-text-color-secondary);
   flex-shrink: 0;
 }
 
 .sort-btns {
   display: flex;
   gap: 2px;
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--el-fill-color);
   border-radius: 8px;
   padding: 3px;
 }
@@ -804,7 +804,7 @@ useIntersectionObserver(
   padding: 5px 14px;
   font-size: 12px;
   font-weight: 500;
-  color: #6e6e73;
+  color: var(--el-text-color-regular);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -815,13 +815,13 @@ useIntersectionObserver(
 }
 
 .sort-btn:hover:not(.active) {
-  color: #0071e3;
+  color: var(--el-color-primary);
   background: rgba(0, 122, 255, 0.08);
 }
 
 .sort-btn.active {
-  color: #1d1d1f;
-  background: #ffffff;
+  color: var(--el-text-color-primary);
+  background: var(--el-bg-color);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
@@ -829,7 +829,7 @@ useIntersectionObserver(
 .card-divider {
   margin: 24px 0 20px;
   border: none;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-top: 1px solid var(--el-border-color-light);
 }
 
 /* ======================== 结果头部 ======================== */
@@ -844,13 +844,13 @@ useIntersectionObserver(
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--el-text-color-primary);
   letter-spacing: -0.022em;
 }
 
 .results-count {
   font-size: 14px;
-  color: #86868b;
+  color: var(--el-text-color-secondary);
 }
 
 /* ======================== 占位 / 空状态 / 错误 ======================== */
@@ -863,13 +863,13 @@ useIntersectionObserver(
 }
 
 .placeholder-icon {
-  color: #c7c7cc;
+  color: var(--el-text-color-secondary);
 }
 
 .placeholder-text {
   margin: 0;
   font-size: 15px;
-  color: #86868b;
+  color: var(--el-text-color-secondary);
 }
 
 .results-error {
@@ -913,13 +913,13 @@ useIntersectionObserver(
 .skeleton-card {
   padding: 20px;
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--el-fill-color);
 }
 
 .skeleton-line {
   height: 14px;
   border-radius: 7px;
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--el-fill-color);
   animation: shimmer 1.6s ease-in-out infinite;
 }
 
@@ -952,7 +952,7 @@ useIntersectionObserver(
 .group-title h3 {
   margin: 0;
   font-size: 16px;
-  color: #1d1d1f;
+  color: var(--el-text-color-primary);
 }
 
 .group-title,
@@ -971,13 +971,13 @@ useIntersectionObserver(
 .articles-title {
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid #e5e5ea;
+  border-top: 1px solid var(--el-border-color-light);
 }
 
 .group-title a,
 .tag-links a {
   font-size: 14px;
-  color: #0066cc;
+  color: var(--el-color-primary);
   text-decoration: none;
 }
 
@@ -991,13 +991,13 @@ useIntersectionObserver(
 
 .tag-links a {
   padding: 6px 12px;
-  background: #eef5ff;
+  background: var(--el-color-primary-light-9);
   border-radius: 16px;
   overflow-wrap: anywhere;
 }
 
 .tag-links a:hover {
-  background: #dcecff;
+  background: var(--el-color-primary-light-7);
 }
 
 /* ======================== 结果列表 ======================== */
@@ -1026,11 +1026,11 @@ useIntersectionObserver(
 
 .load-more-text {
   font-size: 13px;
-  color: #aeaeb2;
+  color: var(--el-text-color-secondary);
 }
 
 .load-more-text--end {
-  color: #c7c7cc;
+  color: var(--el-text-color-secondary);
 }
 
 /* ======================== 移动端适配 ======================== */
